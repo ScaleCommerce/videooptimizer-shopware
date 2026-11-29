@@ -380,3 +380,45 @@ describe('sound on click (#48)', () => {
         expect(hosted(false).get('muted')).toBe('1');
     });
 });
+
+describe('pause toggle after a click without controls (#59)', () => {
+    it('adds a pause/play button to the player built from the facade', () => {
+        document.body.innerHTML = `<div class="block" data-vo-player-mode="native" data-vo-title="D" data-vo-native-options='${JSON.stringify({ mp4: 'https://cdn/v.mp4', controls: false, pauseLabel: 'Pause video', playLabel: 'Play video' })}'>
+            <button type="button" class="facade" data-vo-action="facade">Play</button></div>`;
+        new ScalecommerceVoBlocks(document.querySelector('.block'));
+
+        document.querySelector('.facade').click();
+
+        const video = document.querySelector('.block video');
+        const toggle = document.querySelector('.block .scalecommerce-vo-video__toggle');
+        expect(toggle.hidden).toBe(false);
+        expect(toggle.tagName).toBe('BUTTON');
+        expect(document.activeElement).toBe(toggle);
+        toggle.click();
+        expect(video.paused).toBe(true);
+        expect(toggle.getAttribute('aria-label')).toBe('Play video');
+    });
+
+    it('is hidden again when the video cannot be played', () => {
+        document.body.innerHTML = `<div class="block" data-vo-player-mode="native" data-vo-title="D" data-vo-native-options='${JSON.stringify({ mp4: 'https://cdn/v.mp4', controls: false })}'>
+            <button type="button" class="facade" data-vo-action="facade">Play</button></div>`;
+        new ScalecommerceVoBlocks(document.querySelector('.block'));
+        document.querySelector('.facade').click();
+        const toggle = document.querySelector('.block .scalecommerce-vo-video__toggle');
+        expect(toggle.hidden).toBe(false);
+
+        document.querySelector('.block video').dispatchEvent(new Event('error'));
+
+        expect(toggle.hidden).toBe(true);
+    });
+
+    it('is not added when the native controls are on', () => {
+        document.body.innerHTML = `<div class="block" data-vo-player-mode="native" data-vo-title="D" data-vo-native-options='${JSON.stringify({ mp4: 'https://cdn/v.mp4', controls: true })}'>
+            <button type="button" class="facade" data-vo-action="facade">Play</button></div>`;
+        new ScalecommerceVoBlocks(document.querySelector('.block'));
+
+        document.querySelector('.facade').click();
+
+        expect(document.querySelector('.block .scalecommerce-vo-video__toggle')).toBeNull();
+    });
+});

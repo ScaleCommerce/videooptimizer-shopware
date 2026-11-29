@@ -100,6 +100,16 @@ class SurfaceTemplateTest extends TestCase
         static::assertStringContainsString('--scvo-aspect: 4 / 5; --scvo-pos: 10% 30%', $html);
     }
 
+    public function testNativePlayersCarryAHiddenPauseButtonAndItsLabels(): void
+    {
+        foreach ([$this->render(['mp4' => 'https://cdn/v.mp4']), $this->renderSingle('native', [])] as $html) {
+            static::assertStringContainsString('<button type="button" class="scalecommerce-vo-video__toggle" hidden aria-label="scalecommerce-vo.storefront.pause">', $html);
+            static::assertStringContainsString('&quot;pauseLabel&quot;:&quot;scalecommerce-vo.storefront.pause&quot;', $html);
+        }
+        // A hosted player has no such button.
+        static::assertStringNotContainsString('__toggle', $this->renderSingle('embed', []));
+    }
+
     public function testSingleVideoAppliesTheFormatToTheHostedPlayerToo(): void
     {
         $html = $this->renderSingle('embed', ['aspect' => '1 / 1', 'portrait' => false, 'cover' => true, 'position' => '50% 50%']);

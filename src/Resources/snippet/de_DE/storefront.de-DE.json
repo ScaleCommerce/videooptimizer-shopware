@@ -2,6 +2,7 @@
     "scalecommerce-vo": {
         "storefront": {
             "play": "Video abspielen",
+            "pause": "Video pausieren",
             "close": "Schließen",
             "unavailable": "Video kann nicht abgespielt werden",
             "video": "Video",

@@ -13,10 +13,11 @@ function setup(options = {}) {
     document.body.innerHTML = `
         <div class="scalecommerce-vo-video">
             <video class="scalecommerce-vo-video__player"></video>
+            <button type="button" class="scalecommerce-vo-video__toggle" hidden aria-label="Pause video"><span aria-hidden="true"></span></button>
         </div>`;
     const el = document.querySelector('.scalecommerce-vo-video');
     const plugin = new ScalecommerceVoPlayer(el, options);
-    return { el, plugin, video: el.querySelector('video') };
+    return { el, plugin, video: el.querySelector('video'), toggle: el.querySelector('.scalecommerce-vo-video__toggle') };
 }
 
 beforeEach(() => {
@@ -210,5 +211,101 @@ describe('player theme (#41)', () => {
         expect(video.preload).toBe('metadata');
         expect(video.hasAttribute('controlslist')).toBe(false);
         expect(el.classList.contains('scalecommerce-vo-video--static')).toBe(false);
+    });
+});
+
+describe('pause toggle for autoplay without controls (#59)', () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    it('shows a pause button that pauses and resumes the video and follows its state', async () => {
+        const { video, toggle } = setup({ autoplay: true, controls: false, mp4: 'https://cdn/v.mp4', pauseLabel: 'Pause video', playLabel: 'Play video' });
+        expect(toggle.hidden).toBe(true);
+        await flush();
+        observers.forEach((observer) => observer.show(true));
+
+        expect(toggle.hidden).toBe(false);
+        expect(toggle.getAttribute('aria-label')).toBe('Pause video');
+        expect(video.paused).toBe(false);
+
+        toggle.click();
+        expect(video.paused).toBe(true);
+        expect(toggle.getAttribute('aria-label')).toBe('Play video');
+        expect(toggle.classList.contains('is-paused')).toBe(true);
+
+        // A visitor's pause sticks: the video is not restarted when it scrolls back into view.
+        observers.forEach((observer) => observer.show(false));
+        observers.forEach((observer) => observer.show(true));
+        expect(video.paused).toBe(true);
+
+        toggle.click();
+        expect(video.paused).toBe(false);
+        expect(toggle.getAttribute('aria-label')).toBe('Pause video');
+    });
+
+    it('is a real button that the keyboard can reach', async () => {
+        const { toggle } = setup({ autoplay: true, controls: false, mp4: 'https://cdn/v.mp4' });
+        await flush();
+
+        expect(toggle.tagName).toBe('BUTTON');
+        expect(toggle.hasAttribute('tabindex')).toBe(false);
+        expect(toggle.hidden).toBe(false);
+    });
+
+    it('stays out when the native controls are there', async () => {
+        const { toggle } = setup({ autoplay: true, controls: true, mp4: 'https://cdn/v.mp4' });
+        await flush();
+
+        expect(toggle.hidden).toBe(true);
+    });
+
+    it('stays out without autoplay', async () => {
+        const { toggle } = setup({ autoplay: false, controls: false, mp4: 'https://cdn/v.mp4' });
+        await flush();
+
+        expect(toggle.hidden).toBe(true);
+    });
+
+    it('comes from the theme: autoplay with controls: false, also when the theme is non-interactive', async () => {
+        const { el, toggle } = setup({ controls: true, theme: { autoplay: true, controls: false, interactive: false }, mp4: 'https://cdn/v.mp4' });
+        await flush();
+
+        expect(el.classList.contains('scalecommerce-vo-video--static')).toBe(true);
+        expect(toggle.hidden).toBe(false);
+    });
+
+    it('is the way to start the video with reduced motion', async () => {
+        window.matchMedia = () => ({ matches: true });
+        const { video, toggle } = setup({ autoplay: true, controls: false, mp4: 'https://cdn/v.mp4' });
+        await flush();
+
+        expect(video.paused).not.toBe(false);
+        expect(toggle.hidden).toBe(false);
+        expect(toggle.getAttribute('aria-label')).toBe('Play video');
+        toggle.click();
+        expect(video.paused).toBe(false);
+        delete window.matchMedia;
+    });
+
+    it('counts as the visitor playing (the mini player), the plugin\'s own start does not', async () => {
+        const { video, toggle } = setup({ autoplay: true, controls: false, mp4: 'https://cdn/v.mp4' });
+        await flush();
+        observers.forEach((observer) => observer.show(true));
+        video.__scvoExpectedUntil = 0;
+
+        toggle.click();
+        toggle.click();
+
+        expect(video.__scvoExpectedUntil).toBe(0);
+    });
+
+    it('is hidden again when the video cannot be played', async () => {
+        const { el, video, toggle } = setup({ autoplay: true, controls: false, mp4: 'https://cdn/v.mp4' });
+        await flush();
+        expect(toggle.hidden).toBe(false);
+
+        video.dispatchEvent(new Event('error'));
+
+        expect(el.classList.contains('scalecommerce-vo-video--unavailable')).toBe(true);
+        expect(toggle.hidden).toBe(true);
     });
 });
