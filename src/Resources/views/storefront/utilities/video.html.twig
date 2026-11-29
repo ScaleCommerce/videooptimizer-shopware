@@ -3,7 +3,8 @@
 
 {# The video of a product (ProductVideoSlide) sits in the product image gallery as a media item of type video;
    the gallery renders it through this utility: poster + play button in the slide, the poster in the
-   thumbnail strip and the zoom modal. Every other video is rendered by the core template. #}
+   thumbnail strip and the zoom modal. The slide renders no JSON-LD (the slider clones slides): the product
+   page template outputs it once. Every other video is rendered by the core template. #}
 {% block video_utility %}
     {% set scvoVideo = media.extensions.scalecommerceVoVideo ?? null %}
     {% if scvoVideo %}
@@ -18,7 +19,7 @@
             {% if scvoPoster %}<img class="{{ scvoClass }}" src="{{ scvoPoster }}" alt="{{ scvoDecorative }}" loading="lazy" decoding="async">{% endif %}
         {% else %}
             <div class="scalecommerce-vo-gallery-video" data-scalecommerce-vo-gallery-video="true">
-                {{ vo.surface(scvoVideo.embed, 'facade', scvoVideo.playerMode, scvoVideo.embedUrl, scvoTitle, { posterSizes: '(min-width: 992px) 50vw, 100vw', sound: true }) }}
+                {{ vo.surface(scvoVideo.embed, 'facade', scvoVideo.playerMode, scvoVideo.embedUrl, scvoTitle, { posterSizes: '(min-width: 992px) 50vw, 100vw', sound: true, jsonLd: false }) }}
             </div>
         {% endif %}
     {% else %}

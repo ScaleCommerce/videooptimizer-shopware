@@ -1,0 +1,9 @@
+{% sw_extends '@Storefront/storefront/page/content/product-detail.html.twig' %}
+
+{% block page_content_blocks %}
+    {{ parent() }}
+    {# The VideoObject of the product video, once per page: the gallery slider clones its slides, so the
+       slide itself renders none (ProductVideoSubscriber hands the data over as a page extension). #}
+    {% set scvoProductVideo = page.extensions.scalecommerceVoProductVideo ?? null %}
+    {% if scvoProductVideo and scvoProductVideo.embed.jsonLd ?? null %}<script type="application/ld+json">{{ scvoProductVideo.embed.jsonLd|raw }}</script>{% endif %}
+{% endblock %}

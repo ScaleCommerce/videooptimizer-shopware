@@ -515,4 +515,11 @@ class SurfaceTemplateTest extends TestCase
         static::assertStringContainsString('<script type="application/ld+json">{"@type":"VideoObject"}</script>', $html);
         static::assertStringNotContainsString('ld+json', $this->render(['mp4' => 'https://cdn/v.mp4', 'jsonLd' => null], 'facade'));
     }
+
+    public function testJsonLdCanBeLeftOutForSlidesThatTheSliderClones(): void
+    {
+        $embed = ['mp4' => 'https://cdn/v.mp4', 'jsonLd' => '{"@type":"VideoObject"}'];
+
+        static::assertStringNotContainsString('ld+json', $this->render($embed, 'facade', 'native', ['jsonLd' => false]));
+    }
 }
