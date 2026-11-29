@@ -913,6 +913,9 @@ class VideoOptimizerClient implements ResetInterface
      */
     public function embedBaseUrl(): string
     {
+        if (($e2e = E2eApi::baseUrl()) !== null) {
+            return $e2e;
+        }
         $base = $this->systemConfig->getString('ScaleVideoOptimizer.config.embedBaseUrl');
         $url = rtrim($base !== '' ? $base : self::DEFAULT_EMBED_BASE_URL, '/');
         $this->assertHttpsUrl($url, 'The VideoOptimizer embed base URL must be an absolute https URL.');
@@ -1562,6 +1565,10 @@ class VideoOptimizerClient implements ResetInterface
 
     private function baseUrl(): string
     {
+        // Test mode of the end-to-end tests only (E2eApi): the fake API on a local http URL.
+        if (($e2e = E2eApi::baseUrl()) !== null) {
+            return $e2e;
+        }
         $base = $this->systemConfig->getString('ScaleVideoOptimizer.config.apiBaseUrl');
         $url = rtrim($base !== '' ? $base : self::DEFAULT_BASE_URL, '/');
         $this->assertHttpsUrl($url, 'The VideoOptimizer API base URL must be an absolute https URL.');

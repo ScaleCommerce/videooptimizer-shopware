@@ -2,8 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feat/**', 'fix/**']
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -64,3 +65,61 @@ jobs:
       - uses: actions/checkout@v7
       - uses: shopware/shopware-cli-action@v3
       - run: shopware-cli extension validate . --check-against lowest
+
+  e2e:
+    name: Playwright E2E (Shopware 6.7, fake API)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -proot" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      APP_SECRET: e2e-secret-e2e-secret-e2e-secret
+      INSTANCE_ID: 0123456789abcdef0123456789abcdef
+      BLUE_GREEN_DEPLOYMENT: "0"
+      E2E_DATABASE_URL: mysql://root:root@127.0.0.1:3306/shopware_e2e
+    steps:
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: gd, intl, pdo_mysql, zip, curl
+          tools: composer:v2
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: composer-shopware-6.7-${{ github.run_id }}
+          restore-keys: composer-shopware-6.7-
+      - name: Create a Shopware 6.7 project
+        run: composer create-project "shopware/production:6.7.*" shop --no-interaction --no-scripts
+      - uses: actions/checkout@v7
+        with:
+          path: shop/custom/plugins/ScaleVideoOptimizer
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: shop/custom/plugins/ScaleVideoOptimizer/tests/e2e/package-lock.json
+      - name: Start the e2e shop and the fake API
+        working-directory: shop
+        run: |
+          # The plugin's bundles are committed; the project needs the plugin's Composer dependencies only.
+          bash custom/plugins/ScaleVideoOptimizer/tests/e2e/scripts/shop.sh start
+      - run: npm ci --no-audit --no-fund
+        working-directory: shop/custom/plugins/ScaleVideoOptimizer/tests/e2e
+      - name: Playwright
+        working-directory: shop/custom/plugins/ScaleVideoOptimizer/tests/e2e
+        run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            shop/custom/plugins/ScaleVideoOptimizer/tests/e2e/playwright-report
+            shop/custom/plugins/ScaleVideoOptimizer/tests/e2e/test-results
+            shop/var/e2e

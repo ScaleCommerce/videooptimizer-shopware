@@ -201,11 +201,14 @@ token the narrowest permissions in your VideoOptimizer account. The plugin regis
 
 ### Admin module
 
-Open **Content → VideoOptimizer**:
+Open **Content → VideoOptimizer**. The page is organized in tabs for the selected library: **Videos**,
+**Library** (name, description, encoding ladder), **Subtitles**, **Webhook and index** and **Savings**; while
+you create a library only its form is shown. A missing or rejected token shows one banner with a link to the
+plugin configuration instead of the tabs.
 
 - Create a library, edit its name/description and encoding ladder, and trigger **reprocess** to requeue all
   of its videos for re-encoding with the current ladder.
-- Add a video via **file upload** (presigned, direct to storage) or **URL import**; rename or delete a video
+- Add a video via **file upload** (drag and drop or choose a file; presigned, direct to storage) or **URL import**; rename or delete a video
   from its tile's context menu.
 - Open a video's detail overlay to pick a poster (10 auto-generated frames), upload a custom one, or choose
   one from the Shopware media library.
@@ -392,7 +395,7 @@ before they reach the storefront.
 ## Development
 
 <details>
-<summary><b>Tests, rebuilding, 6.6 smoke-testing</b></summary>
+<summary><b>Tests, end-to-end tests, rebuilding, 6.6 smoke-testing</b></summary>
 
 Run the PHP test suite (PHPUnit 12 or later) from a Shopware installation with the plugin linked under
 `custom/plugins`, and the JavaScript tests (Vitest/jsdom, under `tests/js`, not part of the package):
@@ -403,6 +406,22 @@ vendor/bin/phpunit -c custom/plugins/ScaleVideoOptimizer/phpunit.xml.dist
 
 cd custom/plugins/ScaleVideoOptimizer/tests/js && npm ci && npx vitest run
 ```
+
+**End-to-end tests** (Playwright, `tests/e2e`, not part of the package) run the administration, the editor and the
+storefront in a real browser against a local fake VideoOptimizer API (OpenAPI-shaped fixtures, a storage stub for
+uploads and a tiny HLS/MP4 for playback) - no API token needed. The shop runs in the `e2e` environment with its own
+database; only there `SCALECOMMERCE_VO_E2E_API` points the plugin at the fake API (the https-only base-URL
+hardening is untouched in every other environment). Google Chrome is required. From a Shopware project with the
+plugin in `custom/plugins`:
+
+```bash
+bash custom/plugins/ScaleVideoOptimizer/tests/e2e/scripts/shop.sh start   # e2e shop on :8110, fake API on :4110
+cd custom/plugins/ScaleVideoOptimizer/tests/e2e && npm ci && npx playwright test
+```
+
+CI runs them in the `e2e` job. An optional **live smoke** (`.github/workflows/live-smoke.yml`, manual and
+nightly) uploads a tiny video to a temporary "Plugin QA" library of the real API and deletes it again; it runs
+only when the repository secret `VO_E2E_TOKEN` (an organization API token) exists, otherwise it is skipped.
 
 Rebuild the compiled assets after changing admin or storefront source (and commit the rebuilt output —
 `src/Resources/public/administration/` and the storefront `dist/` are versioned):
