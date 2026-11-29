@@ -101,6 +101,7 @@
                             class="scalecommerce-vo-gallery__title"
                             :disabled="video.status !== 'ready'"
                             :aria-pressed="mode === 'select' ? String(video.uuid === selectedUuid) : null"
+                            :title="video.title || video.uuid"
                             @click.stop="onSelect(video)">
                             {{ video.title || video.uuid }}
                         </button>
