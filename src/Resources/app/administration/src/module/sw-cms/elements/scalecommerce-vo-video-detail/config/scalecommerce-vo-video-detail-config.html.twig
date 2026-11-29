@@ -17,6 +17,13 @@
         @select="onVideoSelect"
         @upload-complete="onVideoSelect" />
 
+    <sw-entity-single-select
+        entity="category"
+        :label="$tc('scalecommerce-vo.videoDetail.listPage')"
+        :help-text="$tc('scalecommerce-vo.videoDetail.listPageHelp')"
+        :value="element.config.listCategoryId.value"
+        @update:value="onListPageChange" />
+
     <mt-select
         :label="$tc('scalecommerce-vo.cms.playerMode')"
         :options="playerModeOptions"

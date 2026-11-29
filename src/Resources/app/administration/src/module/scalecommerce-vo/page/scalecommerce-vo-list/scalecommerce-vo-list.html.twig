@@ -23,6 +23,7 @@
 
     <template #content>
         <sw-card-view>
+            <sw-loader v-if="isBusy" />
 
             {% block scalecommerce_vo_list_library_card %}
             <mt-card
@@ -97,8 +98,8 @@
                 :title="$tc('scalecommerce-vo.library.basicDataTitle')"
                 position-identifier="scalecommerce-vo-basic-data">
                 <sw-container columns="1fr 1fr" gap="0 32px">
-                    <mt-text-field :label="$tc('scalecommerce-vo.library.name')" v-model="formName" required />
-                    <mt-textarea :label="$tc('scalecommerce-vo.library.description')" v-model="formDescription" />
+                    <mt-text-field :label="$tc('scalecommerce-vo.library.name')" v-model="formName" :disabled="!canEditForm" required />
+                    <mt-textarea :label="$tc('scalecommerce-vo.library.description')" v-model="formDescription" :disabled="!canEditForm" />
                 </sw-container>
             </mt-card>
             {% endblock %}
@@ -115,7 +116,7 @@
                                 <mt-checkbox
                                     :label="optionLabel(option)"
                                     :model-value="selectedCodecs.includes(option.key)"
-                                    :disabled="optionDisabled(option, 'codecs')"
+                                    :disabled="!canEditForm || optionDisabled(option, 'codecs')"
                                     @update:model-value="toggleCodec(option.key)" />
                                 <sw-label v-if="option.access === 'addon'" variant="info" size="small">
                                     {{ $tc('scalecommerce-vo.library.addon') }}
@@ -131,7 +132,7 @@
                                 <mt-checkbox
                                     :label="optionLabel(option)"
                                     :model-value="selectedResolutions.includes(option.key)"
-                                    :disabled="optionDisabled(option, 'resolutions')"
+                                    :disabled="!canEditForm || optionDisabled(option, 'resolutions')"
                                     @update:model-value="toggleResolution(option.key)" />
                                 <sw-label v-if="option.access === 'addon'" variant="info" size="small">
                                     {{ $tc('scalecommerce-vo.library.addon') }}
@@ -146,7 +147,7 @@
                         :label="$tc('scalecommerce-vo.library.quality')"
                         :options="qualityOptions"
                         :model-value="formQuality"
-                        :disabled="!mediaManaged"
+                        :disabled="!canEditForm || !mediaManaged"
                         :help-text="$tc('scalecommerce-vo.library.qualityHelp')"
                         hide-clearable-button
                         @update:model-value="formQuality = $event || formQuality" />

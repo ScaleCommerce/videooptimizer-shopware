@@ -93,6 +93,10 @@ describe('native player (#34)', () => {
 
         await vi.waitFor(() => expect(Hls.instances).toHaveLength(1));
         expect(Hls.instances[0].calls).toContainEqual(['loadSource', 'https://cdn/master.m3u8']);
+        // The media source is attached on the first play, not while the poster idles (#73).
+        expect(Hls.instances[0].calls).not.toContainEqual(['attachMedia', video]);
+
+        video.dispatchEvent(new Event('play'));
         expect(Hls.instances[0].calls).toContainEqual(['attachMedia', video]);
     });
 

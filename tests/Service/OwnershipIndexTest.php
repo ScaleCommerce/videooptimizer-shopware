@@ -106,6 +106,23 @@ class OwnershipIndexTest extends TestCase
         static::assertTrue($status['complete']);
     }
 
+    public function testABuildPrunesExpiredEntriesOfAPruneablePool(): void
+    {
+        $this->cache = new class extends ArrayAdapter implements \Symfony\Component\Cache\PruneableInterface {
+            public int $pruned = 0;
+
+            public function prune(): bool
+            {
+                ++$this->pruned;
+
+                return true;
+            }
+        };
+        (new OwnershipIndex($this->cache, $this->config()))->replace('scope', [['u1', 'l1', true]], true);
+
+        static::assertSame(1, $this->cache->pruned);
+    }
+
     public function testATruncatedBuildIsIncompleteAndWarnsOnce(): void
     {
         $logger = $this->createMock(LoggerInterface::class);

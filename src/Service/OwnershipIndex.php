@@ -6,6 +6,7 @@ use Psr\Cache\CacheItemPoolInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
+use Symfony\Component\Cache\PruneableInterface;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\LockInterface;
 use Symfony\Component\Lock\Store\InMemoryStore;
@@ -159,7 +160,11 @@ class OwnershipIndex
             return null;
         }
         // Deltas that this build merged are not listed (a cache cannot enumerate keys); they are older than
-        // built_at, which lookup() ignores, and expire on their own.
+        // built_at, which lookup() ignores, and expire on their own. A filesystem pool keeps expired files
+        // until they are pruned, so every build removes them.
+        if ($this->cache instanceof PruneableInterface) {
+            $this->cache->prune();
+        }
 
         return \count($map);
     }

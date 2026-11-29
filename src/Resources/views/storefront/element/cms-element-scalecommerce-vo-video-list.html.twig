@@ -11,7 +11,10 @@
     } %}
     {% if data and not data.hasError and data.items|length > 0 %}
         {% set detailUrl = data.detailCategoryId ? seoUrl('frontend.navigation.page', { navigationId: data.detailCategoryId }) : null %}
-        <div class="scalecommerce-vo-video-list">
+        {# The paging links jump back to the list instead of the top of the page. #}
+        {% set listId = element.id ? 'scalecommerce-vo-video-list-' ~ element.id : null %}
+        {% set listAnchor = listId ? '#' ~ listId : '' %}
+        <div class="scalecommerce-vo-video-list"{% if listId %} id="{{ listId }}"{% endif %}>
             {% if data.headline %}<h2 class="scalecommerce-vo-video-list__headline">{{ data.headline }}</h2>{% endif %}
             {% if data.intro %}<p class="scalecommerce-vo-video-list__intro">{{ data.intro|nl2br }}</p>{% endif %}
             <ul class="scalecommerce-vo-video-list__items">
@@ -44,8 +47,8 @@
                        those the page cache ignores (campaign parameters): the cached page is shared by all visitors. #}
                     {% set query = data.linkQuery ?? {} %}
                     <nav class="scalecommerce-vo-video-list__pagination" aria-label="{{ 'scalecommerce-vo.storefront.listPagination'|trans }}">
-                        {% if data.cursor %}<a class="scalecommerce-vo-video-list__page" href="?{{ query|url_encode }}">{{ 'scalecommerce-vo.storefront.listFirst'|trans }}</a>{% endif %}
-                        {% if data.nextCursor %}<a class="scalecommerce-vo-video-list__page" rel="next" href="?{{ query|merge({ (data.cursorParam): data.nextCursor })|url_encode }}">{{ 'scalecommerce-vo.storefront.listNext'|trans }}</a>{% endif %}
+                        {% if data.cursor %}<a class="scalecommerce-vo-video-list__page" href="?{{ query|url_encode }}{{ listAnchor }}">{{ 'scalecommerce-vo.storefront.listFirst'|trans }}</a>{% endif %}
+                        {% if data.nextCursor %}<a class="scalecommerce-vo-video-list__page" rel="next" href="?{{ query|merge({ (data.cursorParam): data.nextCursor })|url_encode }}{{ listAnchor }}">{{ 'scalecommerce-vo.storefront.listNext'|trans }}</a>{% endif %}
                     </nav>
                 {% endif %}
             {% endblock %}

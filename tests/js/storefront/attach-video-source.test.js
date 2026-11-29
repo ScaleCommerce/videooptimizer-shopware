@@ -46,16 +46,101 @@ afterEach(() => {
 });
 
 describe('attachVideoSource', () => {
-    it('attaches HLS via hls.js and defers segment loading until playback', async () => {
+    const sources = { hls: 'https://cdn/master.m3u8', mp4: 'https://cdn/720p.mp4' };
+
+    it('keeps an idle player on the MP4 with preload=none and attaches hls.js on the first play (#73)', async () => {
         const video = fakeVideo();
-        await attachVideoSource(video, { hls: 'https://cdn/master.m3u8' }, { deferLoad: true });
+        await attachVideoSource(video, sources, { deferLoad: true });
 
         const [player] = Hls.instances;
         expect(player.config).toMatchObject({ autoStartLoad: false, capLevelToPlayerSize: true });
-        expect(player.calls.map(([call]) => call)).toEqual(['loadSource', 'attachMedia']);
+        // A source keeps the native play button enabled; preload=none and no attached MediaSource mean
+        // no segment requests and no loading spinner.
+        expect(video.preload).toBe('none');
+        expect(video.src).toBe('https://cdn/720p.mp4');
+        expect(player.calls.map(([call]) => call)).toEqual(['loadSource']);
+
+        // The first click on the play button: the very first play event attaches (nothing is lost).
+        video.play();
+        expect(video.src).toBe('');
+        expect(player.calls.map(([call]) => call)).toEqual(['loadSource', 'attachMedia', 'startLoad']);
+        expect(player.calls.at(-1)).toEqual(['startLoad', -1]);
+    });
+
+    it('does not attach on pointer, focus or touch', async () => {
+        const video = fakeVideo();
+        await attachVideoSource(video, sources, { deferLoad: true });
+
+        ['pointerover', 'focusin', 'touchstart', 'pointerdown'].forEach((type) => video.dispatchEvent(new Event(type)));
+
+        expect(Hls.instances[0].calls.map(([call]) => call)).toEqual(['loadSource']);
+        expect(video.src).toBe('https://cdn/720p.mp4');
+    });
+
+    it('attaches the media source only once', async () => {
+        const video = fakeVideo();
+        await attachVideoSource(video, sources, { deferLoad: true });
 
         video.dispatchEvent(new Event('play'));
-        expect(player.calls.at(-1)).toEqual(['startLoad']);
+        video.dispatchEvent(new Event('pause'));
+        video.dispatchEvent(new Event('play'));
+
+        expect(Hls.instances[0].calls.filter(([call]) => call === 'attachMedia')).toHaveLength(1);
+    });
+
+    it('keeps a position set before the first play (chapter click, scrubbing)', async () => {
+        const video = fakeVideo();
+        video.currentTime = 0;
+        await attachVideoSource(video, sources, { deferLoad: true });
+
+        video.currentTime = 42;
+        video.play();
+
+        const [player] = Hls.instances;
+        expect(player.calls.at(-1)).toEqual(['startLoad', 42]);
+        // The browser resets the position when the source changes; the plugin restores it.
+        video.currentTime = 0;
+        video.dispatchEvent(new Event('loadedmetadata'));
+        expect(video.currentTime).toBe(42);
+    });
+
+    it('resumes a play() that attaching the media source interrupted', async () => {
+        const video = fakeVideo();
+        await attachVideoSource(video, sources, { deferLoad: true });
+        const [player] = Hls.instances;
+
+        video.play();
+        // The browser aborts the pending play() when the source is set.
+        video.paused = true;
+        player.emit(Hls.Events.MEDIA_ATTACHED);
+
+        expect(video.play).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not attach a destroyed player on play', async () => {
+        const video = fakeVideo();
+        await attachVideoSource(video, sources, { deferLoad: true });
+
+        destroyVideoSource(video);
+        video.dispatchEvent(new Event('play'));
+
+        expect(Hls.instances[0].calls.map(([call]) => call)).toEqual(['loadSource']);
+    });
+
+    it('without an MP4 there is no idle source: the media is attached right away', async () => {
+        const video = fakeVideo();
+        await attachVideoSource(video, { hls: 'https://cdn/master.m3u8' }, { deferLoad: true });
+
+        expect(Hls.instances[0].calls.map(([call]) => call)).toEqual(['loadSource', 'attachMedia']);
+    });
+
+    it('falls back to the MP4 after a fatal error before the first play', async () => {
+        const video = fakeVideo();
+        await attachVideoSource(video, sources, { deferLoad: true });
+
+        Hls.instances[0].emit(Hls.Events.ERROR, { fatal: true });
+
+        expect(video.src).toBe('https://cdn/720p.mp4');
     });
 
     it('starts playback once the manifest is parsed when autoplay is on', async () => {

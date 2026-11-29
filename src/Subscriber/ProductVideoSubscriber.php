@@ -13,6 +13,8 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  */
 class ProductVideoSubscriber implements EventSubscriberInterface
 {
+    public const PAGE_EXTENSION = 'scalecommerceVoProductVideo';
+
     public function __construct(private readonly ProductVideoSlide $slide)
     {
     }
@@ -49,6 +51,11 @@ class ProductVideoSubscriber implements EventSubscriberInterface
         $item = $this->slide->create(is_array($customFields) ? $customFields : null);
         if ($item === null) {
             return;
+        }
+        // The JSON-LD is rendered once by the page template, not by the (cloned) gallery slides.
+        $extension = $item->getMedia()?->getExtension(ProductVideoSlide::EXTENSION);
+        if ($extension !== null) {
+            $page->addExtension(self::PAGE_EXTENSION, $extension);
         }
         foreach ($galleries as $gallery) {
             $gallery->addSliderItem(clone $item);

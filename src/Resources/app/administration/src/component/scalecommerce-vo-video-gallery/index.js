@@ -46,6 +46,9 @@ Component.register('scalecommerce-vo-video-gallery', {
             renameVideo: null,
             renameTitle: '',
             brokenPosters: {},
+            // Per video: bumped when its poster changed, so the card does not keep the cached old image.
+            posterBust: {},
+            deletingUuid: null,
             nextCursor: null,
             isLoadingMore: false,
             selectedVideoRecord: null,
@@ -278,7 +281,12 @@ Component.register('scalecommerce-vo-video-gallery', {
             if (video.status !== 'ready' || this.brokenPosters[video.uuid]) {
                 return null;
             }
-            return video.poster_url || video.thumbnail_url || null;
+            const url = video.poster_url || video.thumbnail_url || null;
+            const bust = this.posterBust[video.uuid];
+            if (!url || !bust) {
+                return url;
+            }
+            return url + (url.indexOf('?') === -1 ? '?' : '&') + `_=${bust}`;
         },
 
         onPosterError(video) {
@@ -333,6 +341,12 @@ Component.register('scalecommerce-vo-video-gallery', {
             if (!uuid) {
                 return;
             }
+            this.posterBust = {
+                ...this.posterBust,
+                [uuid]: (this.posterBust[uuid] || 0) + 1,
+            };
+            // A tag created in the dialog is offered by the filter right away.
+            this.$refs?.filter?.loadTags();
             await this._refreshVideo(uuid);
         },
 
@@ -590,6 +604,10 @@ Component.register('scalecommerce-vo-video-gallery', {
         onRename(video) {
             this.renameVideo = video;
             this.renameTitle = video.title || '';
+            // The modal renders a moment later; the field gets the focus once it exists.
+            window.setTimeout(() => {
+                this.$refs?.renameField?.$el?.querySelector('input')?.focus();
+            }, 100);
         },
 
         onRenameCancel() {
@@ -629,6 +647,7 @@ Component.register('scalecommerce-vo-video-gallery', {
             if (!video) {
                 return;
             }
+            this.deletingUuid = video.uuid;
             try {
                 await this.scalecommerceVoApiService.deleteVideo(video.uuid);
                 this.videos = this.videos.filter(
@@ -642,6 +661,8 @@ Component.register('scalecommerce-vo-video-gallery', {
                 this.createNotificationError({
                     message: this._errorText(error),
                 });
+            } finally {
+                this.deletingUuid = null;
             }
         },
 

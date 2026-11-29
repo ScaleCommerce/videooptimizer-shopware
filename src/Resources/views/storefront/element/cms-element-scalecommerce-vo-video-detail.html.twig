@@ -14,6 +14,9 @@
         {# Neutral answer for an invalid, unknown or foreign video: no details about why. #}
         <div class="scalecommerce-vo-video-detail scalecommerce-vo-video-detail--missing" role="status">
             <p>{{ 'scalecommerce-vo.storefront.videoNotFound'|trans }}</p>
+            {% if data.listCategoryId %}
+                <a class="scalecommerce-vo-video-detail__back" href="{{ seoUrl('frontend.navigation.page', { navigationId: data.listCategoryId }) }}">{{ 'scalecommerce-vo.storefront.videoBackToList'|trans }}</a>
+            {% endif %}
         </div>
     {% elseif data and data.unavailable %}
         <div class="scalecommerce-vo-video-detail scalecommerce-vo-video-detail--unavailable" role="status">

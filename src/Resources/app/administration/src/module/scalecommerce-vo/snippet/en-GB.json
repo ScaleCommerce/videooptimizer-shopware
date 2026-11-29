@@ -176,6 +176,7 @@
             "renamePrompt": "New title",
             "delete": "Delete",
             "empty": "No videos in this library.",
+            "emptyNoLibrary": "Select or create a library to see its videos.",
             "genericError": "Request failed.",
             "orientationPortrait": "portrait",
             "orientationLandscape": "landscape",
@@ -227,15 +228,7 @@
             "tokenRejected": "The VideoOptimizer API token was rejected (expired or revoked).",
             "privilege": "Your user lacks the \"View\" permission for VideoOptimizer (Settings → Users & permissions → Roles).",
             "unavailable": "VideoOptimizer data could not be loaded.",
-            "openConfig": "Open plugin configuration",
-            "indexNone": "Video detail index: not built yet (video detail pages check each video with the API until the scheduled task or the rebuild has run).",
-            "indexState": "Video detail index: {count} videos, built {time}, complete, {fresh}.",
-            "indexStateIncomplete": "Video detail index: {count} videos, built {time}, incomplete (too many videos for one run), {fresh}.",
-            "indexFresh": "up to date",
-            "indexStale": "outdated (ignored until the next refresh)",
-            "indexRebuild": "Rebuild index now",
-            "indexRebuilt": "The video detail index was rebuilt.",
-            "indexBusy": "Another rebuild is already running."
+            "openConfig": "Open plugin configuration"
         },
         "subtitles": {
             "title": "Subtitles",
@@ -346,7 +339,15 @@
             "notConfigured": "No webhook secret yet: set it in the plugin configuration (Webhook secret), otherwise deliveries are refused.",
             "lastDelivery": "Last delivery: {event}, {time}",
             "noDelivery": "No delivery received yet.",
-            "openConfig": "Open plugin configuration"
+            "openConfig": "Open plugin configuration",
+            "indexNone": "Video detail index: not built yet (video detail pages check each video with the API until the scheduled task or the rebuild has run).",
+            "indexState": "Video detail index: {count} videos, built {time}, complete, {fresh}.",
+            "indexStateIncomplete": "Video detail index: {count} videos, built {time}, incomplete (too many videos for one run), {fresh}.",
+            "indexFresh": "up to date",
+            "indexStale": "outdated (ignored until the next refresh)",
+            "indexRebuild": "Rebuild index now",
+            "indexRebuilt": "The video detail index was rebuilt.",
+            "indexBusy": "Another rebuild is already running."
         },
         "chapters": {
             "label": "VideoOptimizer video with chapters",
@@ -374,6 +375,8 @@
             "blockLabel": "VideoOptimizer video detail",
             "defaultVideo": "Default video",
             "libraryHint": "The video shown comes from the URL (?vo_video=...) and has to belong to your VideoOptimizer organization (and to this library, if one is selected); without a video in the URL the default video is shown.",
+            "listPage": "Video list page",
+            "listPageHelp": "Optional page with a \"VideoOptimizer video list\" element; the \"video not found\" notice links back to it.",
             "titlePlaceholder": "Video title"
         },
         "productVideo": {

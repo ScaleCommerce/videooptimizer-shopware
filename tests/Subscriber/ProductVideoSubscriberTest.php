@@ -4,6 +4,7 @@ namespace ScaleCommerce\VideoOptimizer\Tests\Subscriber;
 
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use ScaleCommerce\VideoOptimizer\DataResolver\Struct\ProductVideoStruct;
 use ScaleCommerce\VideoOptimizer\Service\ProductVideoSlide;
 use ScaleCommerce\VideoOptimizer\Service\VideoOptimizerClient;
 use ScaleCommerce\VideoOptimizer\Subscriber\ProductVideoSubscriber;
@@ -43,6 +44,24 @@ class ProductVideoSubscriberTest extends TestCase
         static::assertCount(2, $items);
         static::assertNull($items[0]->getMedia()->getExtension(ProductVideoSlide::EXTENSION));
         static::assertNotNull($items[1]->getMedia()->getExtension(ProductVideoSlide::EXTENSION));
+    }
+
+    public function testHandsTheVideoToThePageOnceForTheJsonLd(): void
+    {
+        $event = $this->event([$this->gallery(), $this->gallery()], [ProductVideoSlide::FIELD => 'vid-1']);
+        $this->handle($event);
+
+        $extension = $event->getPage()->getExtension(ProductVideoSubscriber::PAGE_EXTENSION);
+        static::assertInstanceOf(ProductVideoStruct::class, $extension);
+        static::assertSame('vid-1', $extension->getVideoUuid());
+    }
+
+    public function testNoPageExtensionWithoutAProductVideo(): void
+    {
+        $event = $this->event([$this->gallery()], null);
+        $this->handle($event);
+
+        static::assertNull($event->getPage()->getExtension(ProductVideoSubscriber::PAGE_EXTENSION));
     }
 
     public function testGalleriesWithoutProductMediaAreLeftAlone(): void

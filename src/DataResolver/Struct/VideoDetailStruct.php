@@ -25,6 +25,8 @@ class VideoDetailStruct extends Struct
 
     protected ?string $durationLabel = null;
 
+    protected ?string $listCategoryId = null;
+
     protected bool $notFound = false;
 
     protected bool $unavailable = false;
@@ -115,6 +117,16 @@ class VideoDetailStruct extends Struct
     public function setDurationLabel(?string $v): void
     {
         $this->durationLabel = $v;
+    }
+
+    public function getListCategoryId(): ?string
+    {
+        return $this->listCategoryId;
+    }
+
+    public function setListCategoryId(?string $v): void
+    {
+        $this->listCategoryId = $v;
     }
 
     public function isNotFound(): bool

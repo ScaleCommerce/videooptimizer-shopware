@@ -2,6 +2,26 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [2.3.1] - 2026-11-29
+
+### Upgrade
+- With `framework.cache.app` set to an in-memory array adapter (`APP_ENV=dev`) the ownership index now lives in a plugin pool in `var/cache/<env>_h<hash>/scalecommerce_vo` (dropped by a cache clear and by plugin changes; expired entries are pruned on every build); shops with a persistent `cache.object` (filesystem, Redis) are unchanged ([#72](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/72)).
+- The administration snippets of the ownership index moved from `apiNotice.index*` to `webhook.index*`; overrides of the old keys no longer apply ([#71](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/71)).
+- German texts address the user with "Du" throughout and use "Videodetail-Index", "Videoraster" and "Medien-Split"; overridden German snippets keep their old wording ([#75](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/75)).
+- The video list renders its element id as `id="scalecommerce-vo-video-list-<element id>"` and its paging links end with that anchor; the video detail element has an optional "Video list page" setting (`listCategoryId`) for a link back from "not found" (new snippet `scalecommerce-vo.storefront.videoBackToList`); rebuild the theme (`theme:compile`) and clear the cache ([#74](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/74)).
+- The product video's VideoObject JSON-LD is output once by the new template `storefront/page/content/product-detail.html.twig` (page extension `scalecommerceVoProductVideo`), no longer inside the gallery slide; themes overriding that template or `utilities/video.html.twig` need to keep it. The cloned gallery slides keep their (clickable) facades on purpose ([#76](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/76)).
+- An idle native player with an MP4 rendition now carries the MP4 as its idle source with `preload="none"` and attaches hls.js (position kept) on the first play; before that no media source and no segments are loaded, so no loading spinner shows over the poster. A video without an MP4 attaches hls.js at once as before; code that expects data before the first play must not rely on it ([#73](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/73)).
+
+### Changed
+- The ownership index uses a persistent filesystem pool when `cache.object` is an array adapter and prunes it on every build ([#72](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/72)).
+- Native players start hls.js on the first play instead of at page load ([#73](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/73)).
+- Video list titles wrap, paging links keep the list in view, "not found" can link back to the list page ([#74](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/74)).
+- Administration: read-only library form without the permission, tab title, loaders for create/delete, current poster frame marked (also after reopening) and confirmed, translated status, refreshed poster and tag filter, focused rename field, empty state without a library, consistent German wording, violet VO extension icon ([#75](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/75)).
+- The product video's JSON-LD is rendered once per product page ([#76](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/76)).
+
+### Fixed
+- Ownership index card showed raw snippet keys; the snippet-key test now also covers runtime-built keys ([#71](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/71)).
+
 ## [2.3.0] - 2026-11-29
 
 ### Upgrade

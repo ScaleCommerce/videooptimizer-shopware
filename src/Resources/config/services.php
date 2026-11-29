@@ -14,6 +14,7 @@ use ScaleCommerce\VideoOptimizer\DataResolver\VideoGridElementResolver;
 use ScaleCommerce\VideoOptimizer\DataResolver\VideoListElementResolver;
 use ScaleCommerce\VideoOptimizer\DataResolver\VideoOptimizerElementResolver;
 use ScaleCommerce\VideoOptimizer\DependencyInjection\HttpProxyConfiguredPass;
+use ScaleCommerce\VideoOptimizer\DependencyInjection\OwnershipIndexPoolPass;
 use ScaleCommerce\VideoOptimizer\ScheduledTask\RefreshOwnershipIndexTask;
 use ScaleCommerce\VideoOptimizer\ScheduledTask\RefreshOwnershipIndexTaskHandler;
 use ScaleCommerce\VideoOptimizer\Service\EmbedRenderState;
@@ -65,6 +66,10 @@ return static function (ContainerConfigurator $container): void {
             service(OwnershipIndex::class),
         ])
         ->tag('kernel.reset', ['method' => 'reset']);
+
+    // Persistent pool for the index when cache.object is an in-memory array adapter (see OwnershipIndexPoolPass).
+    $services->set(OwnershipIndexPoolPass::POOL, FilesystemAdapter::class)
+        ->args(['scalecommerce_vo_index', 0, '%kernel.cache_dir%/scalecommerce_vo']);
 
     // Snapshot of the organization's videos, in the shared object cache (scoped by the token).
     $services->set(OwnershipIndex::class)

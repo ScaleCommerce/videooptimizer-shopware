@@ -270,7 +270,7 @@ class SurfaceTemplateTest extends TestCase
         $twig->addFunction(new TwigFunction('seoUrl', static fn (string $route, array $params): string => '/detail/' . $params['navigationId']));
 
         return $twig->render('@ScaleVideoOptimizer/storefront/element/cms-element-scalecommerce-vo-video-list.html.twig', [
-            'element' => ['data' => $data, 'config' => []],
+            'element' => ['id' => 'el1', 'data' => $data, 'config' => []],
             'app' => ['request' => ['query' => ['all' => $query]]],
         ]);
     }
@@ -331,8 +331,10 @@ class SurfaceTemplateTest extends TestCase
         $html = $this->renderList($data, ['color' => 'red', 'gclid' => 'abc', 'vo_cursor_s1' => 'cur_1', 'vo_cursor_other' => 'x']);
         static::assertStringNotContainsString('gclid', $html);
 
-        static::assertStringContainsString('rel="next" href="?color=red&amp;vo_cursor_other=x&amp;vo_cursor_s1=cur_2"', $html);
-        static::assertStringContainsString('href="?color=red&amp;vo_cursor_other=x">scalecommerce-vo.storefront.listFirst', $html);
+        // The paging links land on the list, not on the top of the page (#74).
+        static::assertStringContainsString('<div class="scalecommerce-vo-video-list" id="scalecommerce-vo-video-list-el1">', $html);
+        static::assertStringContainsString('rel="next" href="?color=red&amp;vo_cursor_other=x&amp;vo_cursor_s1=cur_2#scalecommerce-vo-video-list-el1"', $html);
+        static::assertStringContainsString('href="?color=red&amp;vo_cursor_other=x#scalecommerce-vo-video-list-el1">scalecommerce-vo.storefront.listFirst', $html);
     }
 
     public function testListWithoutMoreVideosHasNoPagination(): void
@@ -350,6 +352,7 @@ class SurfaceTemplateTest extends TestCase
         $views->addPath(dirname(__DIR__, 2) . '/src/Resources/views', 'ScaleVideoOptimizer');
         $twig = new Environment($views, ['autoescape' => 'html']);
         $twig->addFilter(new TwigFilter('trans', static fn (string $key): string => $key));
+        $twig->addFunction(new TwigFunction('seoUrl', static fn (string $route, array $params): string => '/list/' . $params['navigationId']));
 
         return $twig->render('@ScaleVideoOptimizer/storefront/element/cms-element-scalecommerce-vo-video-detail.html.twig', ['element' => ['data' => $data, 'config' => []]]);
     }
@@ -382,6 +385,25 @@ class SurfaceTemplateTest extends TestCase
         static::assertStringContainsString('scalecommerce-vo.storefront.videoNotFound', $html);
         static::assertStringNotContainsString('<video', $html);
         static::assertStringNotContainsString('<iframe', $html);
+    }
+
+    public function testDetailNotFoundLinksBackToTheListPageWhenOneIsChosen(): void
+    {
+        $data = new VideoDetailStruct();
+        $data->setNotFound(true);
+        $data->setListCategoryId('0123456789abcdef0123456789abcdef');
+
+        $html = $this->renderDetail($data);
+
+        static::assertStringContainsString('<a class="scalecommerce-vo-video-detail__back" href="/list/0123456789abcdef0123456789abcdef">scalecommerce-vo.storefront.videoBackToList</a>', $html);
+    }
+
+    public function testDetailNotFoundHasNoBackLinkWithoutAListPage(): void
+    {
+        $data = new VideoDetailStruct();
+        $data->setNotFound(true);
+
+        static::assertStringNotContainsString('__back', $this->renderDetail($data));
     }
 
     public function testThemeIsPassedToThePlayerOptionsAndAccentIsACustomProperty(): void
@@ -492,5 +514,12 @@ class SurfaceTemplateTest extends TestCase
 
         static::assertStringContainsString('<script type="application/ld+json">{"@type":"VideoObject"}</script>', $html);
         static::assertStringNotContainsString('ld+json', $this->render(['mp4' => 'https://cdn/v.mp4', 'jsonLd' => null], 'facade'));
+    }
+
+    public function testJsonLdCanBeLeftOutForSlidesThatTheSliderClones(): void
+    {
+        $embed = ['mp4' => 'https://cdn/v.mp4', 'jsonLd' => '{"@type":"VideoObject"}'];
+
+        static::assertStringNotContainsString('ld+json', $this->render($embed, 'facade', 'native', ['jsonLd' => false]));
     }
 }

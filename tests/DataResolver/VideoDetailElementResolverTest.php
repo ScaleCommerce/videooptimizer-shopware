@@ -97,6 +97,19 @@ class VideoDetailElementResolverTest extends TestCase
         static::assertNull($slot->getData()->getEmbed());
     }
 
+    public function testTheListPageIsTakenFromTheConfigForTheBackLink(): void
+    {
+        $slot = $this->slot(['listCategoryId' => '0123456789abcdef0123456789abcdef']);
+        $this->enrich($this->createStub(VideoOptimizerClient::class), $slot, ['vo_video' => 'invalid']);
+
+        static::assertTrue($slot->getData()->isNotFound());
+        static::assertSame('0123456789abcdef0123456789abcdef', $slot->getData()->getListCategoryId());
+
+        $invalid = $this->slot(['listCategoryId' => 'not-an-id']);
+        $this->enrich($this->createStub(VideoOptimizerClient::class), $invalid, ['vo_video' => 'invalid']);
+        static::assertNull($invalid->getData()->getListCategoryId());
+    }
+
     public function testAnUnknownVideoIsNotFound(): void
     {
         $client = $this->createStub(VideoOptimizerClient::class);

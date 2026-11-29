@@ -4,7 +4,7 @@ export default class Hls {
 
     static instances = [];
 
-    static Events = { ERROR: 'hlsError', MANIFEST_PARSED: 'hlsManifestParsed' };
+    static Events = { ERROR: 'hlsError', MANIFEST_PARSED: 'hlsManifestParsed', MEDIA_ATTACHED: 'hlsMediaAttached' };
 
     static isSupported() {
         return Hls.supported;
@@ -34,8 +34,8 @@ export default class Hls {
         this.calls.push(['attachMedia', media]);
     }
 
-    startLoad() {
-        this.calls.push(['startLoad']);
+    startLoad(position) {
+        this.calls.push(position === undefined ? ['startLoad'] : ['startLoad', position]);
     }
 
     destroy() {

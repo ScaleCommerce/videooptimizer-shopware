@@ -56,6 +56,10 @@
         &:hover:not(:disabled) {
             border-color: #189eff;
         }
+        &.is-active {
+            border-color: #189eff;
+            box-shadow: 0 0 0 2px #189eff;
+        }
         &:disabled {
             cursor: default;
             opacity: 0.7;

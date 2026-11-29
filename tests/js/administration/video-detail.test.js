@@ -50,3 +50,24 @@ describe('poster from the media library (#30)', () => {
         expect(ctx.createNotificationError).toHaveBeenCalledOnce();
     });
 });
+
+describe('current poster frame (#75)', () => {
+    const frame = (poster, url, activeFrame = null) => detail.context({ video: { poster, thumbnail_url: url }, activeFrame });
+
+    it('is read from the zero-based thumbnail URL when the poster is a thumbnail', () => {
+        const ctx = frame({ source: 'thumbnail' }, 'https://cdn/x/thumb_03.jpg');
+
+        expect(ctx.isActiveFrame(3)).toBe(true);
+        expect(ctx.isActiveFrame(4)).toBe(false);
+        expect(frame({ source: 'thumbnail' }, 'https://cdn/x/thumb_00.jpg').isActiveFrame(0)).toBe(true);
+    });
+
+    it('marks nothing for a custom poster or an unknown URL', () => {
+        expect(frame({ source: 'custom' }, 'https://cdn/x/thumb_03.jpg').isActiveFrame(3)).toBe(false);
+        expect(frame({ source: 'thumbnail' }, 'https://cdn/x/poster.jpg').isActiveFrame(0)).toBe(false);
+    });
+
+    it('prefers the frame picked in the dialog', () => {
+        expect(frame({ source: 'thumbnail' }, 'https://cdn/x/thumb_03.jpg', 5).isActiveFrame(5)).toBe(true);
+    });
+});

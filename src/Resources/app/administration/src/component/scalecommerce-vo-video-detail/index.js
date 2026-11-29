@@ -41,6 +41,8 @@ Component.register('scalecommerce-vo-video-detail', {
             cacheBust: 1,
             playback: null,
             playerError: false,
+            // The frame the visitor picked in this dialog; the API does not report which frame is active.
+            activeFrame: null,
         };
     },
 
@@ -91,7 +93,7 @@ Component.register('scalecommerce-vo-video-detail', {
                 );
             }
             if (this.video.status) {
-                parts.push(this.video.status);
+                parts.push(this.statusLabel(this.video.status));
             }
             return parts.join(' · ');
         },
@@ -292,6 +294,31 @@ Component.register('scalecommerce-vo-video-detail', {
             });
         },
 
+        statusLabel(status) {
+            const key = `scalecommerce-vo.gallery.status.${status}`;
+            const label = this.$tc(key);
+            return label === key ? status : label;
+        },
+
+        // The API reports no frame index: the picked one is remembered, otherwise it is read from the
+        // thumbnail URL (`thumb_NN.jpg`, zero-based), so reopening the dialog marks the frame as well.
+        activeFrameIndex() {
+            if (this.video?.poster?.source !== 'thumbnail') {
+                return null;
+            }
+            if (this.activeFrame !== null) {
+                return this.activeFrame;
+            }
+            const match = /thumb_0*(\d+)\.jpe?g/i.exec(
+                this.video.thumbnail_url || ''
+            );
+            return match ? Number(match[1]) : null;
+        },
+
+        isActiveFrame(index) {
+            return this.activeFrameIndex() === index;
+        },
+
         async onPickFrame(index) {
             if (this.busy) {
                 return;
@@ -306,6 +333,10 @@ Component.register('scalecommerce-vo-video-detail', {
                 await this._pollPoster(
                     (video) => video.poster?.source === 'thumbnail'
                 );
+                this.activeFrame = index;
+                this.createNotificationSuccess({
+                    message: this.$tc('scalecommerce-vo.detail.posterUpdated'),
+                });
                 this.$emit('updated');
             } catch (error) {
                 this.createNotificationError({
