@@ -110,6 +110,20 @@ class SurfaceTemplateTest extends TestCase
         static::assertStringNotContainsString('__toggle', $this->renderSingle('embed', []));
     }
 
+    /**
+     * WCAG 2.5.3 (Label in Name): the scene button shows the time first and the title second, so its
+     * accessible name has to start with the visible text in the same order.
+     */
+    public function testTheSceneButtonNameStartsWithTheVisibleTextInTheVisibleOrder(): void
+    {
+        foreach (['en_GB/storefront.en-GB.json', 'de_DE/storefront.de-DE.json'] as $file) {
+            $snippets = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/src/Resources/snippet/' . $file), true, 512, \JSON_THROW_ON_ERROR);
+            static::assertSame('%time% %label%', $snippets['scalecommerce-vo']['storefront']['sceneAria'], $file);
+        }
+        $template = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Resources/views/storefront/element/cms-element-scalecommerce-vo-chapters.html.twig');
+        static::assertLessThan(strpos($template, 'scalecommerce-vo-scene__label'), strpos($template, 'scalecommerce-vo-scene__time'));
+    }
+
     public function testNativeVideosAreNamedAfterTheVideo(): void
     {
         // The macro takes the label ("Demo"); the single element falls back to the embed title.

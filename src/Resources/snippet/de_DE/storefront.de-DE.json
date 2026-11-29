@@ -11,7 +11,7 @@
             "heroPlay": "Hintergrundvideo abspielen",
             "scenes": "Szenen",
             "scene": "Szene %number%",
-            "sceneAria": "%label% · %time%",
+            "sceneAria": "%time% %label%",
             "videoNotFound": "Dieses Video wurde nicht gefunden.",
             "listPagination": "Weitere Videos",
             "listNext": "Weitere Videos",
