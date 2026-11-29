@@ -76,24 +76,24 @@ class EmbedPageCacheSubscriber implements EventSubscriberInterface
             $this->dispatcher->dispatch(new AddCacheTagEvent(...$tags));
         }
 
+        $response = $event->getResponse();
+        // A "not found" answered from the ownership index must not outlive the next refresh for long.
+        $cap = $this->availability->lifetimeCap();
+        if ($cap !== null) {
+            $this->capLifetime($response, $cap);
+        }
+
         if (!$this->availability->isDegraded()) {
             return;
         }
 
-        $response = $event->getResponse();
         if ($event->getRequest()->attributes->getBoolean(VideoOptimizerClient::TEMPORARILY_UNAVAILABLE_ATTRIBUTE) && $response->getStatusCode() === Response::HTTP_OK) {
             // A temporary state is not "not found": 503 keeps the page in the search index.
             $response->setStatusCode(Response::HTTP_SERVICE_UNAVAILABLE);
             $response->headers->set('Retry-After', (string) self::MAX_TTL);
         }
 
-        $headers = $response->headers;
-        foreach (['s-maxage', 'max-age'] as $directive) {
-            $value = $headers->getCacheControlDirective($directive);
-            if (is_numeric($value) && (int) $value > self::MAX_TTL) {
-                $headers->addCacheControlDirective($directive, (string) self::MAX_TTL);
-            }
-        }
+        $this->capLifetime($response, self::MAX_TTL);
     }
 
     /**
@@ -110,7 +110,9 @@ class EmbedPageCacheSubscriber implements EventSubscriberInterface
             $event->addTags($tags);
         }
 
-        if ($this->availability->isDegraded()) {
+        // Degraded pages and a "not found" answered from the ownership index (lifetime cap) must not stay in the
+        // route cache, which keeps them for up to two days regardless of the response headers.
+        if ($this->availability->isDegraded() || $this->availability->lifetimeCap() !== null) {
             $event->addTags([self::ROUTE_CACHE_TAG]);
             $this->availability->markRouteCacheTagged();
         }
@@ -126,6 +128,17 @@ class EmbedPageCacheSubscriber implements EventSubscriberInterface
 
         $this->cacheInvalidator->invalidate([self::ROUTE_CACHE_TAG], true);
         $this->availability->reset();
+    }
+
+    private function capLifetime(Response $response, int $seconds): void
+    {
+        $headers = $response->headers;
+        foreach (['s-maxage', 'max-age'] as $directive) {
+            $value = $headers->getCacheControlDirective($directive);
+            if (is_numeric($value) && (int) $value > $seconds) {
+                $headers->addCacheControlDirective($directive, (string) $seconds);
+            }
+        }
     }
 }
 

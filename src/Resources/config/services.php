@@ -2,6 +2,7 @@
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
+use ScaleCommerce\VideoOptimizer\Command\OwnershipIndexCommand;
 use ScaleCommerce\VideoOptimizer\Controller\VideoOptimizerAdminController;
 use ScaleCommerce\VideoOptimizer\Controller\WebhookController;
 use ScaleCommerce\VideoOptimizer\DataResolver\BackgroundHeroElementResolver;
@@ -13,8 +14,11 @@ use ScaleCommerce\VideoOptimizer\DataResolver\VideoGridElementResolver;
 use ScaleCommerce\VideoOptimizer\DataResolver\VideoListElementResolver;
 use ScaleCommerce\VideoOptimizer\DataResolver\VideoOptimizerElementResolver;
 use ScaleCommerce\VideoOptimizer\DependencyInjection\HttpProxyConfiguredPass;
+use ScaleCommerce\VideoOptimizer\ScheduledTask\RefreshOwnershipIndexTask;
+use ScaleCommerce\VideoOptimizer\ScheduledTask\RefreshOwnershipIndexTaskHandler;
 use ScaleCommerce\VideoOptimizer\Service\EmbedRenderState;
 use ScaleCommerce\VideoOptimizer\Service\GuardedHttpClient;
+use ScaleCommerce\VideoOptimizer\Service\OwnershipIndex;
 use ScaleCommerce\VideoOptimizer\Service\PluginUserAgent;
 use ScaleCommerce\VideoOptimizer\Service\ProductVideoSlide;
 use ScaleCommerce\VideoOptimizer\Service\VideoOptimizerClient;
@@ -58,8 +62,24 @@ return static function (ContainerConfigurator $container): void {
             service(CacheInvalidator::class),
             service(PluginUserAgent::class),
             service('request_stack'),
+            service(OwnershipIndex::class),
         ])
         ->tag('kernel.reset', ['method' => 'reset']);
+
+    // Snapshot of the organization's videos, in the shared object cache (scoped by the token).
+    $services->set(OwnershipIndex::class)
+        ->args([service('cache.object'), service(SystemConfigService::class), service('lock.factory'), service('logger')]);
+
+    $services->set(RefreshOwnershipIndexTask::class)
+        ->tag('shopware.scheduled.task');
+
+    $services->set(RefreshOwnershipIndexTaskHandler::class)
+        ->args([service('scheduled_task.repository'), service('logger'), service(VideoOptimizerClient::class), service('logger')])
+        ->tag('messenger.message_handler', ['handles' => RefreshOwnershipIndexTask::class]);
+
+    $services->set(OwnershipIndexCommand::class)
+        ->args([service(VideoOptimizerClient::class)])
+        ->tag('console.command');
 
     // User-Agent for all API requests: plugin, Shopware and PHP version plus the shop URL.
     $services->set(PluginUserAgent::class)

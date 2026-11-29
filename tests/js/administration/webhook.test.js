@@ -49,4 +49,35 @@ describe('scalecommerce-vo-webhook (#39)', () => {
 
         expect(ctx.createNotificationError).toHaveBeenCalledOnce();
     });
+
+    it('describes the ownership index and rebuilds it on demand', async () => {
+        const index = { built_at: 1000, complete: true, count: 12, fresh: true };
+        const service = { rebuildOwnershipIndex: vi.fn().mockResolvedValue({ data: { busy: false, index } }) };
+        const ctx = webhook.context({ scalecommerceVoApiService: service, info: { url: 'u', index: null }, error: new Error('old') });
+        expect(webhook.definition.computed.indexText.call(ctx)).toContain('indexNone');
+
+        await ctx.onRebuildIndex();
+
+        expect(service.rebuildOwnershipIndex).toHaveBeenCalledOnce();
+        expect(ctx.info.index).toEqual(index);
+        expect(ctx.error).toBeNull();
+        expect(webhook.definition.computed.indexText.call(ctx)).toContain('indexState');
+        expect(ctx.rebuilding).toBe(false);
+        expect(ctx.createNotificationSuccess).toHaveBeenCalledOnce();
+    });
+
+    it('tells when another rebuild is running and keeps the error otherwise', async () => {
+        const busy = webhook.context({
+            scalecommerceVoApiService: { rebuildOwnershipIndex: vi.fn().mockResolvedValue({ data: { busy: true, index: null } }) },
+            info: { url: 'u' },
+        });
+        await busy.onRebuildIndex();
+        expect(busy.createNotificationInfo).toHaveBeenCalledOnce();
+
+        const failure = new Error('x');
+        const failing = webhook.context({ scalecommerceVoApiService: { rebuildOwnershipIndex: vi.fn().mockRejectedValue(failure) }, info: { url: 'u' } });
+        await failing.onRebuildIndex();
+        expect(failing.error).toBe(failure);
+        expect(failing.rebuilding).toBe(false);
+    });
 });

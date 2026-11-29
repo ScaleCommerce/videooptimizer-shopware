@@ -227,7 +227,15 @@
             "tokenRejected": "The VideoOptimizer API token was rejected (expired or revoked).",
             "privilege": "Your user lacks the \"View\" permission for VideoOptimizer (Settings → Users & permissions → Roles).",
             "unavailable": "VideoOptimizer data could not be loaded.",
-            "openConfig": "Open plugin configuration"
+            "openConfig": "Open plugin configuration",
+            "indexNone": "Video detail index: not built yet (video detail pages check each video with the API until the scheduled task or the rebuild has run).",
+            "indexState": "Video detail index: {count} videos, built {time}, complete, {fresh}.",
+            "indexStateIncomplete": "Video detail index: {count} videos, built {time}, incomplete (too many videos for one run), {fresh}.",
+            "indexFresh": "up to date",
+            "indexStale": "outdated (ignored until the next refresh)",
+            "indexRebuild": "Rebuild index now",
+            "indexRebuilt": "The video detail index was rebuilt.",
+            "indexBusy": "Another rebuild is already running."
         },
         "subtitles": {
             "title": "Subtitles",

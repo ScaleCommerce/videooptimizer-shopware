@@ -17,7 +17,8 @@ use Shopware\Core\Content\Cms\DataResolver\ResolverContext\ResolverContext;
  * the default video of the element when the URL carries none. A UUID from the URL is only accepted
  * for videos of the token's organization (and of the element's library, if one is chosen); an invalid,
  * unknown or foreign one shows a neutral "not found" (no title anywhere, no details about why) and no
- * player; while the API cannot answer the element says so ("temporarily unavailable") and the page is answered
+ * player; the check uses the ownership index first (no API call for a fresh complete index, see
+ * VideoOptimizerClient::storefrontVideoOwner()); while the API cannot answer the element says so ("temporarily unavailable") and the page is answered
  * with 503 and Retry-After (EmbedPageCacheSubscriber), never with noindex.
  */
 class VideoDetailElementResolver extends AbstractCmsElementResolver
@@ -92,7 +93,7 @@ class VideoDetailElementResolver extends AbstractCmsElementResolver
         if ($surface['error'] && $fromUrl && ($surface['missing'] ?? false)) {
             // The owner check said "yours" (cached for a day), but the video is gone (deleted without a webhook):
             // forget the stale answers and show "not found", which is an answer, not a temporary state.
-            $this->client->forgetEmbed($uuid);
+            $this->client->forgetVideo($uuid);
             $struct->setVideoUuid(null);
             $struct->setNotFound(true);
 

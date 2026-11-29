@@ -27,6 +27,21 @@
         </mt-banner>
 
         <p class="scalecommerce-vo-webhook__last">{{ lastDeliveryText }}</p>
+
+        {% block scalecommerce_vo_webhook_index %}
+        <p class="scalecommerce-vo-webhook__last scalecommerce-vo-webhook__index">
+            {{ indexText }}
+        </p>
+        <mt-button
+            v-if="canRebuildIndex"
+            size="small"
+            variant="secondary"
+            :is-loading="rebuilding"
+            :disabled="rebuilding"
+            @click="onRebuildIndex">
+            {{ $tc('scalecommerce-vo.webhook.indexRebuild') }}
+        </mt-button>
+        {% endblock %}
     </template>
 </mt-card>
 {% endblock %}

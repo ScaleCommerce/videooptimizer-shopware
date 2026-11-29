@@ -98,6 +98,23 @@ class VideoOptimizerAdminController
         }, Response::HTTP_NO_CONTENT);
     }
 
+    /**
+     * Rebuilds the ownership index now (the scheduled task does it periodically). Answers with the index state;
+     * `busy` when another build is running.
+     */
+    #[Route(path: '/api/_action/scalecommerce-vo/index/rebuild', name: 'api.action.scalecommerce-vo.index.rebuild', methods: ['POST'], defaults: ['_acl' => ['scalecommerce_vo:update']])]
+    public function rebuildIndex(): JsonResponse
+    {
+        // A build takes up to a minute; lift a short max_execution_time where PHP allows it.
+        @set_time_limit(90);
+
+        return $this->wrap(function (): array {
+            $result = $this->client->buildOwnershipIndex();
+
+            return ['busy' => $result === null, 'index' => $this->client->ownershipIndexStatus()];
+        });
+    }
+
     #[Route(path: '/api/_action/scalecommerce-vo/libraries/{id}/reprocess', name: 'api.action.scalecommerce-vo.libraries.reprocess', methods: ['POST'], requirements: ['id' => self::UUID_PATTERN], defaults: ['_acl' => ['scalecommerce_vo:update']])]
     public function reprocessLibrary(string $id, Request $request): JsonResponse
     {

@@ -103,7 +103,7 @@ class WebhookController
         $flushed = false;
         if (in_array($event, self::VIDEO_EVENTS, true)) {
             try {
-                $flushed = $this->invalidate($data);
+                $flushed = $this->invalidate($event, $data);
             } catch (\Throwable $e) {
                 // Not marked as delivered, so the sender's retry is processed.
                 $this->logger->warning('VideoOptimizer webhook could not invalidate the caches.', ['event' => $event, 'error' => $e->getMessage()]);
@@ -136,6 +136,8 @@ class WebhookController
             'url' => $this->router->generate(self::ROUTE, [], UrlGeneratorInterface::ABSOLUTE_URL),
             'configured' => trim($this->systemConfig->getString(self::SECRET_CONFIG_KEY)) !== '',
             'lastDelivery' => $last->isHit() && is_array($last->get()) ? $last->get() : null,
+            // Ownership index of the video detail pages: null (none yet) or {built_at, complete, count, fresh}.
+            'index' => $this->client->ownershipIndexStatus(),
         ]]);
     }
 
@@ -151,12 +153,15 @@ class WebhookController
     /**
      * @param array<string, mixed> $data the video object of the event
      */
-    private function invalidate(array $data): bool
+    private function invalidate(string $event, array $data): bool
     {
         $flushed = false;
         $uuid = $data['uuid'] ?? null;
         if (is_string($uuid) && preg_match('/^[A-Za-z0-9_-]+$/D', $uuid) === 1) {
             // Cached embed plus the pages that show this video (cache tag).
+            // The ownership index follows the event (ready, failed, deleted) without waiting for the next refresh;
+            // first, so a page rendered right after the cache invalidation already sees the new state.
+            $this->client->updateOwnershipIndex($event, $data);
             $this->client->forgetEmbed($uuid);
             $flushed = true;
         }

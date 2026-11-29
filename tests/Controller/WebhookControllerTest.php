@@ -144,6 +144,8 @@ class WebhookControllerTest extends TestCase
         $client = $this->createMock(VideoOptimizerClient::class);
         $client->expects(static::once())->method('forgetEmbed')->with(self::UUID);
         $client->expects(static::once())->method('forgetLibrary')->with(self::LIBRARY);
+        // The ownership index follows the event.
+        $client->expects(static::once())->method('updateOwnershipIndex')->with($event, ['uuid' => self::UUID, 'library_id' => self::LIBRARY]);
 
         $response = $this->controller($client)->receive($this->delivery(['event' => $event, 'data' => ['uuid' => self::UUID, 'library_id' => self::LIBRARY]]));
 
@@ -253,6 +255,7 @@ class WebhookControllerTest extends TestCase
         static::assertSame('https://shop.example/api/scalecommerce-vo/webhook', $before['url']);
         static::assertTrue($before['configured']);
         static::assertNull($before['lastDelivery']);
+        static::assertNull($before['index']);
 
         $controller->receive($this->delivery(['event' => 'webhook.test']));
         static::assertSame('webhook.test', $this->json($controller->info())['data']['lastDelivery']['event']);
