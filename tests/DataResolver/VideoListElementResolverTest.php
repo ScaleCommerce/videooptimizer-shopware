@@ -188,6 +188,24 @@ class VideoListElementResolverTest extends TestCase
         $this->enrich($first, $this->slot(['libraryId' => 'lib-1']));
     }
 
+    public function testThePagingQueryLeavesOutTheCursorAndWhatThePageCacheIgnores(): void
+    {
+        $client = $this->createStub(VideoOptimizerClient::class);
+        $client->method('storefrontVideoPage')->willReturn(['items' => [], 'nextCursor' => null, 'failed' => false]);
+        $slot = $this->slot(['libraryId' => 'lib-1']);
+        $resolver = new VideoListElementResolver($client, new NullLogger(), ['gclid', 'utm_source', '_ga']);
+
+        $resolver->enrich($slot, $this->context([
+            'color' => 'red',
+            'gclid' => 'abc',
+            'utm_source' => 'newsletter',
+            'vo_cursor_slot1' => 'cur_2',
+            'vo_cursor_other' => 'x',
+        ]), new ElementDataCollection());
+
+        static::assertSame(['color' => 'red', 'vo_cursor_other' => 'x'], $slot->getData()->getLinkQuery());
+    }
+
     public function testWithoutALibraryNothingIsFetched(): void
     {
         $client = $this->createMock(VideoOptimizerClient::class);

@@ -37,6 +37,12 @@ class VideoListElementResolver extends AbstractCmsElementResolver
     public function __construct(
         private readonly VideoOptimizerClient $client,
         private readonly LoggerInterface $logger,
+        /**
+         * Query parameters the HTTP cache leaves out of its key (`shopware.http_cache.ignored_url_parameters`).
+         *
+         * @var list<string>
+         */
+        private readonly array $ignoredUrlParameters = [],
     ) {
     }
 
@@ -76,6 +82,7 @@ class VideoListElementResolver extends AbstractCmsElementResolver
         $struct->setIntro($string('intro'));
         $struct->setCursorParam($this->cursorParam($slot));
         $struct->setCursor($this->cursor($slot, $resolverContext));
+        $struct->setLinkQuery($this->linkQuery($slot, $resolverContext));
 
         $detail = $string('detailCategoryId');
         $struct->setDetailCategoryId($detail !== null && preg_match('/^[0-9a-f]{32}$/i', $detail) === 1 ? $detail : null);
@@ -157,6 +164,26 @@ class VideoListElementResolver extends AbstractCmsElementResolver
     private function cursorParam(CmsSlotEntity $slot): string
     {
         return 'vo_cursor_' . preg_replace('/[^A-Za-z0-9]/', '', $slot->getUniqueIdentifier());
+    }
+
+    /**
+     * The query the paging links keep: the other parameters of the page, but not this element's cursor and
+     * not those the page cache ignores - the cached page is shared by all of them, so a link that carried
+     * the first visitor's campaign parameters would be served to everyone.
+     *
+     * @return array<string, mixed>
+     */
+    private function linkQuery(CmsSlotEntity $slot, ResolverContext $resolverContext): array
+    {
+        $query = $resolverContext->getRequest()->query->all();
+        unset($query[$this->cursorParam($slot)]);
+        foreach (array_keys($query) as $key) {
+            if (\in_array((string) $key, $this->ignoredUrlParameters, true)) {
+                unset($query[$key]);
+            }
+        }
+
+        return $query;
     }
 
     private function cursor(CmsSlotEntity $slot, ResolverContext $resolverContext): ?string

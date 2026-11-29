@@ -133,7 +133,7 @@ return static function (ContainerConfigurator $container): void {
         ->tag('shopware.cms.data_resolver');
 
     $services->set(VideoListElementResolver::class)
-        ->args([service(VideoOptimizerClient::class), service('logger')])
+        ->args([service(VideoOptimizerClient::class), service('logger'), '%shopware.http_cache.ignored_url_parameters%'])
         ->tag('shopware.cms.data_resolver');
 
     $services->set(VideoDetailElementResolver::class)

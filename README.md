@@ -242,7 +242,7 @@ via the gallery picker, then configure per element:
 
 **Video list and video detail.** The list shows cards (poster, title, duration) of the ready videos of a
 library, optionally only those with all chosen tags, `3-48` per page with "More videos" links (the API
-cursor; other query parameters stay). A card links to a page with a `Video detail` element (choose it as
+cursor; other query parameters stay, except those the page cache ignores, e.g. `utm_*` or `gclid`: `shopware.http_cache.ignored_url_parameters`). A card links to a page with a `Video detail` element (choose it as
 "Detail page"; the video's UUID is added as `?vo_video=<uuid>`) or, without a detail page, opens the hosted
 player in a lightbox. The cards come from one cached list request (5 minutes) and need no request per video;
 the responsive poster sizes are used for videos whose embed is cached anyway. The detail element shows the

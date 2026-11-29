@@ -268,8 +268,11 @@ class SurfaceTemplateTest extends TestCase
         $data->setCursorParam('vo_cursor_s1');
         $data->setCursor('cur_1');
         $data->setNextCursor('cur_2');
+        $data->setLinkQuery(['color' => 'red', 'vo_cursor_other' => 'x']);
 
-        $html = $this->renderList($data, ['color' => 'red', 'vo_cursor_s1' => 'cur_1', 'vo_cursor_other' => 'x']);
+        // The links come from the resolver's link query, not from the raw request (campaign parameters).
+        $html = $this->renderList($data, ['color' => 'red', 'gclid' => 'abc', 'vo_cursor_s1' => 'cur_1', 'vo_cursor_other' => 'x']);
+        static::assertStringNotContainsString('gclid', $html);
 
         static::assertStringContainsString('rel="next" href="?color=red&amp;vo_cursor_other=x&amp;vo_cursor_s1=cur_2"', $html);
         static::assertStringContainsString('href="?color=red&amp;vo_cursor_other=x">scalecommerce-vo.storefront.listFirst', $html);
