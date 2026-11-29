@@ -11,6 +11,7 @@ use ScaleCommerce\VideoOptimizer\Service\Exception\MissingApiTokenException;
 use ScaleCommerce\VideoOptimizer\Service\Exception\VideoOptimizerApiException;
 use Shopware\Core\Framework\Adapter\Cache\CacheInvalidator;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Mime\Part\DataPart;
 use Symfony\Component\Mime\Part\Multipart\FormDataPart;
 use Symfony\Contracts\Cache\CacheInterface;
@@ -28,7 +29,15 @@ class VideoOptimizerClient implements ResetInterface
     private const CURSOR_PATTERN = '/^[A-Za-z0-9_=+\/.:-]{1,200}$/D';
     private const LIST_FILL_CALLS = 3;
     private const UNCACHED_LOOKUPS_PER_MINUTE = 30;
+    /**
+     * The share of the site-wide pool that a single client (IP, IPv6 per /64) can use per minute.
+     */
+    private const UNCACHED_LOOKUPS_PER_CLIENT = 10;
     private const OWNER_MISSING_CACHE_TTL = 300;
+    /**
+     * A verified owner lives as long as the list pages that seed it; webhooks and admin changes drop it earlier.
+     */
+    private const OWNER_FOUND_CACHE_TTL = 86400;
     private const MAX_PAGES = 100;
     private const MAX_RETRY_AFTER = 5;
     private const EMBED_CACHE_TTL = 3600;
@@ -72,6 +81,7 @@ class VideoOptimizerClient implements ResetInterface
         private readonly EmbedRenderState $availability = new EmbedRenderState(),
         private readonly ?CacheInvalidator $cacheInvalidator = null,
         private readonly PluginUserAgent $userAgent = new PluginUserAgent(),
+        private readonly ?RequestStack $requestStack = null,
     ) {
     }
 
@@ -529,7 +539,7 @@ class VideoOptimizerClient implements ResetInterface
      * for a foreign or unknown video (404 only), `unavailable` when the API cannot answer or refuses
      * (400, 403, 5xx, rate limit). Cached: a found video
      * for the embed TTL, a missing one for five minutes, an outage for one minute. Uncached lookups
-     * of unknown videos are limited to 30 per minute for the whole site (beyond that: `unavailable`,
+     * of unknown videos are limited to 30 per minute for the whole site and 10 per client (beyond that: `unavailable`,
      * temporary, without asking the API and without caching anything), and a lookup like this never sets the site-wide fail-fast flag.
      *
      * @return array{status: 'ok'|'missing'|'unavailable', library: ?string}
@@ -576,7 +586,7 @@ class VideoOptimizerClient implements ResetInterface
 
                 return $unavailable;
             }
-            $item->expiresAfter(self::EMBED_CACHE_TTL);
+            $item->expiresAfter(self::OWNER_FOUND_CACHE_TTL);
             $id = $video['library_id'] ?? null;
 
             return ['status' => 'ok', 'library' => \is_string($id) && $id !== '' ? $id : null];
@@ -836,7 +846,7 @@ class VideoOptimizerClient implements ResetInterface
         }
         $item = $this->cache->getItem($this->ownerCacheKey($uuid));
         $item->set(['status' => 'ok', 'library' => $libraryId]);
-        $item->expiresAfter(self::EMBED_CACHE_TTL);
+        $item->expiresAfter(self::OWNER_FOUND_CACHE_TTL);
         $this->cache->save($item);
     }
 
@@ -856,14 +866,27 @@ class VideoOptimizerClient implements ResetInterface
     }
 
     /**
-     * True for the first 30 uncached lookups per minute and site; counted in the cache.
+     * True for the first 30 uncached lookups per minute and site, of which a single client (IP, IPv6
+     * per /64) may use 10: one sender cannot empty the pool for everyone. A client over its share is
+     * refused without taking a slot of the pool. Counted in the cache.
      */
     private function allowUncachedLookup(): bool
     {
         if (!$this->cache instanceof CacheItemPoolInterface) {
             return true;
         }
-        $item = $this->cache->getItem('scalecommerce_vo_lookup_budget_' . intdiv(time(), 60));
+        $minute = intdiv(time(), 60);
+        $clientKey = $this->clientKey();
+        $client = null;
+        $clientCount = 0;
+        if ($clientKey !== null) {
+            $client = $this->cache->getItem('scalecommerce_vo_lookup_client_' . $clientKey . '_' . $minute);
+            $clientCount = $client->isHit() ? (int) $client->get() : 0;
+            if ($clientCount >= self::UNCACHED_LOOKUPS_PER_CLIENT) {
+                return false;
+            }
+        }
+        $item = $this->cache->getItem('scalecommerce_vo_lookup_budget_' . $minute);
         $count = $item->isHit() ? (int) $item->get() : 0;
         if ($count >= self::UNCACHED_LOOKUPS_PER_MINUTE) {
             return false;
@@ -871,8 +894,36 @@ class VideoOptimizerClient implements ResetInterface
         $item->set($count + 1);
         $item->expiresAfter(120);
         $this->cache->save($item);
+        if ($client !== null) {
+            $client->set($clientCount + 1);
+            $client->expiresAfter(120);
+            $this->cache->save($client);
+        }
 
         return true;
+    }
+
+    /**
+     * Hash of the visitor's IP (trusted-proxy aware; IPv6 reduced to its /64 network), null without a request.
+     */
+    private function clientKey(): ?string
+    {
+        $request = $this->requestStack?->getMainRequest();
+        if ($request === null) {
+            return null;
+        }
+        $ip = $request->getClientIp() ?? '';
+        if (str_contains($ip, ':')) {
+            $packed = @inet_pton($ip);
+            if ($packed !== false && \strlen($packed) === 16) {
+                // ::ffff:a.b.c.d is the IPv4 client a.b.c.d (dual-stack sockets), not a /64 of its own.
+                $ip = str_starts_with($packed, str_repeat("\0", 10) . "\xff\xff")
+                    ? (string) inet_ntop(substr($packed, 12))
+                    : bin2hex(substr($packed, 0, 8));
+            }
+        }
+
+        return substr(hash('sha256', $ip), 0, 16);
     }
 
     /**

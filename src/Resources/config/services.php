@@ -56,6 +56,7 @@ return static function (ContainerConfigurator $container): void {
             service(EmbedRenderState::class),
             service(CacheInvalidator::class),
             service(PluginUserAgent::class),
+            service('request_stack'),
         ])
         ->tag('kernel.reset', ['method' => 'reset']);
 

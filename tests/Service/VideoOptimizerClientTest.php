@@ -4,6 +4,7 @@ namespace ScaleCommerce\VideoOptimizer\Tests\Service;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Cache\CacheItemInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use ScaleCommerce\VideoOptimizer\Service\Exception\InvalidApiBaseUrlException;
@@ -17,6 +18,9 @@ use Shopware\Core\Framework\Adapter\Cache\CacheInvalidator;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\Adapter\TagAwareAdapter;
+use Symfony\Component\Cache\CacheItem;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -195,6 +199,143 @@ class VideoOptimizerClientTest extends TestCase
         static::assertSame('unavailable', $client->storefrontVideoOwner('v31')['status']);
 
         static::assertSame(30, $count);
+    }
+
+    /**
+     * A cache that records the lifetime of every saved item: the expiry metadata of a stored item is not
+     * the same in every Symfony version (Shopware 6.6 and 6.7), the item at save time is.
+     */
+    private function recordingCache(): ArrayAdapter
+    {
+        return new class() extends ArrayAdapter {
+            /** @var array<string, float> */
+            public array $lifetimes = [];
+
+            public function save(CacheItemInterface $item): bool
+            {
+                $expiry = (new \ReflectionProperty(CacheItem::class, 'expiry'))->getValue($item);
+                $this->lifetimes[$item->getKey()] = $expiry === null ? 0.0 : (float) $expiry - microtime(true);
+
+                return parent::save($item);
+            }
+        };
+    }
+
+    private function clientFor(string $ip, HttpClientInterface $http, CacheInterface $cache): VideoOptimizerClient
+    {
+        $stack = new RequestStack();
+        $stack->push(Request::create('/', 'GET', [], [], [], ['REMOTE_ADDR' => $ip]));
+
+        return new VideoOptimizerClient($http, $this->config(), $cache, new NullLogger(), new EmbedRenderState(), null, new PluginUserAgent(), $stack);
+    }
+
+    public function testIpv4MappedIpv6ClientsAreKeyedByTheirIpv4Address(): void
+    {
+        $http = new MockHttpClient(static fn (): MockResponse => new MockResponse('', ['http_code' => 404]));
+        $cache = new ArrayAdapter();
+
+        for ($i = 0; $i < 10; ++$i) {
+            $this->clientFor('::ffff:1.2.3.4', $http, $cache)->storefrontVideoOwner('v' . $i);
+        }
+
+        // The same IPv4 client is over its share, another IPv4 client behind the same mapped prefix is not.
+        static::assertSame('unavailable', $this->clientFor('::ffff:1.2.3.4', $http, $cache)->storefrontVideoOwner('x')['status']);
+        static::assertSame('missing', $this->clientFor('::ffff:5.6.7.8', $http, $cache)->storefrontVideoOwner('y')['status']);
+    }
+
+    public function testMarkingTemporarilyUnavailableSetsTheRequestAttributeAndDegrades(): void
+    {
+        $stack = new RequestStack();
+        $request = new Request();
+        $stack->push($request);
+        $state = new EmbedRenderState();
+        $client = new VideoOptimizerClient(new MockHttpClient(), $this->config(), new ArrayAdapter(), new NullLogger(), $state, null, new PluginUserAgent(), $stack);
+
+        $client->markTemporarilyUnavailable();
+
+        static::assertTrue($request->attributes->getBoolean(VideoOptimizerClient::TEMPORARILY_UNAVAILABLE_ATTRIBUTE));
+        static::assertTrue($state->isDegraded());
+    }
+
+    public function testOneClientCanOnlyUseItsShareOfTheLookupBudget(): void
+    {
+        $count = 0;
+        $http = new MockHttpClient(function () use (&$count): MockResponse {
+            ++$count;
+
+            return new MockResponse('', ['http_code' => 404]);
+        });
+        $cache = new ArrayAdapter();
+        $greedy = $this->clientFor('203.0.113.7', $http, $cache);
+
+        for ($i = 0; $i < 10; ++$i) {
+            static::assertSame('missing', $greedy->storefrontVideoOwner('a' . $i)['status']);
+        }
+        // Over its share: temporary for this client, no API call.
+        static::assertSame('unavailable', $greedy->storefrontVideoOwner('a99')['status']);
+        static::assertSame(10, $count);
+
+        // The refused request took nothing from the pool: other clients still get their lookups (20 left).
+        for ($i = 0; $i < 20; ++$i) {
+            $ip = '198.51.100.' . (1 + intdiv($i, 10));
+            static::assertSame('missing', $this->clientFor($ip, $http, $cache)->storefrontVideoOwner('b' . $i)['status']);
+        }
+        static::assertSame(30, $count);
+        // The site-wide pool of 30 is still the ceiling.
+        static::assertSame('unavailable', $this->clientFor('192.0.2.50', $http, $cache)->storefrontVideoOwner('c1')['status']);
+    }
+
+    public function testAnIpv6ClientIsLimitedPerSlash64(): void
+    {
+        $http = new MockHttpClient(static fn (): MockResponse => new MockResponse('', ['http_code' => 404]));
+        $cache = new ArrayAdapter();
+
+        for ($i = 0; $i < 10; ++$i) {
+            $this->clientFor('2001:db8:1:2::' . dechex($i + 1), $http, $cache)->storefrontVideoOwner('v' . $i);
+        }
+
+        // Another address in the same /64 shares the budget, another /64 does not.
+        static::assertSame('unavailable', $this->clientFor('2001:db8:1:2:ffff::1', $http, $cache)->storefrontVideoOwner('x')['status']);
+        static::assertSame('missing', $this->clientFor('2001:db8:1:3::1', $http, $cache)->storefrontVideoOwner('y')['status']);
+    }
+
+    public function testCraftedCursorsOfOneClientDoNotEmptyThePoolForOthers(): void
+    {
+        $http = new MockHttpClient(static fn (): MockResponse => new MockResponse(json_encode(['data' => []])));
+        $cache = new ArrayAdapter();
+        $greedy = $this->clientFor('203.0.113.7', $http, $cache);
+
+        for ($i = 0; $i < 40; ++$i) {
+            $greedy->storefrontVideoPage('lib-1', 'cursor' . $i, 12);
+        }
+
+        static::assertSame('missing', $this->clientFor('198.51.100.1', new MockHttpClient(new MockResponse('', ['http_code' => 404])), $cache)->storefrontVideoOwner('v1')['status']);
+    }
+
+    public function testAVerifiedOwnerIsCachedForADayAndAMissingOneForFiveMinutes(): void
+    {
+        $http = new MockHttpClient(static fn (string $method, string $url): MockResponse => str_contains($url, '/videos/gone')
+            ? new MockResponse('', ['http_code' => 404])
+            : new MockResponse(json_encode(['data' => ['library_id' => 'lib-1']])));
+        $cache = $this->recordingCache();
+        $client = $this->client($http, null, $cache);
+        $client->storefrontVideoOwner('found');
+        $client->storefrontVideoOwner('gone');
+        $client->storefrontVideoPage('lib-2', null, 12);
+        $prefix = 'scalecommerce_vo_video_owner_' . substr(hash('sha256', 'vp_test'), 0, 16) . '_';
+
+        static::assertEqualsWithDelta(86400, $cache->lifetimes[$prefix . 'found'], 5);
+        static::assertEqualsWithDelta(300, $cache->lifetimes[$prefix . 'gone'], 5);
+    }
+
+    public function testASeededOwnerIsCachedForADay(): void
+    {
+        $http = new MockHttpClient(new MockResponse(json_encode(['data' => [['uuid' => 'seeded', 'status' => 'ready']], 'pagination' => ['has_more' => false]])));
+        $cache = $this->recordingCache();
+        $this->client($http, null, $cache)->storefrontVideoPage('lib-1', null, 12);
+        $key = 'scalecommerce_vo_video_owner_' . substr(hash('sha256', 'vp_test'), 0, 16) . '_seeded';
+
+        static::assertEqualsWithDelta(86400, $cache->lifetimes[$key], 5);
     }
 
     public function testTheOwnershipCacheIsScopedByTokenAndDroppedWhenTheVideoChanges(): void
@@ -1098,9 +1239,26 @@ class VideoOptimizerClientTest extends TestCase
         yield 'localhost with soft hyphen' => ["https://local\u{AD}host/api/v1"];
     }
 
+    /**
+     * The host-spelling data sets (full-width, ideographic full stop, soft hyphen) test the guard with the
+     * host as parse_url() returns it; some platforms (macOS) return other values for non-ASCII hosts than
+     * the one the data set is about, which says nothing about the guard (#68).
+     */
+    private function skipUnlessParseUrlKeepsTheHost(string $baseUrl): void
+    {
+        if (preg_match('/[^\x00-\x7F]/', $baseUrl) !== 1) {
+            return;
+        }
+        $expected = explode('/', substr($baseUrl, strlen('https://')), 2)[0];
+        if (parse_url($baseUrl, PHP_URL_HOST) !== $expected) {
+            static::markTestSkipped('parse_url() does not return the host of this data set on this platform.');
+        }
+    }
+
     #[DataProvider('rejectedBaseUrls')]
     public function testRestrictedApiBaseUrlThrows(string $baseUrl): void
     {
+        $this->skipUnlessParseUrlKeepsTheHost($baseUrl);
         $http = new MockHttpClient(function (): MockResponse {
             static::fail('No upstream request may be sent to a rejected base URL.');
         });
@@ -1112,6 +1270,7 @@ class VideoOptimizerClientTest extends TestCase
     #[DataProvider('rejectedBaseUrls')]
     public function testRestrictedEmbedBaseUrlThrows(string $baseUrl): void
     {
+        $this->skipUnlessParseUrlKeepsTheHost($baseUrl);
         $this->expectException(InvalidApiBaseUrlException::class);
         $this->client(new MockHttpClient(), $this->config(embedBaseUrl: $baseUrl))->embedBaseUrl();
     }
@@ -1261,7 +1420,8 @@ class VideoOptimizerClientTest extends TestCase
         $http = new MockHttpClient(function (string $method, string $url, array $options) use (&$authorization): MockResponse {
             $authorization[$url] = array_values(array_filter($options['headers'] ?? [], static fn (string $h): bool => stripos($h, 'Authorization:') === 0));
             if (str_starts_with($url, 'https://api.videooptimizer.eu')) {
-                return new MockResponse('', ['http_code' => 302, 'response_headers' => ['Location' => 'https://cdn.example.com/t.jpg']]);
+                // redirect_url is given explicitly: whether MockResponse derives it from Location depends on the symfony/http-client version.
+                return new MockResponse('', ['http_code' => 302, 'redirect_url' => 'https://cdn.example.com/t.jpg', 'response_headers' => ['Location' => 'https://cdn.example.com/t.jpg']]);
             }
 
             return new MockResponse('IMG', ['response_headers' => ['Content-Type' => 'image/jpeg']]);
@@ -1953,6 +2113,9 @@ class VideoOptimizerClientTest extends TestCase
      */
     public function testClientIsFreedAfterAFailedLookupWithExceptionArgsEnabled(): void
     {
+        if (str_contains((string) ini_get('xdebug.mode'), 'develop')) {
+            static::markTestSkipped('Xdebug in develop mode keeps a reference to the last exception.');
+        }
         $previous = ini_set('zend.exception_ignore_args', '0');
         try {
             $http = new MockHttpClient(fn (): MockResponse => new MockResponse('{}', ['http_code' => 404]));
