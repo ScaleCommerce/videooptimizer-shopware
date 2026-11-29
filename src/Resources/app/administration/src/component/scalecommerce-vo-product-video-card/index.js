@@ -1,4 +1,6 @@
 import template from './scalecommerce-vo-product-video-card.html.twig';
+import './scalecommerce-vo-product-video-card.scss';
+import { isNotFound } from '../../helper/api-error';
 import libraryLoader from '../../mixin/scalecommerce-vo-library-loader';
 import {
     FIELD,
@@ -27,6 +29,12 @@ Shopware.Component.register('scalecommerce-vo-product-video-card', {
         return {
             // Custom fields of the product and its main product in the default language (see loadDefaultLanguage()).
             defaultFields: null,
+            // The library the picker browses; it is stored only together with a video (#69).
+            browseLibraryId: null,
+            // The picker modal and the record of the chosen video (title, poster, status).
+            pickerOpen: false,
+            selectedRecord: null,
+            selectedMissing: false,
         };
     },
 
@@ -70,13 +78,31 @@ Shopware.Component.register('scalecommerce-vo-product-video-card', {
                 !!this.shown.uuid
             );
         },
+        selectedTitle() {
+            return this.selectedRecord?.title || this.shown.uuid;
+        },
+        selectedPoster() {
+            const record = this.selectedRecord;
+            return record && record.status === 'ready'
+                ? record.poster_url || record.thumbnail_url || null
+                : null;
+        },
         selectedLibraryId() {
-            return this.own.libraryId || this.shown.libraryId || null;
+            return (
+                this.browseLibraryId ||
+                this.own.libraryId ||
+                this.shown.libraryId ||
+                null
+            );
         },
     },
 
     watch: {
+        'shown.uuid'() {
+            this.loadSelected();
+        },
         'product.id'() {
+            this.browseLibraryId = null;
             this.loadDefaultLanguage();
         },
     },
@@ -84,29 +110,87 @@ Shopware.Component.register('scalecommerce-vo-product-video-card', {
     created() {
         this.loadLibraries();
         this.loadDefaultLanguage();
+        this.loadSelected();
     },
 
     methods: {
+        // The chosen video's record for the compact view; a video that no longer exists is said so.
+        async loadSelected() {
+            const uuid = this.shown.uuid;
+            this.selectedMissing = false;
+            if (!uuid) {
+                this.selectedRecord = null;
+                return;
+            }
+            try {
+                const response =
+                    await this.scalecommerceVoApiService.getVideo(uuid);
+                if (this.shown.uuid === uuid) {
+                    this.selectedRecord = response.data ?? response;
+                }
+            } catch (error) {
+                if (this.shown.uuid === uuid) {
+                    this.selectedRecord = null;
+                    this.selectedMissing = isNotFound(error);
+                }
+            }
+        },
+        onOpenPicker() {
+            this.pickerOpen = true;
+        },
+        onClosePicker() {
+            this.pickerOpen = false;
+        },
+
+        // The language chain of the current language, nearest first, without the language itself: its
+        // parent languages (de-CH -> de-DE) and, at the end, the system language - the order the
+        // storefront merges the translated custom fields in.
+        async loadLanguageChain() {
+            const context = Shopware.Context.api;
+            const repository = this.repositoryFactory.create('language');
+            const chain = [];
+            const seen = new Set([context.languageId]);
+            let current = context.languageId;
+            while (current && chain.length < 10) {
+                const parentId = await repository
+                    .get(
+                        current,
+                        { ...context, inheritance: false },
+                        new Shopware.Data.Criteria(1, 1)
+                    )
+                    .then((language) => language?.parentId ?? null)
+                    .catch(() => null);
+                if (!parentId || seen.has(parentId)) {
+                    break;
+                }
+                seen.add(parentId);
+                chain.push(parentId);
+                current = parentId;
+            }
+            if (!seen.has(context.systemLanguageId)) {
+                chain.push(context.systemLanguageId);
+            }
+            return chain;
+        },
         // The administration holds the current language's custom fields only, so what shows through from
-        // the default language is read separately (product and main product); it never changes with edits.
+        // the parent languages and the default language is read separately (product and main product);
+        // it never changes with edits.
         async loadDefaultLanguage() {
             const context = Shopware.Context.api;
             if (this.isDefaultLanguage || !this.product?.id) {
                 this.defaultFields = null;
                 return;
             }
-            const defaultContext = {
-                ...context,
-                languageId: context.systemLanguageId,
-                inheritance: false,
-            };
             const repository = this.repositoryFactory.create('product');
-            const load = async (id) => {
+            const productId = this.product.id;
+            const parentId = this.product.parentId;
+            const chain = await this.loadLanguageChain();
+            const load = async (id, languageId) => {
                 try {
                     const entity = id
                         ? await repository.get(
                               id,
-                              defaultContext,
+                              { ...context, languageId, inheritance: false },
                               new Shopware.Data.Criteria(1, 1)
                           )
                         : null;
@@ -115,13 +199,17 @@ Shopware.Component.register('scalecommerce-vo-product-video-card', {
                     return null;
                 }
             };
-            const productId = this.product.id;
-            const [own, parent] = await Promise.all([
-                load(productId),
-                load(this.product.parentId),
-            ]);
+            const fields = await Promise.all(
+                chain.map(async (languageId) => {
+                    const [own, parent] = await Promise.all([
+                        load(productId, languageId),
+                        load(parentId, languageId),
+                    ]);
+                    return { product: own, parent };
+                })
+            );
             if (this.product?.id === productId) {
-                this.defaultFields = { product: own, parent };
+                this.defaultFields = fields;
             }
         },
         update(values) {
@@ -134,11 +222,14 @@ Shopware.Component.register('scalecommerce-vo-product-video-card', {
                 values
             );
         },
+        // Only changes what the picker shows: a library alone is never stored (a language would then
+        // tag its pages with a library whose video comes from another language), it follows the video.
         onLibraryChange(libraryId) {
-            this.update({ uuid: null, libraryId, off: this.own.off });
+            this.browseLibraryId = libraryId || null;
         },
         onVideoSelect(uuid) {
             this.update({ uuid, libraryId: this.selectedLibraryId });
+            this.pickerOpen = false;
         },
         // Clears the own value: the default language's or the main product's video shows again.
         onRemove() {
@@ -146,7 +237,7 @@ Shopware.Component.register('scalecommerce-vo-product-video-card', {
         },
         // Stored as an empty string: the language merge skips null, so null cannot switch a video off.
         onTurnOff() {
-            this.update({ off: true, libraryId: this.selectedLibraryId });
+            this.update({ off: true });
         },
     },
 });

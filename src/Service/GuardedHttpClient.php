@@ -177,6 +177,11 @@ final class GuardedHttpClient implements HttpClientInterface, ResetInterface
      */
     private function isGuarded(string $url, array $options): bool
     {
+        // The fake API of the end-to-end tests (test environment only, see E2eApi).
+        if (E2eApi::isFakeApiUrl($url)) {
+            return false;
+        }
+
         // Not stored yet after an update from a version without the switch: guarded.
         $switch = $this->systemConfig->get(self::SWITCH);
         if ($switch !== null && filter_var($switch, \FILTER_VALIDATE_BOOLEAN, \FILTER_NULL_ON_FAILURE) === false) {

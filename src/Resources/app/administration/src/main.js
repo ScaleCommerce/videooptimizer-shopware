@@ -1,5 +1,6 @@
 import VideoOptimizerApiService from './service/videooptimizer-api.service';
 import './acl';
+import './module/sw-cms/shared.scss';
 import './module/scalecommerce-vo';
 import './component/scalecommerce-vo-video-gallery';
 import './component/scalecommerce-vo-video-detail';

@@ -10,12 +10,12 @@
     {% block scalecommerce_vo_list_smart_bar_actions %}
     <template #smart-bar-actions>
         <mt-button
-            v-if="(mode !== 'create' || selectedLibraryId) && (mode === 'create' || canCreate)"
+            v-if="!apiBlocked && (mode !== 'create' || selectedLibraryId) && (mode === 'create' || canCreate)"
             variant="secondary"
             @click="mode === 'create' ? onCancelCreate() : onNewLibrary()">
             {{ mode === 'create' ? $tc('scalecommerce-vo.library.cancel') : $tc('scalecommerce-vo.library.new') }}
         </mt-button>
-        <mt-button variant="primary" :is-loading="isSaving" :disabled="!canSave" @click="onSave">
+        <mt-button v-if="showForm" variant="primary" :is-loading="isSaving" :disabled="!canSave" @click="onSave">
             {{ $tc('scalecommerce-vo.library.save') }}
         </mt-button>
     </template>
@@ -25,8 +25,13 @@
         <sw-card-view>
             <sw-loader v-if="isBusy" />
 
+            {% block scalecommerce_vo_list_api_notice %}
+            <scalecommerce-vo-api-notice v-if="apiBlocked" :error="librariesError" />
+            {% endblock %}
+
             {% block scalecommerce_vo_list_library_card %}
             <mt-card
+                v-if="!apiBlocked"
                 :title="$tc('scalecommerce-vo.library.title')"
                 :subtitle="libraryMeta"
                 position-identifier="scalecommerce-vo-libraries">
@@ -41,8 +46,6 @@
                         </sw-context-menu-item>
                     </sw-context-button>
                 </template>
-
-                <scalecommerce-vo-api-notice :error="librariesError" />
 
                 <mt-select
                     :label="$tc('scalecommerce-vo.list.selectLibrary')"
@@ -93,93 +96,124 @@
             </mt-card>
             {% endblock %}
 
-            {% block scalecommerce_vo_list_basic_data_card %}
-            <mt-card
-                :title="$tc('scalecommerce-vo.library.basicDataTitle')"
-                position-identifier="scalecommerce-vo-basic-data">
-                <sw-container columns="1fr 1fr" gap="0 32px">
-                    <mt-text-field :label="$tc('scalecommerce-vo.library.name')" v-model="formName" :disabled="!canEditForm" required />
-                    <mt-textarea :label="$tc('scalecommerce-vo.library.description')" v-model="formDescription" :disabled="!canEditForm" />
-                </sw-container>
-            </mt-card>
+            {% block scalecommerce_vo_list_tabs %}
+            <sw-tabs
+                v-if="!apiBlocked && mode !== 'create' && selectedLibraryId"
+                class="scalecommerce-vo-list__tabs"
+                position-identifier="scalecommerce-vo-list"
+                :default-item="activeTab"
+                @new-item-active="onTabChange">
+                <template #default="{ active }">
+                    <sw-tabs-item name="videos" :title="$tc('scalecommerce-vo.list.tabVideos')" :active-tab="active">
+                        {{ $tc('scalecommerce-vo.list.tabVideos') }}
+                    </sw-tabs-item>
+                    <sw-tabs-item name="library" :title="$tc('scalecommerce-vo.list.tabLibrary')" :active-tab="active">
+                        {{ $tc('scalecommerce-vo.list.tabLibrary') }}
+                    </sw-tabs-item>
+                    <sw-tabs-item name="subtitles" :title="$tc('scalecommerce-vo.list.tabSubtitles')" :active-tab="active">
+                        {{ $tc('scalecommerce-vo.list.tabSubtitles') }}
+                    </sw-tabs-item>
+                    <sw-tabs-item name="webhook" :title="$tc('scalecommerce-vo.list.tabWebhook')" :active-tab="active">
+                        {{ $tc('scalecommerce-vo.list.tabWebhook') }}
+                    </sw-tabs-item>
+                    <sw-tabs-item name="savings" :title="$tc('scalecommerce-vo.list.tabSavings')" :active-tab="active">
+                        {{ $tc('scalecommerce-vo.list.tabSavings') }}
+                    </sw-tabs-item>
+                </template>
+            </sw-tabs>
             {% endblock %}
 
-            {% block scalecommerce_vo_list_encoding_card %}
-            <mt-card
-                :title="$tc('scalecommerce-vo.library.encodingTitle')"
-                position-identifier="scalecommerce-vo-encoding">
-                <sw-container columns="1fr 1fr" gap="0 32px">
-                    <div class="scalecommerce-vo-list__ladder-group">
-                        <span class="scalecommerce-vo-list__ladder-label">{{ $tc('scalecommerce-vo.library.codecs') }}</span>
-                        <div class="scalecommerce-vo-list__ladder-options">
-                            <div v-for="option in encodings.codecs" :key="option.key" class="scalecommerce-vo-list__option">
-                                <mt-checkbox
-                                    :label="optionLabel(option)"
-                                    :model-value="selectedCodecs.includes(option.key)"
-                                    :disabled="!canEditForm || optionDisabled(option, 'codecs')"
-                                    @update:model-value="toggleCodec(option.key)" />
-                                <sw-label v-if="option.access === 'addon'" variant="info" size="small">
-                                    {{ $tc('scalecommerce-vo.library.addon') }}
-                                </sw-label>
+            <template v-if="!apiBlocked && showForm">
+                {% block scalecommerce_vo_list_basic_data_card %}
+                <mt-card
+                    :title="$tc('scalecommerce-vo.library.basicDataTitle')"
+                    position-identifier="scalecommerce-vo-basic-data">
+                    <sw-container columns="1fr 1fr" gap="0 32px">
+                        <mt-text-field :label="$tc('scalecommerce-vo.library.name')" v-model="formName" :disabled="!canEditForm" required />
+                        <mt-textarea :label="$tc('scalecommerce-vo.library.description')" v-model="formDescription" :disabled="!canEditForm" />
+                    </sw-container>
+                </mt-card>
+                {% endblock %}
+
+                {% block scalecommerce_vo_list_encoding_card %}
+                <mt-card
+                    :title="$tc('scalecommerce-vo.library.encodingTitle')"
+                    position-identifier="scalecommerce-vo-encoding">
+                    <sw-container columns="1fr 1fr" gap="0 32px">
+                        <div class="scalecommerce-vo-list__ladder-group">
+                            <span class="scalecommerce-vo-list__ladder-label">{{ $tc('scalecommerce-vo.library.codecs') }}</span>
+                            <div class="scalecommerce-vo-list__ladder-options">
+                                <div v-for="option in encodings.codecs" :key="option.key" class="scalecommerce-vo-list__option">
+                                    <mt-checkbox
+                                        :label="optionLabel(option)"
+                                        :model-value="selectedCodecs.includes(option.key)"
+                                        :disabled="!canEditForm || optionDisabled(option, 'codecs')"
+                                        @update:model-value="toggleCodec(option.key)" />
+                                    <sw-label v-if="option.access === 'addon'" variant="info" size="small">
+                                        {{ $tc('scalecommerce-vo.library.addon') }}
+                                    </sw-label>
+                                </div>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="scalecommerce-vo-list__ladder-group">
-                        <span class="scalecommerce-vo-list__ladder-label">{{ $tc('scalecommerce-vo.library.resolutions') }}</span>
-                        <div class="scalecommerce-vo-list__ladder-options">
-                            <div v-for="option in encodings.resolutions" :key="option.key" class="scalecommerce-vo-list__option">
-                                <mt-checkbox
-                                    :label="optionLabel(option)"
-                                    :model-value="selectedResolutions.includes(option.key)"
-                                    :disabled="!canEditForm || optionDisabled(option, 'resolutions')"
-                                    @update:model-value="toggleResolution(option.key)" />
-                                <sw-label v-if="option.access === 'addon'" variant="info" size="small">
-                                    {{ $tc('scalecommerce-vo.library.addon') }}
-                                </sw-label>
+                        <div class="scalecommerce-vo-list__ladder-group">
+                            <span class="scalecommerce-vo-list__ladder-label">{{ $tc('scalecommerce-vo.library.resolutions') }}</span>
+                            <div class="scalecommerce-vo-list__ladder-options">
+                                <div v-for="option in encodings.resolutions" :key="option.key" class="scalecommerce-vo-list__option">
+                                    <mt-checkbox
+                                        :label="optionLabel(option)"
+                                        :model-value="selectedResolutions.includes(option.key)"
+                                        :disabled="!canEditForm || optionDisabled(option, 'resolutions')"
+                                        @update:model-value="toggleResolution(option.key)" />
+                                    <sw-label v-if="option.access === 'addon'" variant="info" size="small">
+                                        {{ $tc('scalecommerce-vo.library.addon') }}
+                                    </sw-label>
+                                </div>
                             </div>
                         </div>
+                    </sw-container>
+
+                    <div class="scalecommerce-vo-list__quality">
+                        <mt-select
+                            :label="$tc('scalecommerce-vo.library.quality')"
+                            :options="qualityOptions"
+                            :model-value="formQuality"
+                            :disabled="!canEditForm || !mediaManaged"
+                            :help-text="$tc('scalecommerce-vo.library.qualityHelp')"
+                            hide-clearable-button
+                            @update:model-value="formQuality = $event || formQuality" />
+                        <p class="scalecommerce-vo-list__quality-note">
+                            {{ $tc('scalecommerce-vo.library.qualityApplyNote') }}
+                        </p>
                     </div>
-                </sw-container>
 
-                <div class="scalecommerce-vo-list__quality">
-                    <mt-select
-                        :label="$tc('scalecommerce-vo.library.quality')"
-                        :options="qualityOptions"
-                        :model-value="formQuality"
-                        :disabled="!canEditForm || !mediaManaged"
-                        :help-text="$tc('scalecommerce-vo.library.qualityHelp')"
-                        hide-clearable-button
-                        @update:model-value="formQuality = $event || formQuality" />
-                    <p class="scalecommerce-vo-list__quality-note">
-                        {{ $tc('scalecommerce-vo.library.qualityApplyNote') }}
-                    </p>
-                </div>
+                    <mt-banner v-if="ladderChanged" class="scalecommerce-vo-list__banner" variant="attention">
+                        {{ $tc('scalecommerce-vo.library.ladderChangedHint') }}
+                    </mt-banner>
+                    <mt-banner v-if="qualityChanged" class="scalecommerce-vo-list__banner" variant="attention">
+                        {{ $tc('scalecommerce-vo.library.qualityChangedHint') }}
+                    </mt-banner>
+                </mt-card>
+                {% endblock %}
+            </template>
 
-                <mt-banner v-if="ladderChanged" class="scalecommerce-vo-list__banner" variant="attention">
-                    {{ $tc('scalecommerce-vo.library.ladderChangedHint') }}
-                </mt-banner>
-                <mt-banner v-if="qualityChanged" class="scalecommerce-vo-list__banner" variant="attention">
-                    {{ $tc('scalecommerce-vo.library.qualityChangedHint') }}
-                </mt-banner>
-            </mt-card>
-            {% endblock %}
+            <template v-if="!apiBlocked && mode !== 'create' && selectedLibraryId">
+                {% block scalecommerce_vo_list_videos %}
+                <scalecommerce-vo-video-gallery v-show="activeTab === 'videos'" :library-id="galleryLibraryId" mode="manage" />
+                {% endblock %}
 
-            {% block scalecommerce_vo_list_savings %}
-            <scalecommerce-vo-savings :library-id="galleryLibraryId" />
-            {% endblock %}
+                {% block scalecommerce_vo_list_subtitle_languages %}
+                <scalecommerce-vo-subtitle-languages v-if="activeTab === 'subtitles'" />
+                {% endblock %}
 
-            {% block scalecommerce_vo_list_webhook %}
-            <scalecommerce-vo-webhook />
-            {% endblock %}
+                {% block scalecommerce_vo_list_webhook %}
+                <scalecommerce-vo-webhook v-if="activeTab === 'webhook'" />
+                {% endblock %}
 
-            {% block scalecommerce_vo_list_subtitle_languages %}
-            <scalecommerce-vo-subtitle-languages />
-            {% endblock %}
-
-            {% block scalecommerce_vo_list_videos %}
-            <scalecommerce-vo-video-gallery :library-id="galleryLibraryId" mode="manage" />
-            {% endblock %}
+                {% block scalecommerce_vo_list_savings %}
+                <scalecommerce-vo-savings v-if="activeTab === 'savings'" :library-id="galleryLibraryId" />
+                {% endblock %}
+            </template>
         </sw-card-view>
     </template>
 </sw-page>

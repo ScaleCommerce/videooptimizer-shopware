@@ -95,13 +95,13 @@ describe('scalecommerce-vo-subtitles (#36)', () => {
 
     it('refuses an invalid file with a notification', () => {
         const ctx = context({});
-        const input = { files: [{ name: 'a.exe', size: 1 }], value: 'x' };
+        ctx.fileInputKey = 0;
 
-        ctx.onFileSelected({ target: input });
+        ctx.onFileSelected({ name: 'a.exe', size: 1 });
 
         expect(ctx.file).toBeNull();
         expect(ctx.createNotificationError).toHaveBeenCalledWith({ message: 'scalecommerce-vo.subtitles.fileInvalid_type' });
-        expect(input.value).toBe('');
+        expect(ctx.fileInputKey).toBe(1);
     });
 
     it('uploads with language, kind and default flag, then reloads', async () => {

@@ -6,6 +6,8 @@
     }
 
     &__card {
+        // Equal heights per row: the poster has a fixed ratio, title and info lines a fixed height.
+        height: 100%;
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -27,6 +29,7 @@
         &.is-selected {
             border-color: #189eff;
             box-shadow: 0 0 0 2px rgba(24, 158, 255, 0.35);
+            background: #f0f8ff;
         }
     }
 
@@ -66,12 +69,30 @@
         }
     }
 
+    // The status badge sits in the same corner of every poster, whatever the title length.
+    &__status {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        margin: 0;
+        max-width: calc(100% - 40px);
+    }
+
+    // Selected state: checkmark in the corner of the poster next to the blue outline.
+    &__check {
+        position: absolute;
+        right: 4px;
+        bottom: 4px;
+        display: flex;
+        color: #189eff;
+        background: #fff;
+        border-radius: 50%;
+    }
+
     &__meta {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 4px 8px;
+        min-height: 24px;
     }
 
     // A real button (keyboard and screen readers) styled as the card title; the card itself is
@@ -112,38 +133,24 @@
     &__ingest-form {
         display: flex;
         flex-direction: column;
-        gap: 16px;
+        gap: 8px;
+        min-width: 0;
     }
 
-    &__file-input {
-        display: none;
-    }
-
-    &__file-row {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-    }
-
-    &__file-name {
-        font-size: 13px;
-        color: #52667a;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    &__upload {
-        justify-content: center;
-
-        .scalecommerce-vo-gallery__file-row {
-            flex-wrap: wrap;
-            gap: 4px 8px;
-        }
-    }
-
-    &__upload-heading {
+    &__add-heading {
+        margin: 0;
+        font-size: 14px;
         font-weight: 600;
+    }
+
+    // Select mode (CMS modal, product card): upload and import side by side below the grid.
+    &__add-panel {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 16px 32px;
+        margin-top: 24px;
+        padding-top: 16px;
+        border-top: 1px solid #d1d9e0;
     }
 
     &__missing {
@@ -172,12 +179,6 @@
 
     &__empty-state {
         min-height: 240px;
-    }
-
-    &__empty {
-        padding: 24px;
-        color: #52667a;
-        text-align: center;
     }
 
     &__upload-actions {

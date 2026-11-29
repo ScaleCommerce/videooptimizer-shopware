@@ -1,0 +1,14 @@
+{
+  "name": "scale-video-optimizer-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "fake-api": "node fake-api/server.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "^1.55.0",
+    "@types/node": "^24.0.0"
+  }
+}

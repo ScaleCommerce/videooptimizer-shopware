@@ -39,10 +39,13 @@
         </div>
 
         <div v-if="canUpdate" class="scalecommerce-vo-detail__custom">
-            <label class="scalecommerce-vo-detail__file">
-                <input type="file" accept="image/jpeg,image/png,image/webp" :disabled="busy" @change="onFileSelected" />
-                {{ $tc('scalecommerce-vo.detail.uploadCustom') }}
-            </label>
+            <sw-file-input
+                :key="fileInputKey"
+                class="scalecommerce-vo-detail__file"
+                :label="$tc('scalecommerce-vo.detail.uploadCustom')"
+                :allowed-mime-types="['image/jpeg', 'image/png', 'image/webp']"
+                :disabled="busy"
+                @update:value="onFileSelected" />
             <mt-button size="small" variant="secondary" :disabled="busy" @click="mediaModalOpen = true">
                 {{ $tc('scalecommerce-vo.detail.fromMedia') }}
             </mt-button>

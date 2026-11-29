@@ -1,0 +1,64 @@
+name: Live smoke
+
+# Optional: runs against the real VideoOptimizer API, only when the repository secret VO_E2E_TOKEN exists
+# (an organization API token with library, video and upload permissions). Creates a temporary library
+# "Plugin QA <date> shopware e2e", uploads a tiny video, waits until it is ready and deletes the library
+# again (also when a step fails). Without the secret the job is skipped.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: Live smoke (real API)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VO_E2E_TOKEN: ${{ secrets.VO_E2E_TOKEN }}
+      E2E_LIVE: "1"
+      APP_SECRET: e2e-secret-e2e-secret-e2e-secret
+      INSTANCE_ID: 0123456789abcdef0123456789abcdef
+      BLUE_GREEN_DEPLOYMENT: "0"
+      E2E_DATABASE_URL: mysql://root:root@127.0.0.1:3306/shopware_live
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -proot" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - name: Skip without the secret
+        id: gate
+        run: |
+          if [ -z "$VO_E2E_TOKEN" ]; then echo "VO_E2E_TOKEN is not set: skipping."; echo "run=false" >> "$GITHUB_OUTPUT"; else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.gate.outputs.run == 'true'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: gd, intl, pdo_mysql, zip, curl
+          tools: composer:v2
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - if: steps.gate.outputs.run == 'true'
+        run: composer create-project "shopware/production:6.7.*" shop --no-interaction --no-scripts
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v7
+        with:
+          path: shop/custom/plugins/ScaleVideoOptimizer
+      - if: steps.gate.outputs.run == 'true'
+        working-directory: shop
+        run: bash custom/plugins/ScaleVideoOptimizer/tests/e2e/scripts/shop.sh start
+      - if: steps.gate.outputs.run == 'true'
+        working-directory: shop/custom/plugins/ScaleVideoOptimizer/tests/e2e
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright test -c playwright.live.config.ts

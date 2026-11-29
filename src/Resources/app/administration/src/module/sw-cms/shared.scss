@@ -1,0 +1,13 @@
+// Block previews are images, like the core blocks.
+.sw-cms-preview-scalecommerce-vo {
+    img {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+}
+
+// Content / Settings tabs of the element configurations.
+.scalecommerce-vo-element-config__tabs {
+    margin-bottom: 16px;
+}

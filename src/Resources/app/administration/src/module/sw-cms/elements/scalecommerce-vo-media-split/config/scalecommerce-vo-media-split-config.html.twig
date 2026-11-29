@@ -2,87 +2,114 @@
 <div class="scalecommerce-vo-media-split-config">
     <scalecommerce-vo-api-notice :error="librariesError" />
 
-    <mt-select
-        :label="$tc('scalecommerce-vo.cms.library')"
-        :options="libraryOptions"
-        :model-value="selectedLibraryId"
-        @update:model-value="onLibraryChange" />
+    <sw-tabs
+        class="scalecommerce-vo-element-config__tabs"
+        position-identifier="scalecommerce-vo-media-split-config"
+        default-item="content">
+        <template #default="{ active }">
+            <sw-tabs-item
+                :title="$tc('sw-cms.elements.general.config.tab.content')"
+                name="content"
+                :active-tab="active">
+                {{ $tc('sw-cms.elements.general.config.tab.content') }}
+            </sw-tabs-item>
+            <sw-tabs-item
+                :title="$tc('sw-cms.elements.general.config.tab.settings')"
+                name="settings"
+                :active-tab="active">
+                {{ $tc('sw-cms.elements.general.config.tab.settings') }}
+            </sw-tabs-item>
+        </template>
 
-    <scalecommerce-vo-video-gallery
-        :library-id="selectedLibraryId"
-        :selected-uuid="selectedVideoUuid"
-        mode="select"
-        @select="onVideoSelect"
-        @upload-complete="onVideoSelect" />
+        <template #content="{ active }">
+            <div v-if="active === 'content'" class="scalecommerce-vo-element-config__tab">
+                <mt-select
+                    :label="$tc('scalecommerce-vo.cms.library')"
+                    :options="libraryOptions"
+                    :model-value="selectedLibraryId"
+                    @update:model-value="onLibraryChange" />
 
-    <mt-select
-        :label="$tc('scalecommerce-vo.mediaSplit.side')"
-        :options="sideOptions"
-        :model-value="element.config.side.value"
-        @update:model-value="onSideChange" />
+                <scalecommerce-vo-video-gallery
+                    :library-id="selectedLibraryId"
+                    :selected-uuid="selectedVideoUuid"
+                    mode="select"
+                    @select="onVideoSelect"
+                    @upload-complete="onVideoSelect" />
+            </div>
+            <div v-else class="scalecommerce-vo-element-config__tab">
+                <mt-select
+                    :label="$tc('scalecommerce-vo.mediaSplit.side')"
+                    :options="sideOptions"
+                    :model-value="element.config.side.value"
+                    @update:model-value="onSideChange" />
 
-    <mt-text-field
-        :label="$tc('scalecommerce-vo.mediaSplit.eyebrow')"
-        v-model="element.config.eyebrow.value" />
+                <mt-text-field
+                    :label="$tc('scalecommerce-vo.mediaSplit.eyebrow')"
+                    v-model="element.config.eyebrow.value" />
 
-    <mt-text-field
-        :label="$tc('scalecommerce-vo.mediaSplit.headline')"
-        v-model="element.config.headline.value" />
+                <mt-text-field
+                    :label="$tc('scalecommerce-vo.mediaSplit.headline')"
+                    v-model="element.config.headline.value" />
 
-    {# Like Shopware's own text element: sw-text-editor (deprecated for 6.8) until the Meteor text
-       editor is enabled via the METEOR_TEXT_EDITOR feature flag. #}
-    <sw-text-editor
-        v-if="!feature.isActive('METEOR_TEXT_EDITOR')"
-        :label="$tc('scalecommerce-vo.mediaSplit.text')"
-        :value="element.config.text.value"
-        sanitize-input
-        sanitize-field-name="app_cms_block.template"
-        @update:value="onTextChange" />
-    <mt-text-editor
-        v-else
-        :label="$tc('scalecommerce-vo.mediaSplit.text')"
-        :model-value="element.config.text.value"
-        @update:model-value="onTextChange" />
+                {# Like Shopware's own text element: sw-text-editor (deprecated for 6.8) until the Meteor text
+                   editor is enabled via the METEOR_TEXT_EDITOR feature flag. #}
+                <sw-text-editor
+                    v-if="!feature.isActive('METEOR_TEXT_EDITOR')"
+                    :label="$tc('scalecommerce-vo.mediaSplit.text')"
+                    :value="element.config.text.value"
+                    sanitize-input
+                    sanitize-field-name="app_cms_block.template"
+                    @update:value="onTextChange" />
+                <mt-text-editor
+                    v-else
+                    :label="$tc('scalecommerce-vo.mediaSplit.text')"
+                    :model-value="element.config.text.value"
+                    @update:model-value="onTextChange" />
 
-    <mt-text-field
-        :label="$tc('scalecommerce-vo.mediaSplit.ctaLabel')"
-        v-model="element.config.ctaLabel.value" />
+                <mt-text-field
+                    :label="$tc('scalecommerce-vo.mediaSplit.ctaLabel')"
+                    v-model="element.config.ctaLabel.value" />
 
-    <mt-text-field
-        :label="$tc('scalecommerce-vo.mediaSplit.ctaUrl')"
-        v-model="element.config.ctaUrl.value" />
+                <mt-text-field
+                    :label="$tc('scalecommerce-vo.mediaSplit.ctaUrl')"
+                    v-model="element.config.ctaUrl.value" />
 
-    <mt-select
-        :label="$tc('scalecommerce-vo.mediaSplit.presentation')"
-        :options="presentationOptions"
-        :model-value="element.config.presentation.value"
-        @update:model-value="onPresentationChange" />
+                <mt-select
+                    :label="$tc('scalecommerce-vo.mediaSplit.presentation')"
+                    :options="presentationOptions"
+                    :model-value="element.config.presentation.value"
+                    @update:model-value="onPresentationChange" />
 
-    <mt-select
-        :label="$tc('scalecommerce-vo.mediaSplit.player')"
-        :options="playerModeOptions"
-        :model-value="element.config.playerMode.value"
-        @update:model-value="onPlayerModeChange" />
+                <mt-select
+                    :label="$tc('scalecommerce-vo.mediaSplit.player')"
+                    :options="playerModeOptions"
+                    :model-value="element.config.playerMode.value"
+                    @update:model-value="onPlayerModeChange" />
 
-    <mt-select
-        :label="$tc('scalecommerce-vo.cms.format')"
-        :options="formatOptions"
-        :model-value="element.config.format.value"
-        @update:model-value="onFormatChange" />
-    <mt-number-field
-        :label="$tc('scalecommerce-vo.cms.focalX')"
-        :min="0" :max="100" :step="5"
-        v-model="element.config.focalX.value" />
-    <mt-number-field
-        :label="$tc('scalecommerce-vo.cms.focalY')"
-        :min="0" :max="100" :step="5"
-        v-model="element.config.focalY.value" />
-    <p class="scalecommerce-vo-media-split-config__hint">{{ $tc('scalecommerce-vo.cms.formatHint') }} {{ $tc('scalecommerce-vo.cms.focalHint') }}</p>
+                <mt-select
+                    :label="$tc('scalecommerce-vo.cms.format')"
+                    :options="formatOptions"
+                    :model-value="element.config.format.value"
+                    @update:model-value="onFormatChange" />
+                <template v-if="element.config.format.value !== 'original' && element.config.playerMode.value !== 'embed'">
+                    <mt-number-field
+                        :label="$tc('scalecommerce-vo.cms.focalX')"
+                        :min="0" :max="100" :step="5"
+                        v-model="element.config.focalX.value" />
+                    <mt-number-field
+                        :label="$tc('scalecommerce-vo.cms.focalY')"
+                        :min="0" :max="100" :step="5"
+                        v-model="element.config.focalY.value" />
+                </template>
+                <p class="scalecommerce-vo-media-split-config__hint">{{ $tc('scalecommerce-vo.cms.formatHint') }}<template v-if="element.config.format.value !== 'original' && element.config.playerMode.value !== 'embed'"> {{ $tc('scalecommerce-vo.cms.focalHint') }}</template></p>
 
-    <mt-switch :label="$tc('scalecommerce-vo.cms.showControls')" v-model="element.config.showControls.value" />
-    <mt-switch :label="$tc('scalecommerce-vo.cms.autoplay')" v-model="element.config.autoplay.value" />
-    <p class="scalecommerce-vo-media-split-config__hint">{{ $tc('scalecommerce-vo.cms.autoplayHint') }}</p>
-    <mt-switch :label="$tc('scalecommerce-vo.cms.muted')" v-model="element.config.muted.value" />
-    <mt-switch :label="$tc('scalecommerce-vo.cms.loop')" v-model="element.config.loop.value" />
+                <mt-switch :label="$tc('scalecommerce-vo.cms.showControls')" v-model="element.config.showControls.value" />
+                <mt-switch :label="$tc('scalecommerce-vo.cms.autoplay')" v-model="element.config.autoplay.value" />
+                <p v-if="element.config.autoplay.value" class="scalecommerce-vo-media-split-config__hint">{{ $tc('scalecommerce-vo.cms.autoplayHint') }}</p>
+                <mt-switch :label="$tc('scalecommerce-vo.cms.muted')" v-model="element.config.muted.value" />
+                <mt-switch :label="$tc('scalecommerce-vo.cms.loop')" v-model="element.config.loop.value" />
+            </div>
+        </template>
+    </sw-tabs>
 </div>
 {% endblock %}

@@ -25,7 +25,8 @@ export function apiErrorKind(error) {
 
     return {
         kind: 'unavailable',
-        detail: first.detail ?? error?.message ?? null,
+        // Without a response the message is the browser's untranslated network error: leave it out.
+        detail: first.detail ?? (response ? error?.message : null) ?? null,
     };
 }
 

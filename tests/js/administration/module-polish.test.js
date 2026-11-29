@@ -59,3 +59,18 @@ describe('poster frame picker (#75)', () => {
         expect(detailJs).toContain('this.statusLabel(this.video.status)');
     });
 });
+
+describe('library page tabs (#77)', () => {
+    it('takes the tab name from the activated tab item', async () => {
+        const { loadComponent } = await import('./support/load-component.js');
+        const page = await loadComponent(() => import('../../../src/Resources/app/administration/src/module/scalecommerce-vo/page/scalecommerce-vo-list/index.js'));
+        const ctx = page.context();
+
+        ctx.onTabChange({ name: 'library', $el: {} });
+        expect(ctx.activeTab).toBe('library');
+        ctx.onTabChange('savings');
+        expect(ctx.activeTab).toBe('savings');
+        ctx.onTabChange({});
+        expect(ctx.activeTab).toBe('savings');
+    });
+});

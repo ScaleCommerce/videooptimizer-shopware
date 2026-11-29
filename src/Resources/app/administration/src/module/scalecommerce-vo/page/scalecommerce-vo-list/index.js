@@ -45,6 +45,8 @@ Component.register('scalecommerce-vo-list', {
             isDeleting: false,
             confirmReprocessLibrary: false,
             librariesError: null,
+            // Tab of the library page (videos, library, subtitles, webhook, savings).
+            activeTab: 'videos',
         };
     },
 
@@ -54,6 +56,18 @@ Component.register('scalecommerce-vo-list', {
     },
 
     computed: {
+        // The libraries could not be loaded (token missing/rejected, permission, API down): one banner,
+        // nothing that needs the API is shown (#77).
+        apiBlocked() {
+            return !!this.librariesError;
+        },
+        // The library form is a tab of an existing library, or the only content while creating one.
+        showForm() {
+            return (
+                this.mode === 'create' ||
+                (!!this.selectedLibraryId && this.activeTab === 'library')
+            );
+        },
         // The form is read-only without the permission for the current mode (create or edit).
         canEditForm() {
             return this.mode === 'create' ? this.canCreate : this.canUpdate;
@@ -188,6 +202,14 @@ Component.register('scalecommerce-vo-list', {
     },
 
     methods: {
+        // sw-tabs reports the activated tab item (an instance with `name`); a plain name is accepted too.
+        onTabChange(item) {
+            const name = typeof item === 'string' ? item : item?.name;
+            if (name) {
+                this.activeTab = name;
+            }
+        },
+
         async _init() {
             await this.loadLibraries();
             this._loadForm();
@@ -403,6 +425,8 @@ Component.register('scalecommerce-vo-list', {
                         );
                     const created = response.data ?? response;
                     this.mode = 'edit';
+                    // The first thing to do in a new library is adding a video.
+                    this.activeTab = 'videos';
                     await this.loadLibraries();
                     if (created && created.id) {
                         this.selectedLibraryId = created.id;

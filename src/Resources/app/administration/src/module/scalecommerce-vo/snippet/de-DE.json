@@ -7,6 +7,11 @@
             "pageTitle": "VideoOptimizer",
             "selectLibrary": "Bibliothek",
             "videosTitle": "Videos",
+            "tabVideos": "Videos",
+            "tabLibrary": "Bibliothek",
+            "tabSubtitles": "Untertitel",
+            "tabWebhook": "Webhook und Index",
+            "tabSavings": "Einsparungen",
             "genericError": "VideoOptimizer-Anfrage fehlgeschlagen"
         },
         "library": {
@@ -164,6 +169,8 @@
             "upload": "Hochladen",
             "uploadTitle": "Titel (optional)",
             "uploadStarted": "Upload gestartet – das Video wird verarbeitet.",
+            "selected": "Ausgewählt",
+            "notAVideo": "„{name}“ ist keine Videodatei.",
             "uploadHeading": "Neues Video hochladen",
             "addHeading": "Video hinzufügen",
             "chooseFile": "Datei wählen",
@@ -177,6 +184,7 @@
             "delete": "Löschen",
             "empty": "Keine Videos in dieser Bibliothek.",
             "emptyNoLibrary": "Wähle oder lege eine Bibliothek an, um ihre Videos zu sehen.",
+            "networkError": "Netzwerkfehler: VideoOptimizer ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
             "genericError": "Anfrage fehlgeschlagen.",
             "orientationPortrait": "hochkant",
             "orientationLandscape": "quer",
@@ -273,6 +281,8 @@
             "inUse": "{count} Video hat noch einen Untertitel in {language}. Lösche diesen Untertitel zuerst. | {count} Videos haben noch einen Untertitel in {language}. Lösche diese Untertitel zuerst."
         },
         "tags": {
+            "newPlaceholder": "Tag eingeben und Enter drücken",
+            "existing": "Vorhandene Tags:",
             "title": "Tags",
             "empty": "Keine Tags.",
             "pick": "Vorhandenen Tag hinzufügen",
@@ -380,6 +390,11 @@
             "titlePlaceholder": "Videotitel"
         },
         "productVideo": {
+            "none": "Kein Video ausgewählt.",
+            "choose": "Video auswählen",
+            "change": "Video ändern",
+            "pickerTitle": "Produktvideo auswählen",
+            "close": "Schließen",
             "title": "VideoOptimizer-Video",
             "subtitle": "Wird als Slide in der Produktbildergalerie gezeigt",
             "inherited": "Vom Hauptprodukt geerbt. Wähle ein Video, um es für diese Variante zu ersetzen.",

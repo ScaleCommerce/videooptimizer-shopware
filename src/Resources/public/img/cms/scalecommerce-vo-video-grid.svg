@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 96" width="400" height="192" role="img"><rect width="200" height="96" fill="#eef2fb"/>
+        <rect x="16" y="16" width="52" height="32" rx="4" fill="#1d4ed8"/>
+        <rect x="74" y="16" width="52" height="32" rx="4" fill="#1d4ed8"/>
+        <rect x="132" y="16" width="52" height="32" rx="4" fill="#1d4ed8"/>
+        <rect x="16" y="52" width="52" height="32" rx="4" fill="#1d4ed8"/>
+        <rect x="74" y="52" width="52" height="32" rx="4" fill="#1d4ed8"/>
+        <rect x="132" y="52" width="52" height="32" rx="4" fill="#1d4ed8"/>
+        <g fill="#ffffff">
+            <circle cx="42" cy="32" r="6.5"/><circle cx="100" cy="32" r="6.5"/><circle cx="158" cy="32" r="6.5"/>
+            <circle cx="42" cy="68" r="6.5"/><circle cx="100" cy="68" r="6.5"/><circle cx="158" cy="68" r="6.5"/>
+        </g>
+        <g fill="#1d4ed8">
+            <path d="M40 29 L40 35 L45.5 32 Z"/><path d="M98 29 L98 35 L103.5 32 Z"/><path d="M156 29 L156 35 L161.5 32 Z"/>
+            <path d="M40 65 L40 71 L45.5 68 Z"/><path d="M98 65 L98 71 L103.5 68 Z"/><path d="M156 65 L156 71 L161.5 68 Z"/>
+        </g></svg>

@@ -11,7 +11,8 @@
         {# Poster images are decorative here (an empty alt on purpose). #}
         {% set scvoDecorative = '' %}
         {% set scvoClass = attributes.class ?? '' %}
-        {% set scvoTitle = scvoVideo.title ?: ('scalecommerce-vo.storefront.video'|trans) %}
+        {# No fallback label: untitled videos read "Play video", not "Play: Video" (the surface adds its own fallback for the title attribute). #}
+        {% set scvoTitle = scvoVideo.title ?: null %}
         {% set scvoPoster = scvoVideo.embed.poster ?? null %}
         {% if 'gallery-slider-thumbnails-image' in scvoClass %}
             {% if scvoPoster %}<span class="scalecommerce-vo-gallery-thumbwrap"><img class="{{ scvoClass }} scalecommerce-vo-gallery-thumb" src="{{ scvoPoster }}" alt="{{ scvoDecorative }}" loading="eager" decoding="async"><span class="scalecommerce-vo-gallery-thumbwrap__play" aria-hidden="true">▶</span></span>{% endif %}

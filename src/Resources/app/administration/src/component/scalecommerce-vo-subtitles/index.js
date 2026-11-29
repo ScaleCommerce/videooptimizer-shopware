@@ -31,6 +31,7 @@ Component.register('scalecommerce-vo-subtitles', {
             kind: null,
             isDefault: false,
             file: null,
+            fileInputKey: 0,
             confirmDelete: null,
             loadError: null,
             uploadError: null,
@@ -116,13 +117,13 @@ Component.register('scalecommerce-vo-subtitles', {
             return this.languages.find((l) => l.code === code)?.label ?? code;
         },
 
-        onFileSelected(event) {
-            const file = event.target.files[0] ?? null;
-            // Reset so that choosing the same file again fires "change" again.
-            event.target.value = '';
+        // The file chosen or dropped in the core file input.
+        onFileSelected(file) {
+            file = file ?? null;
             const problem = file ? subtitleFileProblem(file) : null;
             if (problem) {
                 this.file = null;
+                this.fileInputKey += 1;
                 this.createNotificationError({
                     message: this.$tc(
                         `scalecommerce-vo.subtitles.fileInvalid_${problem}`
@@ -164,6 +165,7 @@ Component.register('scalecommerce-vo-subtitles', {
                             : this.$tc('scalecommerce-vo.subtitles.uploaded'),
                 });
                 this.file = null;
+                this.fileInputKey += 1;
                 this.isDefault = false;
                 await this.load();
             } catch (error) {

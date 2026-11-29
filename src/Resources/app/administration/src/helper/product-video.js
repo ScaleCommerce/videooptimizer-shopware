@@ -45,13 +45,22 @@ export function resolveProductVideo(
     defaults = null
 ) {
     const hasParent = !!product?.parentId && !!parentProduct;
+    // One entry per language further along the chain (parent languages, then the system language);
+    // a single object is the default language alone.
+    const chain = Array.isArray(defaults)
+        ? defaults
+        : defaults
+          ? [defaults]
+          : [];
     const steps = [
         ['own', product?.customFields],
         ...(hasParent ? [['parent', parentProduct.customFields]] : []),
-        ...(defaults?.product ? [['language', defaults.product]] : []),
-        ...(hasParent && defaults?.parent
-            ? [['language', defaults.parent]]
-            : []),
+        ...chain.flatMap((fallback) => [
+            ...(fallback?.product ? [['language', fallback.product]] : []),
+            ...(hasParent && fallback?.parent
+                ? [['language', fallback.parent]]
+                : []),
+        ]),
     ];
     const ownOff = readFields(product?.customFields).off;
     for (const [source, fields] of steps) {
