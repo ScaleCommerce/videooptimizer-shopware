@@ -86,8 +86,9 @@
                         <span v-if="video.uuid === selectedUuid" class="scalecommerce-vo-gallery__check" :title="$tc('scalecommerce-vo.gallery.selected')">
                             <mt-icon name="solid-check-circle" size="20" />
                         </span>
-                        <div class="scalecommerce-vo-gallery__tile-actions">
-                            <sw-context-button v-if="(canUpdate || canDelete) && video.uuid !== deletingUuid" @click.stop @keydown.stop>
+                        <!-- Shopware 6.6 renders the context menu inside the tile: its clicks must not select the video. -->
+                        <div class="scalecommerce-vo-gallery__tile-actions" @click.stop @keydown.stop>
+                            <sw-context-button v-if="(canUpdate || canDelete) && video.uuid !== deletingUuid">
                                 <sw-context-menu-item v-if="canUpdate" @click="onRename(video)">
                                     {{ $tc('scalecommerce-vo.gallery.rename') }}
                                 </sw-context-menu-item>
