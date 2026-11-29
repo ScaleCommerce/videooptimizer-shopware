@@ -175,6 +175,37 @@ class VideoListElementResolverTest extends TestCase
         static::assertSame([], $slot->getData()->getItems());
     }
 
+    public function testAFailedFollowUpPageIsMarkedTemporarilyUnavailableButAFailedFirstPageIsNot(): void
+    {
+        $followUp = $this->createMock(VideoOptimizerClient::class);
+        $followUp->method('storefrontVideoPage')->willReturn(['items' => [], 'nextCursor' => null, 'failed' => true]);
+        $followUp->expects(static::once())->method('markTemporarilyUnavailable');
+        $this->enrich($followUp, $this->slot(['libraryId' => 'lib-1']), ['vo_cursor_slot1' => 'cur_2']);
+
+        $first = $this->createMock(VideoOptimizerClient::class);
+        $first->method('storefrontVideoPage')->willReturn(['items' => [], 'nextCursor' => null, 'failed' => true]);
+        $first->expects(static::never())->method('markTemporarilyUnavailable');
+        $this->enrich($first, $this->slot(['libraryId' => 'lib-1']));
+    }
+
+    public function testThePagingQueryLeavesOutTheCursorAndWhatThePageCacheIgnores(): void
+    {
+        $client = $this->createStub(VideoOptimizerClient::class);
+        $client->method('storefrontVideoPage')->willReturn(['items' => [], 'nextCursor' => null, 'failed' => false]);
+        $slot = $this->slot(['libraryId' => 'lib-1']);
+        $resolver = new VideoListElementResolver($client, new NullLogger(), ['gclid', 'utm_source', '_ga']);
+
+        $resolver->enrich($slot, $this->context([
+            'color' => 'red',
+            'gclid' => 'abc',
+            'utm_source' => 'newsletter',
+            'vo_cursor_slot1' => 'cur_2',
+            'vo_cursor_other' => 'x',
+        ]), new ElementDataCollection());
+
+        static::assertSame(['color' => 'red', 'vo_cursor_other' => 'x'], $slot->getData()->getLinkQuery());
+    }
+
     public function testWithoutALibraryNothingIsFetched(): void
     {
         $client = $this->createMock(VideoOptimizerClient::class);

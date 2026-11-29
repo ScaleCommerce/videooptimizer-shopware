@@ -5,6 +5,7 @@ namespace ScaleCommerce\VideoOptimizer\DataResolver;
 use Psr\Log\LoggerInterface;
 use ScaleCommerce\VideoOptimizer\Service\EmbedSources;
 use ScaleCommerce\VideoOptimizer\Service\Exception\InvalidApiBaseUrlException;
+use ScaleCommerce\VideoOptimizer\Service\Exception\VideoOptimizerApiException;
 use ScaleCommerce\VideoOptimizer\Service\VideoJsonLd;
 use ScaleCommerce\VideoOptimizer\Service\VideoOptimizerClient;
 use Shopware\Core\Content\Cms\DataResolver\FieldConfigCollection;
@@ -27,7 +28,7 @@ trait VideoSurfaceTrait
     ];
 
     /**
-     * @return array{playerMode: string, embedUrl: string, embed: array<string, mixed>|null, error: bool, layout: array<string, mixed>}
+     * @return array{playerMode: string, embedUrl: string, embed: array<string, mixed>|null, error: bool, layout: array<string, mixed>, missing?: bool} `missing`: the embed lookup answered 404
      */
     protected function buildVideoSurface(FieldConfigCollection $config, string $uuid, VideoOptimizerClient $client, LoggerInterface $logger): array
     {
@@ -60,7 +61,7 @@ trait VideoSurfaceTrait
                 'error' => $e->getMessage(),
             ]);
 
-            return ['playerMode' => $playerMode, 'embedUrl' => $embedUrl, 'embed' => null, 'error' => true, 'layout' => $layout];
+            return ['playerMode' => $playerMode, 'embedUrl' => $embedUrl, 'embed' => null, 'error' => true, 'layout' => $layout, 'missing' => $e instanceof VideoOptimizerApiException && $e->getStatusCode() === 404];
         }
 
         if (!$this->isPlayable($embed)) {

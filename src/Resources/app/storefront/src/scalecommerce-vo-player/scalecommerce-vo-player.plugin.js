@@ -7,6 +7,8 @@ import {
     motionReduced,
     resolvePlayback,
     applyPlayerTheme,
+    bindPlaybackToggle,
+    needsPlaybackToggle,
 } from '../helper/attach-video-source';
 
 export default class ScalecommerceVoPlayer extends window.PluginBaseClass {
@@ -20,6 +22,8 @@ export default class ScalecommerceVoPlayer extends window.PluginBaseClass {
         muted: false,
         loop: false,
         unavailableLabel: null,
+        pauseLabel: null,
+        playLabel: null,
         theme: null,
     };
 
@@ -61,10 +65,15 @@ export default class ScalecommerceVoPlayer extends window.PluginBaseClass {
             { hls, mp4: mp4 || webm },
             {
                 deferLoad: true,
-                onUnplayable: () =>
-                    markUnavailable(this.el, this.video, unavailableLabel),
+                onUnplayable: () => {
+                    markUnavailable(this.el, this.video, unavailableLabel);
+                    if (this.toggle) {
+                        this.toggle.hidden = true;
+                    }
+                },
             }
         );
+        this._setupToggle(attached);
         // Other plugins (chapters) wait for the source before they seek.
         this.el.__scvoReady = attached;
         // Reduced motion / data saver: no autoplay, the poster and the controls stay.
@@ -86,8 +95,33 @@ export default class ScalecommerceVoPlayer extends window.PluginBaseClass {
         }
     }
 
+    // An autoplaying player without native controls gets a visible, keyboard-reachable pause/play
+    // button (WCAG 2.2.2); it shows up once the source is attached, also with reduced motion, where
+    // nothing starts on its own and the button is the only way to play.
+    _setupToggle(attached) {
+        this.toggle = this.el.querySelector('.scalecommerce-vo-video__toggle');
+        if (!this.toggle || !needsPlaybackToggle(this.video, this.options)) {
+            return;
+        }
+        attached.then(() => {
+            if (
+                !this._destroyed &&
+                !this.el.classList.contains(
+                    'scalecommerce-vo-video--unavailable'
+                )
+            ) {
+                this._unbindToggle = bindPlaybackToggle(
+                    this.video,
+                    this.toggle,
+                    this.options
+                );
+            }
+        });
+    }
+
     destroy() {
         this._destroyed = true;
+        this._unbindToggle?.();
         if (this._stopAutoplay) {
             this._stopAutoplay();
         }

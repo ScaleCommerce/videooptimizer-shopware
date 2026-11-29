@@ -2,6 +2,8 @@
     "scalecommerce-vo": {
         "storefront": {
             "play": "Play video",
+            "pause": "Pause video",
+            "playTitle": "Play: %title%",
             "close": "Close",
             "unavailable": "Video cannot be played",
             "video": "Video",
@@ -9,7 +11,7 @@
             "heroPlay": "Play background video",
             "scenes": "Scenes",
             "scene": "Scene %number%",
-            "sceneAria": "%label% · %time%",
+            "sceneAria": "%time% %label%",
             "videoNotFound": "This video was not found.",
             "listPagination": "More videos",
             "listNext": "More videos",

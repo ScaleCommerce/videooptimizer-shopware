@@ -40,8 +40,9 @@
             </ul>
             {% block element_scalecommerce_vo_video_list_pagination %}
                 {% if data.nextCursor or data.cursor %}
-                    {# The links keep the other query parameters of the page (filters, other lists, ...). #}
-                    {% set query = (app.request.query.all ?? {})|filter((value, key) => key != data.cursorParam) %}
+                    {# The links keep the other query parameters of the page (filters, other lists, ...), but not
+                       those the page cache ignores (campaign parameters): the cached page is shared by all visitors. #}
+                    {% set query = data.linkQuery ?? {} %}
                     <nav class="scalecommerce-vo-video-list__pagination" aria-label="{{ 'scalecommerce-vo.storefront.listPagination'|trans }}">
                         {% if data.cursor %}<a class="scalecommerce-vo-video-list__page" href="?{{ query|url_encode }}">{{ 'scalecommerce-vo.storefront.listFirst'|trans }}</a>{% endif %}
                         {% if data.nextCursor %}<a class="scalecommerce-vo-video-list__page" rel="next" href="?{{ query|merge({ (data.cursorParam): data.nextCursor })|url_encode }}">{{ 'scalecommerce-vo.storefront.listNext'|trans }}</a>{% endif %}

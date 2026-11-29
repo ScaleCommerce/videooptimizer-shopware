@@ -313,6 +313,30 @@ describe('markUnavailable', () => {
         expect(wrapper.classList.contains('scalecommerce-vo-video--unavailable')).toBe(true);
         expect(wrapper.getAttribute('data-vo-unavailable')).toBe('Video kann nicht abgespielt werden');
     });
+
+    it('announces the notice as text in a status region inside the wrapper (#60)', async () => {
+        const wrapper = document.createElement('div');
+        markUnavailable(wrapper, fakeVideo(), 'Video kann nicht abgespielt werden');
+        const notice = wrapper.querySelector('[role="status"]');
+
+        // The region exists first and is filled right after, so that it is announced.
+        expect(notice).not.toBeNull();
+        expect(notice.textContent).toBe('');
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        expect(notice.textContent).toBe('Video kann nicht abgespielt werden');
+
+        // A second call reuses the region.
+        markUnavailable(wrapper, fakeVideo(), 'Video kann nicht abgespielt werden');
+        expect(wrapper.querySelectorAll('[role="status"]')).toHaveLength(1);
+    });
+
+    it('falls back to an English text without a label', async () => {
+        const wrapper = document.createElement('div');
+        markUnavailable(wrapper, fakeVideo());
+        await new Promise((resolve) => setTimeout(resolve, 80));
+
+        expect(wrapper.querySelector('[role="status"]').textContent).toBe('Video unavailable');
+    });
 });
 
 describe('expected playback (#49)', () => {

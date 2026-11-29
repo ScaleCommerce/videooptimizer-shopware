@@ -159,6 +159,8 @@
             "remove": "Remove"
         },
         "gallery": {
+            "partUploadFailed": "The upload failed: the storage host answered with status {status}. The upload link may have expired - please try again.",
+            "missingEtag": "The upload reached the storage but its answer carries no ETag. The storage bucket has to expose the ETag header via CORS.",
             "upload": "Upload",
             "uploadTitle": "Title (optional)",
             "uploadStarted": "Upload started – the video is being processed.",
@@ -370,7 +372,11 @@
             "title": "VideoOptimizer video",
             "subtitle": "Shown as a slide in the product image gallery",
             "inherited": "Inherited from the main product. Choose a video to replace it for this variant.",
-            "remove": "Remove video"
+            "remove": "Remove video",
+            "fromDefaultLanguage": "Inherited from the default language. Choose a video to replace it for this language.",
+            "off": "The video is switched off for this language.",
+            "turnOff": "Off for this language",
+            "inheritAgain": "Use the inherited video again"
         }
     },
     "sw-privileges": {

@@ -24,6 +24,8 @@ Component.register('scalecommerce-vo-video-gallery', {
         libraryId: { type: String, required: false, default: null },
         selectedUuid: { type: String, required: false, default: null },
         mode: { type: String, required: false, default: 'select' },
+        // Read-only: no selecting and no upload or import (the user may not change what the gallery chooses).
+        readonly: { type: Boolean, required: false, default: false },
     },
 
     emits: ['select', 'upload-complete', 'renamed', 'deleted'],
@@ -69,7 +71,7 @@ Component.register('scalecommerce-vo-video-gallery', {
 
     computed: {
         canCreate() {
-            return this.acl.can('scalecommerce_vo.creator');
+            return !this.readonly && this.acl.can('scalecommerce_vo.creator');
         },
         canUpdate() {
             return this.acl.can('scalecommerce_vo.editor');
@@ -310,7 +312,11 @@ Component.register('scalecommerce-vo-video-gallery', {
                 }
                 return;
             }
-            if (this.mode !== 'select' || video.status !== 'ready') {
+            if (
+                this.mode !== 'select' ||
+                this.readonly ||
+                video.status !== 'ready'
+            ) {
                 return;
             }
             this.$emit('select', video.uuid);
@@ -640,8 +646,24 @@ Component.register('scalecommerce-vo-video-gallery', {
         },
 
         _errorText(error) {
+            // Errors of the direct part upload carry a code: the text is translated here, with the status.
+            if (error?.code === 'SCALECOMMERCE_VO__PART_UPLOAD_FAILED') {
+                return this.$tc(
+                    'scalecommerce-vo.gallery.partUploadFailed',
+                    0,
+                    {
+                        status: error.status,
+                    }
+                );
+            }
+            if (error?.code === 'SCALECOMMERCE_VO__MISSING_ETAG') {
+                return this.$tc('scalecommerce-vo.gallery.missingEtag');
+            }
+            // Errors without a response are ours (the part upload with its status, the missing ETag hint)
+            // or a network failure: their message tells the editor more than the generic text.
             return (
                 error?.response?.data?.errors?.[0]?.detail ??
+                (error?.response ? null : error?.message) ??
                 this.$tc('scalecommerce-vo.gallery.genericError')
             );
         },

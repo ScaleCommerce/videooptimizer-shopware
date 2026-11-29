@@ -21,6 +21,13 @@ class VideoListStruct extends Struct
     protected ?string $nextCursor = null;
 
     /**
+     * Query parameters the paging links keep (without the cursor and the parameters the page cache ignores).
+     *
+     * @var array<string, mixed>
+     */
+    protected array $linkQuery = [];
+
+    /**
      * @var array<int, array<string, mixed>>
      */
     protected array $items = [];
@@ -95,6 +102,22 @@ class VideoListStruct extends Struct
     public function setNextCursor(?string $v): void
     {
         $this->nextCursor = $v;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getLinkQuery(): array
+    {
+        return $this->linkQuery;
+    }
+
+    /**
+     * @param array<string, mixed> $v
+     */
+    public function setLinkQuery(array $v): void
+    {
+        $this->linkQuery = $v;
     }
 
     /**

@@ -23,7 +23,7 @@ export async function loadComponent(importComponent) {
         definition,
         context(overrides = {}) {
             const ctx = {
-                ...definition.data.call({}),
+                ...(definition.data?.call({}) ?? {}),
                 $emit: vi.fn(),
                 $tc: (key) => key,
                 $refs: {},

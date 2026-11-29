@@ -4,6 +4,13 @@ import { installObserver, installPluginBase, stubMedia } from './support.js';
 
 installPluginBase();
 // The visitor presses play, e.g. on the native control bar: nothing the plugins mark as their own.
+// The visitor clicks into a hosted player: the pointer is over the iframe, then the window blurs.
+function clickInto(frame) {
+    frame.dispatchEvent(new Event('pointerenter'));
+    frame.focus();
+    window.dispatchEvent(new Event('blur'));
+}
+
 async function userPlay(video) {
     await video.play();
 }
@@ -276,8 +283,7 @@ describe('floating mini player (#49)', () => {
 
     it('pins a started hosted player and restores it without playback on close', () => {
         const { box, frame, observer, close } = setup({ hosted: true, src: 'https://player.example/embed/abc?autoplay=1' });
-        frame.focus();
-        window.dispatchEvent(new Event('blur'));
+        clickInto(frame);
 
         observer.show(false);
         expect(box.classList.contains('is-pinned')).toBe(true);
@@ -292,10 +298,55 @@ describe('floating mini player (#49)', () => {
         observer.show(false);
         expect(box.classList.contains('is-pinned')).toBe(false);
 
-        frame.focus();
-        window.dispatchEvent(new Event('blur'));
+        clickInto(frame);
         observer.show(true);
         observer.show(false);
+
+        expect(box.classList.contains('is-pinned')).toBe(true);
+    });
+
+    it('does not arm the mini player when Tab moves the focus onto a hosted player (#64)', () => {
+        const { box, frame, observer } = setup({ hosted: true });
+
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+        frame.focus();
+        window.dispatchEvent(new Event('blur'));
+        observer.show(false);
+
+        expect(box.classList.contains('is-pinned')).toBe(false);
+    });
+
+    it('arms it on a blur without a recent key press, e.g. a tap or a click into a cross-site iframe (#64)', () => {
+        const { box, frame, observer } = setup({ hosted: true });
+
+        // No pointer events reach the page and no key was pressed.
+        frame.focus();
+        window.dispatchEvent(new Event('blur'));
+        observer.show(false);
+
+        expect(box.classList.contains('is-pinned')).toBe(true);
+    });
+
+    it('arms it when the pointer is over the iframe even right after a key press (#64)', () => {
+        const { box, frame, observer } = setup({ hosted: true });
+
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: true }));
+        clickInto(frame);
+        observer.show(false);
+
+        expect(box.classList.contains('is-pinned')).toBe(true);
+    });
+
+    it('counts a blur again once the key press is more than a second old (#64)', () => {
+        vi.useFakeTimers();
+        const { box, frame, observer } = setup({ hosted: true });
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+
+        vi.advanceTimersByTime(1500);
+        frame.focus();
+        window.dispatchEvent(new Event('blur'));
+        observer.show(false);
+        vi.useRealTimers();
 
         expect(box.classList.contains('is-pinned')).toBe(true);
     });

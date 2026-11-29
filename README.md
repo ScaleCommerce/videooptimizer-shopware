@@ -38,7 +38,7 @@ YouTube, Vimeo and self-hosting — the API token stays server-side, proxied thr
 - 🖼️ **Video detail overlay** — pick the poster from 10 auto-generated frames, or upload a custom one (from disk or the Shopware media library); shows dimensions, duration and orientation.
 - 🧱 **Eight CMS elements/blocks** — `Video`, `Media split`, `Background hero`, `Spotlight`, `Video grid`, `Video list`, `Video detail` and `Video with chapters`, each with a presentation mode (poster/facade, lightbox, or embedded directly) and a player mode (native adaptive HLS via hls.js, or the hosted VideoOptimizer embed).
 - ⚡ **Storefront performance** — the player code and hls.js (light build) load only on pages with a video, and segments only once playback starts; autoplaying videos run only while visible. Embed lookups of a page run concurrently and are cached per video.
-- ♿ **Accessible** — titled embeds, keyboard-friendly facade and a lightbox built on a native modal `<dialog>` (focus stays inside, inert background, Escape), a pause button for the background hero and no autoplay with `prefers-reduced-motion`.
+- ♿ **Accessible** — titled embeds, keyboard-friendly facade and a lightbox built on a native modal `<dialog>` (focus stays inside, inert background, Escape), a pause/play button for the background hero and for every autoplaying player without native controls, and no autoplay with `prefers-reduced-motion`.
 - 🗂️ **Cache-aware** — pages are tagged per video, so changes in the administration invalidate exactly the affected storefront pages; a page rendered during an API outage is cached for 60 seconds only.
 - 🔐 **Token never touches the browser** — stored server-side in the plugin configuration; all admin and storefront traffic to VideoOptimizer is proxied through Shopware. The administration only offers the actions a user's role allows and explains a missing token or permission.
 - 🧩 **Runs on 6.6 and 6.7** — compiled administration (6.6 webpack + 6.7 Vite) and storefront assets are shipped, no build step required.
@@ -187,7 +187,8 @@ requires **delete**.
 
 The administration only shows the actions a user may perform. **CMS editors** who place VideoOptimizer
 elements in Shopping Experiences need at least the **Viewer** role, independent of their CMS permissions;
-without it, the element configuration explains which permission is missing.
+without it, the element configuration explains which permission is missing. The product video card on the
+product detail page is shown only with the **Viewer** role, and only users with `product.editor` can change it.
 
 **Shopware MCP server.** The API token is stored in the system configuration. If you connect an MCP client
 to Shopware's (experimental) MCP server, its `system_config:read` privilege exposes the token
@@ -242,12 +243,16 @@ via the gallery picker, then configure per element:
 
 **Video list and video detail.** The list shows cards (poster, title, duration) of the ready videos of a
 library, optionally only those with all chosen tags, `3-48` per page with "More videos" links (the API
-cursor; other query parameters stay). A card links to a page with a `Video detail` element (choose it as
+cursor; other query parameters stay, except those the page cache ignores, e.g. `utm_*` or `gclid`: `shopware.http_cache.ignored_url_parameters`). A card links to a page with a `Video detail` element (choose it as
 "Detail page"; the video's UUID is added as `?vo_video=<uuid>`) or, without a detail page, opens the hosted
 player in a lightbox. The cards come from one cached list request (5 minutes) and need no request per video;
 the responsive poster sizes are used for videos whose embed is cached anyway. The detail element shows the
 video from the URL (only videos of its library, anything else shows a neutral "not found" and the page is set to
-`noindex`), otherwise its default video; the page title becomes the video title.
+`noindex`), otherwise its default video; the page title becomes the video title. While the API cannot answer
+(outage, rate limit, exhausted lookup budget) the page says "temporarily unavailable" and is answered with
+`503` and `Retry-After: 60` (no `noindex`, no video title; a follow-up list page likewise). Videos from the URL
+that are not cached yet need one API lookup each: 30 per minute for the whole shop, of which one visitor (IP,
+IPv6 per /64) can use 10 (behind a reverse proxy or CDN set Shopware's `TRUSTED_PROXIES`, otherwise all visitors count as one client); verified videos are remembered for 24 hours (changes in the admin or via webhook drop them).
 
 **Video with chapters.** The player (shown directly) with 3-10 scene previews below it: the video's ten
 automatic thumbnails, spread evenly, labelled with their start time and optional titles (one per line). A click
@@ -266,6 +271,8 @@ video (variants inherit the main product's and can replace it). It appears as th
 gallery (poster in the thumbnail strip); a click plays it in place with sound and it stops when the visitor
 switches slides. The player (native or hosted embed) is the plugin setting "Product video player". The choice is
 stored in the product's custom fields `scalecommerce_vo_product_video` / `scalecommerce_vo_product_video_library`.
+In another content language the card shows the default language's video (marked as inherited) and offers
+"Off for this language", stored as an empty value that wins over the default language.
 
 <div align="center">
 

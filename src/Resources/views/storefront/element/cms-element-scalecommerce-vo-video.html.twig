@@ -24,7 +24,9 @@
                          loop: config.loop.value ?? false,
                          theme: videoData.embed.theme ?? {},
                          tracks: videoData.embed.tracks ?? [],
-                         unavailableLabel: 'scalecommerce-vo.storefront.unavailable'|trans
+                         unavailableLabel: 'scalecommerce-vo.storefront.unavailable'|trans,
+                         pauseLabel: 'scalecommerce-vo.storefront.pause'|trans,
+                         playLabel: 'scalecommerce-vo.storefront.play'|trans
                      }|json_encode }}'
                      {% endif %}
                      style="{{ sizedStyle }}{% if not hosted and (videoData.embed.theme.accentColor ?? null) %}; --vo-accent: {{ videoData.embed.theme.accentColor }}{% endif %}">
@@ -39,10 +41,15 @@
                     {% else %}
                         <video class="scalecommerce-vo-video__player"
                                playsinline
+                               aria-label="{{ (videoData.embed.title ?? null) ?: ('scalecommerce-vo.storefront.video'|trans) }}"
                                {% if videoData.embed.tracks %}crossorigin="anonymous"{% endif %}
                                {% if videoData.embed.poster %}poster="{{ videoData.embed.poster }}"{% endif %}>
                             {% for track in videoData.embed.tracks ?? [] %}<track kind="{{ track.kind }}" srclang="{{ track.srclang }}" label="{{ track.label }}" src="{{ track.src }}"{% if track.default %} default{% endif %}>{% endfor %}
                         </video>
+                        {# Pause/play button for an autoplaying player without native controls; the player plugin shows it. #}
+                        <button type="button" class="scalecommerce-vo-video__toggle" hidden aria-label="{{ 'scalecommerce-vo.storefront.pause'|trans }}">
+                            <span class="scalecommerce-vo-video__toggle-icon" aria-hidden="true"></span>
+                        </button>
                     {% endif %}
                 </div>
             </div>

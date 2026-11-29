@@ -21,6 +21,7 @@ use ScaleCommerce\VideoOptimizer\Service\VideoOptimizerClient;
 use ScaleCommerce\VideoOptimizer\Subscriber\EmbedPageCacheSubscriber;
 use ScaleCommerce\VideoOptimizer\Subscriber\ProductVideoSubscriber;
 use ScaleCommerce\VideoOptimizer\Subscriber\VideoDetailMetaSubscriber;
+use Shopware\Core\Content\Seo\SeoUrlPlaceholderHandlerInterface;
 use Shopware\Core\Framework\Adapter\Cache\CacheInvalidator;
 use Shopware\Core\Framework\Util\HtmlSanitizer;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
@@ -56,6 +57,7 @@ return static function (ContainerConfigurator $container): void {
             service(EmbedRenderState::class),
             service(CacheInvalidator::class),
             service(PluginUserAgent::class),
+            service('request_stack'),
         ])
         ->tag('kernel.reset', ['method' => 'reset']);
 
@@ -83,6 +85,7 @@ return static function (ContainerConfigurator $container): void {
         ->tag('kernel.event_subscriber');
 
     $services->set(VideoDetailMetaSubscriber::class)
+        ->args([service(SeoUrlPlaceholderHandlerInterface::class)])
         ->tag('kernel.event_subscriber');
 
     $services->set(VideoOptimizerAdminController::class)
@@ -130,7 +133,7 @@ return static function (ContainerConfigurator $container): void {
         ->tag('shopware.cms.data_resolver');
 
     $services->set(VideoListElementResolver::class)
-        ->args([service(VideoOptimizerClient::class), service('logger')])
+        ->args([service(VideoOptimizerClient::class), service('logger'), '%shopware.http_cache.ignored_url_parameters%'])
         ->tag('shopware.cms.data_resolver');
 
     $services->set(VideoDetailElementResolver::class)

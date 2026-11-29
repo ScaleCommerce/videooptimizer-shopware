@@ -257,6 +257,67 @@ export function motionReduced() {
     return !!reduce || window.navigator.connection?.saveData === true;
 }
 
+/**
+ * True when a native player autoplays while its native controls are off: it needs its own
+ * pause/play button (WCAG 2.2.2), also when the theme makes the player non-interactive.
+ */
+export function needsPlaybackToggle(video, options = {}) {
+    return !video.controls && resolvePlayback(options).autoplay;
+}
+
+/**
+ * The pause/play button of a player without native controls (same look as the background hero's).
+ * Hidden until a player binds it.
+ */
+export function createPlaybackToggle(labels = {}) {
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'scalecommerce-vo-video__toggle';
+    toggle.hidden = true;
+    toggle.setAttribute('aria-label', labels.pauseLabel || 'Pause video');
+    const icon = document.createElement('span');
+    icon.className = 'scalecommerce-vo-video__toggle-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    toggle.appendChild(icon);
+
+    return toggle;
+}
+
+/**
+ * Makes `toggle` pause and resume `video` and keeps its label (and the `is-paused` class) in step
+ * with the video's state. The click is the visitor's own action: it is deliberately not marked as
+ * expected playback, so the mini player counts it as started by the visitor.
+ * Returns a function that unbinds it.
+ */
+export function bindPlaybackToggle(video, toggle, labels = {}) {
+    const pauseLabel = labels.pauseLabel || 'Pause video';
+    const playLabel = labels.playLabel || 'Play video';
+    const sync = () => {
+        const label = video.paused ? playLabel : pauseLabel;
+        toggle.setAttribute('aria-label', label);
+        toggle.setAttribute('title', label);
+        toggle.classList.toggle('is-paused', video.paused);
+    };
+    const onClick = () => {
+        if (video.paused) {
+            video.play().catch(() => {});
+        } else {
+            video.pause();
+        }
+    };
+    toggle.addEventListener('click', onClick);
+    video.addEventListener('play', sync);
+    video.addEventListener('pause', sync);
+    sync();
+    toggle.hidden = false;
+
+    return () => {
+        toggle.removeEventListener('click', onClick);
+        video.removeEventListener('play', sync);
+        video.removeEventListener('pause', sync);
+    };
+}
+
 export function destroyVideoSource(video) {
     video.__scvoDestroyed = true;
     if (video.__scvoHls) {
@@ -267,13 +328,26 @@ export function destroyVideoSource(video) {
 
 /**
  * Marks a player wrapper as unavailable: the poster stays visible, controls are removed and a
- * short notice (CSS ::after from data-vo-unavailable) is shown.
+ * short notice is shown as text in a live region (`role="status"`), so assistive technology
+ * announces it. The region is inserted empty and filled right after, which is what makes screen
+ * readers announce a region that did not exist before.
  */
 export function markUnavailable(wrapper, video, label) {
     video.controls = false;
     video.removeAttribute('src');
     wrapper.classList.add('scalecommerce-vo-video--unavailable');
-    wrapper.setAttribute('data-vo-unavailable', label || 'Video unavailable');
+    const text = label || 'Video unavailable';
+    wrapper.setAttribute('data-vo-unavailable', text);
+    let notice = wrapper.querySelector('.scalecommerce-vo-video__notice');
+    if (!notice) {
+        notice = document.createElement('div');
+        notice.className = 'scalecommerce-vo-video__notice';
+        notice.setAttribute('role', 'status');
+        wrapper.appendChild(notice);
+    }
+    window.setTimeout(() => {
+        notice.textContent = text;
+    }, 50);
 }
 
 /**

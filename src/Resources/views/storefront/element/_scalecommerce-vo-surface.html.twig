@@ -16,7 +16,9 @@
         loop: opts.loop ?? false,
         theme: theme,
         tracks: embed.tracks ?? [],
-        unavailableLabel: 'scalecommerce-vo.storefront.unavailable'|trans
+        unavailableLabel: 'scalecommerce-vo.storefront.unavailable'|trans,
+        pauseLabel: 'scalecommerce-vo.storefront.pause'|trans,
+        playLabel: 'scalecommerce-vo.storefront.play'|trans
     } %}
     <div class="scalecommerce-vo-surface{% if layout.portrait ?? false %} scalecommerce-vo-surface--portrait{% endif %}" style="--scvo-aspect: {{ aspect }}{% if layout.position ?? null %}; --scvo-pos: {{ layout.position }}{% endif %}{% if accent %}; --vo-accent: {{ accent }}{% endif %}"
          data-scalecommerce-vo-block="true"
@@ -37,17 +39,21 @@
                 <div class="scalecommerce-vo-video scalecommerce-vo-fill" data-scalecommerce-vo-player="true"
                      data-scalecommerce-vo-player-options='{{ nativeOptions|json_encode }}'>
                     {# crossorigin: the subtitle files come from the CDN, which allows any origin. #}
-                    <video class="scalecommerce-vo-video__player" playsinline
+                    <video class="scalecommerce-vo-video__player" playsinline aria-label="{{ videoTitle }}"
                            {% if embed.tracks %}crossorigin="anonymous"{% endif %}
                            {% if embed.poster %}poster="{{ embed.poster }}"{% endif %}>
                         {% for track in embed.tracks ?? [] %}<track kind="{{ track.kind }}" srclang="{{ track.srclang }}" label="{{ track.label }}" src="{{ track.src }}"{% if track.default %} default{% endif %}>{% endfor %}
                     </video>
+                    {# Pause/play button for an autoplaying player without native controls; the player plugin shows it. #}
+                    <button type="button" class="scalecommerce-vo-video__toggle" hidden aria-label="{{ 'scalecommerce-vo.storefront.pause'|trans }}">
+                        <span class="scalecommerce-vo-video__toggle-icon" aria-hidden="true"></span>
+                    </button>
                 </div>
             {% endif %}
         {% else %}
             <button type="button" class="scalecommerce-vo-surface__facade"
                     data-vo-action="{{ presentation == 'lightbox' ? 'lightbox' : 'facade' }}"
-                    aria-label="{{ label|default('scalecommerce-vo.storefront.play'|trans) }}">
+                    aria-label="{% set playTitle = label ?: (embed.title ?? null) %}{{ playTitle ? 'scalecommerce-vo.storefront.playTitle'|trans({'%title%': playTitle}) : 'scalecommerce-vo.storefront.play'|trans }}">
                 {% if embed.poster %}<img class="scalecommerce-vo-surface__poster" src="{{ embed.poster }}"
                          {% if embed.posterSrcsetAttr %}srcset="{{ embed.posterSrcsetAttr }}" sizes="{{ opts.posterSizes ?? '(min-width: 1280px) 1280px, 100vw' }}"{% endif %}
                          alt="" loading="lazy" decoding="async">{% endif %}

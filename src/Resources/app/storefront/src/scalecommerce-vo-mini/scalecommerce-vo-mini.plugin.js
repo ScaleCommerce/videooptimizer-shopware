@@ -11,6 +11,7 @@ const BOX_SELECTOR =
 const MIN_WIDTH = '(min-width: 600px)';
 const PINNED = 'is-pinned';
 const INTERACTIONS = ['play', 'volumechange', 'seeking'];
+const KEY_WINDOW_MS = 1000;
 
 export default class ScalecommerceVoMini extends window.PluginBaseClass {
     init() {
@@ -28,7 +29,8 @@ export default class ScalecommerceVoMini extends window.PluginBaseClass {
         // events into the page, so instead of watching gestures the plugins mark what they do
         // themselves (autoplay, play-while-visible, the initial mute, source attachment): any other
         // play, volumechange or seeking is the visitor's. A scene click counts too, and a hosted
-        // player (which cannot report playback) counts once the visitor clicks into it or a scene.
+        // player (which cannot report playback) counts once the visitor clicks into it (the pointer is over
+        // the iframe when the window blurs; Tab alone does not) or a scene.
         this.started = false;
         this.hostedStarted = false;
 
@@ -111,8 +113,30 @@ export default class ScalecommerceVoMini extends window.PluginBaseClass {
         this._media?.addEventListener?.('change', this._onMedia);
 
         if (this.frame) {
+            // A click into the iframe moves the focus into it and blurs the window - and so does Tab.
+            // Cross-site iframes and touch taps do not deliver pointer events to the page, so the blur
+            // counts as the visitor starting the player while the pointer is over the iframe or when no
+            // key was pressed just before it; a blur right after a key press (Tab) never arms the mini player.
+            this._pointerOver = false;
+            this._lastKeydown = 0;
+            this._onPointerEnter = () => {
+                this._pointerOver = true;
+            };
+            this._onPointerLeave = () => {
+                this._pointerOver = false;
+            };
+            this._onKeydown = () => {
+                this._lastKeydown = Date.now();
+            };
+            this.frame.addEventListener('pointerenter', this._onPointerEnter);
+            this.frame.addEventListener('pointerleave', this._onPointerLeave);
+            document.addEventListener('keydown', this._onKeydown, true);
             this._onBlur = () => {
-                if (document.activeElement === this.frame) {
+                if (
+                    document.activeElement === this.frame &&
+                    (this._pointerOver ||
+                        Date.now() - this._lastKeydown > KEY_WINDOW_MS)
+                ) {
                     this.hostedStarted = true;
                 }
             };
@@ -232,6 +256,15 @@ export default class ScalecommerceVoMini extends window.PluginBaseClass {
         this._media?.removeEventListener?.('change', this._onMedia);
         if (this._onBlur) {
             window.removeEventListener('blur', this._onBlur);
+            document.removeEventListener('keydown', this._onKeydown, true);
+            this.frame?.removeEventListener(
+                'pointerenter',
+                this._onPointerEnter
+            );
+            this.frame?.removeEventListener(
+                'pointerleave',
+                this._onPointerLeave
+            );
         }
         this._unpin();
         this.close?.remove();

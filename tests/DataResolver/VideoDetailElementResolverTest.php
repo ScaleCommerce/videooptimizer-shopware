@@ -123,6 +123,7 @@ class VideoDetailElementResolverTest extends TestCase
     {
         $client = $this->createMock(VideoOptimizerClient::class);
         $client->method('storefrontVideoOwner')->willReturn(['status' => 'unavailable', 'library' => null]);
+        $client->expects(static::once())->method('markTemporarilyUnavailable');
         $client->expects(static::never())->method('getEmbed');
         $slot = $this->slot(['libraryId' => 'lib-1']);
 
@@ -136,6 +137,7 @@ class VideoDetailElementResolverTest extends TestCase
     public function testAForeignVideoNeverExposesItsTitle(): void
     {
         $client = $this->createMock(VideoOptimizerClient::class);
+        $client->expects(static::never())->method('markTemporarilyUnavailable');
         $client->method('storefrontVideoOwner')->willReturn(['status' => 'missing', 'library' => null]);
         $client->expects(static::never())->method('getEmbed');
         $slot = $this->slot(['libraryId' => 'lib-1']);
@@ -149,7 +151,9 @@ class VideoDetailElementResolverTest extends TestCase
 
     public function testAVideoWhoseEmbedFailsIsUnavailableForTheUrlAndAnErrorForTheDefault(): void
     {
-        $client = $this->createStub(VideoOptimizerClient::class);
+        $client = $this->createMock(VideoOptimizerClient::class);
+        // Only the URL-driven case is a temporary 503; a failing default video just hides the element.
+        $client->expects(static::once())->method('markTemporarilyUnavailable');
         $client->method('storefrontVideoOwner')->willReturn(['status' => 'ok', 'library' => 'lib-1']);
         $client->method('getEmbed')->willThrowException(new \RuntimeException('boom'));
         $client->method('embedBaseUrl')->willReturn('https://videooptimizer.eu');
@@ -164,6 +168,24 @@ class VideoDetailElementResolverTest extends TestCase
         $this->enrich($client, $default);
         static::assertFalse($default->getData()->isNotFound());
         static::assertTrue($default->getData()->hasError());
+    }
+
+    public function testAVerifiedVideoThatTheEmbedLookupCallsMissingIsNotFoundAndForgotten(): void
+    {
+        $client = $this->createMock(VideoOptimizerClient::class);
+        $client->method('storefrontVideoOwner')->willReturn(['status' => 'ok', 'library' => 'lib-1']);
+        $client->method('getEmbed')->willThrowException(new \ScaleCommerce\VideoOptimizer\Service\Exception\VideoOptimizerApiException(404, 'gone'));
+        $client->method('embedBaseUrl')->willReturn('https://videooptimizer.eu');
+        // A video deleted without a webhook: the stale ownership answer goes, the page says "not found", not "temporary".
+        $client->expects(static::once())->method('forgetEmbed')->with(self::URL_VIDEO);
+        $client->expects(static::never())->method('markTemporarilyUnavailable');
+        $slot = $this->slot(['libraryId' => 'lib-1']);
+
+        $this->enrich($client, $slot, ['vo_video' => self::URL_VIDEO]);
+
+        static::assertTrue($slot->getData()->isNotFound());
+        static::assertFalse($slot->getData()->isUnavailable());
+        static::assertNull($slot->getData()->getVideoUuid());
     }
 
     public function testWithoutAnyVideoNothingIsShown(): void

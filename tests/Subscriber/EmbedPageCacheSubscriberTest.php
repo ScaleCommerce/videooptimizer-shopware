@@ -57,6 +57,59 @@ class EmbedPageCacheSubscriberTest extends TestCase
         static::assertStringContainsString('s-maxage=7200', (string) $response->headers->get('Cache-Control'));
     }
 
+    public function testATemporarilyUnavailablePageAnswers503WithRetryAfterAndAShortCache(): void
+    {
+        $availability = new EmbedRenderState();
+        $availability->markDegraded();
+        $response = new Response('page', 200, ['Cache-Control' => 'public, s-maxage=7200']);
+        $request = new Request();
+        $request->attributes->set(VideoOptimizerClient::TEMPORARILY_UNAVAILABLE_ATTRIBUTE, true);
+
+        ($this->subscriber($availability))->onResponse($this->event($response, $request));
+
+        static::assertSame(503, $response->getStatusCode());
+        static::assertSame('60', $response->headers->get('Retry-After'));
+        static::assertStringContainsString('s-maxage=60', (string) $response->headers->get('Cache-Control'));
+        static::assertNull($response->headers->get('X-Robots-Tag'));
+    }
+
+    public function testAnEsiFragmentOfTheSameRequestStateKeepsItsStatus(): void
+    {
+        $availability = new EmbedRenderState();
+        $availability->markDegraded();
+        $fragment = new Response('header', 200);
+
+        // The fragment is its own request: it does not carry the page's attribute.
+        ($this->subscriber($availability))->onResponse($this->event($fragment));
+
+        static::assertSame(200, $fragment->getStatusCode());
+    }
+
+    public function testADegradedPageWithoutATemporaryDetailStaysA200(): void
+    {
+        $availability = new EmbedRenderState();
+        $availability->markDegraded();
+        $response = new Response('page', 200, ['Cache-Control' => 'public, s-maxage=7200']);
+
+        ($this->subscriber($availability))->onResponse($this->event($response));
+
+        static::assertSame(200, $response->getStatusCode());
+        static::assertNull($response->headers->get('Retry-After'));
+    }
+
+    public function testOtherStatusCodesAreKept(): void
+    {
+        $availability = new EmbedRenderState();
+        $availability->markDegraded();
+        $response = new Response('', 404);
+        $request = new Request();
+        $request->attributes->set(VideoOptimizerClient::TEMPORARILY_UNAVAILABLE_ATTRIBUTE, true);
+
+        ($this->subscriber($availability))->onResponse($this->event($response, $request));
+
+        static::assertSame(404, $response->getStatusCode());
+    }
+
     public function testLeavesUncacheableResponseAlone(): void
     {
         $availability = new EmbedRenderState();
@@ -218,8 +271,8 @@ class EmbedPageCacheSubscriberTest extends TestCase
         return new EmbedPageCacheSubscriber($availability, $this->createStub(CacheInvalidator::class), new EventDispatcher());
     }
 
-    private function event(Response $response): ResponseEvent
+    private function event(Response $response, ?Request $request = null): ResponseEvent
     {
-        return new ResponseEvent($this->createStub(HttpKernelInterface::class), new Request(), HttpKernelInterface::MAIN_REQUEST, $response);
+        return new ResponseEvent($this->createStub(HttpKernelInterface::class), $request ?? new Request(), HttpKernelInterface::MAIN_REQUEST, $response);
     }
 }

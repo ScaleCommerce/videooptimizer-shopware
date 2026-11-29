@@ -5,6 +5,8 @@ import {
     resolvePlayback,
     applyPlayerTheme,
     addTracks,
+    bindPlaybackToggle,
+    createPlaybackToggle,
 } from '../helper/attach-video-source';
 
 // Only one lightbox may be open at a time across the whole page (there can be several
@@ -76,7 +78,14 @@ export default class ScalecommerceVoBlocks extends window.PluginBaseClass {
         if (!target) {
             return;
         }
-        // A <video> without controls is not focusable on its own.
+        // A <video> without controls is not focusable on its own: the pause/play button takes the focus.
+        const toggle = player.querySelector?.(
+            '.scalecommerce-vo-video__toggle'
+        );
+        if (target.tagName === 'VIDEO' && !target.controls && toggle) {
+            toggle.focus({ preventScroll: true });
+            return;
+        }
         if (target.tagName === 'VIDEO' && !target.controls) {
             target.setAttribute('tabindex', '-1');
         }
@@ -121,6 +130,8 @@ export default class ScalecommerceVoBlocks extends window.PluginBaseClass {
             ? 'scalecommerce-vo-video__player'
             : 'scalecommerce-vo-video__player scalecommerce-vo-video__player--contain';
         video.setAttribute('playsinline', '');
+        // The accessible name of the player built after the click: the title of the video.
+        video.setAttribute('aria-label', this._title());
         const playback = resolvePlayback(nativeOptions);
         video.controls = playback.controls;
         video.loop = playback.loop;
@@ -139,10 +150,16 @@ export default class ScalecommerceVoBlocks extends window.PluginBaseClass {
         if (autoplay) {
             video.autoplay = true;
         }
+        wrap.appendChild(video);
         if (!video.controls) {
             video.setAttribute('tabindex', '-1');
+            if (autoplay) {
+                // Playing without native controls: a visible, keyboard-reachable pause/play button (WCAG 2.2.2).
+                const toggle = createPlaybackToggle(nativeOptions);
+                wrap.appendChild(toggle);
+                bindPlaybackToggle(video, toggle, nativeOptions);
+            }
         }
-        wrap.appendChild(video);
         this._attachNative(video, nativeOptions, autoplay);
         return wrap;
     }
@@ -153,12 +170,20 @@ export default class ScalecommerceVoBlocks extends window.PluginBaseClass {
             { hls: options.hls, mp4: options.mp4 },
             {
                 autoplay,
-                onUnplayable: () =>
+                onUnplayable: () => {
                     markUnavailable(
                         video.parentElement,
                         video,
                         options.unavailableLabel
-                    ),
+                    );
+                    // Nothing left to pause or play.
+                    const toggle = video.parentElement.querySelector(
+                        '.scalecommerce-vo-video__toggle'
+                    );
+                    if (toggle) {
+                        toggle.hidden = true;
+                    }
+                },
             }
         );
     }
@@ -166,7 +191,8 @@ export default class ScalecommerceVoBlocks extends window.PluginBaseClass {
     // Keeps Tab/Shift+Tab inside the lightbox (close button and player).
     _trapFocus(event, overlay, close) {
         const player = overlay.querySelector('iframe, video');
-        const focusables = [close, player].filter(Boolean);
+        const toggle = overlay.querySelector('.scalecommerce-vo-video__toggle');
+        const focusables = [close, player, toggle].filter(Boolean);
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
         const active = document.activeElement;

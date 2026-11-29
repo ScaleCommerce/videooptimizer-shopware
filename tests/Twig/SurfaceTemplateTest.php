@@ -100,6 +100,63 @@ class SurfaceTemplateTest extends TestCase
         static::assertStringContainsString('--scvo-aspect: 4 / 5; --scvo-pos: 10% 30%', $html);
     }
 
+    public function testNativePlayersCarryAHiddenPauseButtonAndItsLabels(): void
+    {
+        foreach ([$this->render(['mp4' => 'https://cdn/v.mp4']), $this->renderSingle('native', [])] as $html) {
+            static::assertStringContainsString('<button type="button" class="scalecommerce-vo-video__toggle" hidden aria-label="scalecommerce-vo.storefront.pause">', $html);
+            static::assertStringContainsString('&quot;pauseLabel&quot;:&quot;scalecommerce-vo.storefront.pause&quot;', $html);
+        }
+        // A hosted player has no such button.
+        static::assertStringNotContainsString('__toggle', $this->renderSingle('embed', []));
+    }
+
+    /**
+     * WCAG 2.5.3 (Label in Name): the scene button shows the time first and the title second, so its
+     * accessible name has to start with the visible text in the same order.
+     */
+    public function testTheSceneButtonNameStartsWithTheVisibleTextInTheVisibleOrder(): void
+    {
+        foreach (['en_GB/storefront.en-GB.json', 'de_DE/storefront.de-DE.json'] as $file) {
+            $snippets = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/src/Resources/snippet/' . $file), true, 512, \JSON_THROW_ON_ERROR);
+            static::assertSame('%time% %label%', $snippets['scalecommerce-vo']['storefront']['sceneAria'], $file);
+        }
+        $template = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Resources/views/storefront/element/cms-element-scalecommerce-vo-chapters.html.twig');
+        static::assertLessThan(strpos($template, 'scalecommerce-vo-scene__label'), strpos($template, 'scalecommerce-vo-scene__time'));
+    }
+
+    public function testNativeVideosAreNamedAfterTheVideo(): void
+    {
+        // The macro takes the label ("Demo"); the single element falls back to the embed title.
+        static::assertStringContainsString('<video class="scalecommerce-vo-video__player" playsinline aria-label="Demo"', $this->render(['mp4' => 'https://cdn/v.mp4']));
+        static::assertStringContainsString('aria-label="Product tour"', $this->renderSingle('native', [], ['mp4' => 'https://cdn/v.mp4', 'title' => 'Product tour']));
+        static::assertStringContainsString('<video class="scalecommerce-vo-video__player"' . "\n" . '                               playsinline' . "\n" . '                               aria-label="scalecommerce-vo.storefront.video"', $this->renderSingle('native', []));
+    }
+
+    public function testTheFacadeIsNamedPlayAndTheTitle(): void
+    {
+        $html = $this->render(['mp4' => 'https://cdn/v.mp4'], 'facade');
+
+        static::assertStringContainsString('aria-label="scalecommerce-vo.storefront.playTitle"', $html);
+    }
+
+    public function testTheFacadeUsesTheEmbedTitleWhenThereIsNoLabel(): void
+    {
+        $views = new FilesystemLoader();
+        $views->addPath(dirname(__DIR__, 2) . '/src/Resources/views', 'ScaleVideoOptimizer');
+        $twig = new Environment(new ChainLoader([
+            new ArrayLoader(['page' => '{% import "@ScaleVideoOptimizer/storefront/element/_scalecommerce-vo-surface.html.twig" as vo %}{{ vo.surface(embed, "facade", "native", "https://p/e", null, {}) }}']),
+            $views,
+        ]), ['autoescape' => 'html']);
+        $trans = static fn (string $key, array $params = []): string => $key . ($params ? ':' . implode(',', $params) : '');
+        $twig->addFilter(new TwigFilter('trans', $trans));
+
+        $titled = $twig->render('page', ['embed' => ['mp4' => 'x', 'title' => 'Product tour']]);
+        $untitled = $twig->render('page', ['embed' => ['mp4' => 'x']]);
+
+        static::assertStringContainsString('aria-label="scalecommerce-vo.storefront.playTitle:Product tour"', $titled);
+        static::assertStringContainsString('aria-label="scalecommerce-vo.storefront.play"', $untitled);
+    }
+
     public function testSingleVideoAppliesTheFormatToTheHostedPlayerToo(): void
     {
         $html = $this->renderSingle('embed', ['aspect' => '1 / 1', 'portrait' => false, 'cover' => true, 'position' => '50% 50%']);
@@ -268,8 +325,11 @@ class SurfaceTemplateTest extends TestCase
         $data->setCursorParam('vo_cursor_s1');
         $data->setCursor('cur_1');
         $data->setNextCursor('cur_2');
+        $data->setLinkQuery(['color' => 'red', 'vo_cursor_other' => 'x']);
 
-        $html = $this->renderList($data, ['color' => 'red', 'vo_cursor_s1' => 'cur_1', 'vo_cursor_other' => 'x']);
+        // The links come from the resolver's link query, not from the raw request (campaign parameters).
+        $html = $this->renderList($data, ['color' => 'red', 'gclid' => 'abc', 'vo_cursor_s1' => 'cur_1', 'vo_cursor_other' => 'x']);
+        static::assertStringNotContainsString('gclid', $html);
 
         static::assertStringContainsString('rel="next" href="?color=red&amp;vo_cursor_other=x&amp;vo_cursor_s1=cur_2"', $html);
         static::assertStringContainsString('href="?color=red&amp;vo_cursor_other=x">scalecommerce-vo.storefront.listFirst', $html);

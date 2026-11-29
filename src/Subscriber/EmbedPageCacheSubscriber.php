@@ -7,6 +7,7 @@ use ScaleCommerce\VideoOptimizer\Service\VideoOptimizerClient;
 use Shopware\Core\Framework\Adapter\Cache\CacheInvalidator;
 use Shopware\Core\Framework\Adapter\Cache\Event\AddCacheTagEvent;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
@@ -21,6 +22,10 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  * Keeps a page that was rendered while a video embed lookup failed or returned no playable sources
  * (the element is hidden then) from being cached for long, so the video comes back once the API
  * recovers or the video is ready. Matches the 60 s negative cache of VideoOptimizerClient::getEmbed().
+ * A video detail (or list follow-up page) that is temporarily unavailable is answered with 503 and
+ * `Retry-After: 60`; the page is not cached longer than 60 s either (the capped lifetime applies to a
+ * reverse proxy and to a store that keeps any status, such as the 6.7 soft purge cache; the classic HTTP
+ * cache does not store a 503).
  *
  * - HTTP cache / reverse proxy: caps s-maxage/max-age at 60 s. Runs after Shopware's
  *   CacheResponseSubscriber::setResponseCache (-1500) and only shortens lifetimes that are set.
@@ -75,7 +80,14 @@ class EmbedPageCacheSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $headers = $event->getResponse()->headers;
+        $response = $event->getResponse();
+        if ($event->getRequest()->attributes->getBoolean(VideoOptimizerClient::TEMPORARILY_UNAVAILABLE_ATTRIBUTE) && $response->getStatusCode() === Response::HTTP_OK) {
+            // A temporary state is not "not found": 503 keeps the page in the search index.
+            $response->setStatusCode(Response::HTTP_SERVICE_UNAVAILABLE);
+            $response->headers->set('Retry-After', (string) self::MAX_TTL);
+        }
+
+        $headers = $response->headers;
         foreach (['s-maxage', 'max-age'] as $directive) {
             $value = $headers->getCacheControlDirective($directive);
             if (is_numeric($value) && (int) $value > self::MAX_TTL) {
