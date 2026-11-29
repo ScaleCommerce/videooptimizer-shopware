@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { collectErrors } from '../helpers/admin';
+import { collectErrors, selectByLabel } from '../helpers/admin';
 import { control, fakeState, V_BRAVO } from '../helpers/fake';
 import { CATEGORY_URL, PAGE_ID } from '../helpers/shop';
 
@@ -24,7 +24,7 @@ test('pick a video in the element configuration, save and see it in the storefro
     const sidebar = page.locator('.sw-sidebar-item__content, .sw-modal').filter({ has: page.locator('.scalecommerce-vo-gallery') }).first();
     // Choose the library first; its videos then appear in the gallery.
     const modal = page.locator('.sw-modal').filter({ has: page.locator('.scalecommerce-vo-element-config__tabs') });
-    await modal.getByLabel('Library').click();
+    await selectByLabel(modal, 'Library').click();
     await page.getByText('E2E Library', { exact: true }).click();
     await expect(sidebar.getByRole('button', { name: 'Bravo video' })).toBeVisible({ timeout: 30_000 });
     await sidebar.getByRole('button', { name: 'Bravo video' }).click();
@@ -33,7 +33,7 @@ test('pick a video in the element configuration, save and see it in the storefro
     // Settings tab: the focal point shows up only for a fixed format.
     await modal.getByText('Settings', { exact: true }).click();
     await expect(modal.getByLabel(/Focal point/i)).toHaveCount(0);
-    await modal.getByLabel('Format').click();
+    await selectByLabel(modal, 'Format').click();
     await page.getByText('16:9', { exact: false }).first().click();
     await expect(modal.getByLabel(/Focal point/i).first()).toBeVisible();
     await modal.getByRole('button', { name: 'Done' }).click();

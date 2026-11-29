@@ -31,6 +31,9 @@ test.describe('administration', () => {
             .exclude('.sw-select__selection')
             .exclude('.mt-select__select-indicator-hitbox')
             .exclude('.mt-field__help-text')
+            // Shopware 6.6 only: the select input without a linked label (meteor 3.11) and the file input button.
+            .exclude('.mt-select-selection-list__input')
+            .exclude('.sw-file-input')
             .analyze();
         expect(serious(results).map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 160)).join(' | ')}`)).toEqual([]);
     });
