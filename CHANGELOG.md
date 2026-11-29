@@ -2,7 +2,7 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [2.3.0] - 2026-11-29
 
 ### Upgrade
 - A new scheduled task `scalecommerce_vo.refresh_ownership_index` builds the ownership index; register it with `bin/console plugin:update ScaleVideoOptimizer` (or `scheduled-task:register`) and make sure the scheduled tasks run (cron / `messenger:consume`); until the first build (or `bin/console scalecommerce:vo:index`) video details use the per-uuid lookup as before ([#70](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/70)).
