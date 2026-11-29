@@ -2,6 +2,17 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [2.4.2] - 2026-11-29
+
+### Upgrade
+- The administration bundle changed: run `bin/console assets:install` and hard-reload the administration ([#82](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/82)).
+
+### Added
+- CI runs the E2E suite on Shopware 6.6 as well as on 6.7 ([#81](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/81)).
+
+### Fixed
+- Shopware 6.6: "Rename" and "Delete" in the menu of a video tile also opened the video detail ([#82](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/82)).
+
 ## [2.4.1] - 2026-11-29
 
 ### Upgrade
