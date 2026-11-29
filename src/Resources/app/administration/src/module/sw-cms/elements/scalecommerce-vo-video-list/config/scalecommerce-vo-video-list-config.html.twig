@@ -2,36 +2,61 @@
 <div class="scalecommerce-vo-video-list-config">
     <scalecommerce-vo-api-notice :error="librariesError" />
 
-    <mt-select
-        :label="$tc('scalecommerce-vo.cms.library')"
-        :options="libraryOptions"
-        :model-value="selectedLibraryId"
-        @update:model-value="onLibraryChange" />
-    <p>{{ $tc('scalecommerce-vo.videoList.libraryHint') }}</p>
+    <sw-tabs
+        class="scalecommerce-vo-element-config__tabs"
+        position-identifier="scalecommerce-vo-video-list-config"
+        default-item="content">
+        <template #default="{ active }">
+            <sw-tabs-item
+                :title="$tc('sw-cms.elements.general.config.tab.content')"
+                name="content"
+                :active-tab="active">
+                {{ $tc('sw-cms.elements.general.config.tab.content') }}
+            </sw-tabs-item>
+            <sw-tabs-item
+                :title="$tc('sw-cms.elements.general.config.tab.settings')"
+                name="settings"
+                :active-tab="active">
+                {{ $tc('sw-cms.elements.general.config.tab.settings') }}
+            </sw-tabs-item>
+        </template>
 
-    <scalecommerce-vo-tag-picker
-        :model-value="tags"
-        :available="availableTags"
-        :label="$tc('scalecommerce-vo.videoList.tags')"
-        @update:model-value="onTagsChange" />
+        <template #content="{ active }">
+            <div v-if="active === 'content'" class="scalecommerce-vo-element-config__tab">
+                <mt-select
+                    :label="$tc('scalecommerce-vo.cms.library')"
+                    :options="libraryOptions"
+                    :model-value="selectedLibraryId"
+                    @update:model-value="onLibraryChange" />
+                <p>{{ $tc('scalecommerce-vo.videoList.libraryHint') }}</p>
 
-    <mt-number-field
-        :label="$tc('scalecommerce-vo.videoList.pageSize')"
-        :min="3" :max="48" :step="1"
-        v-model="element.config.pageSize.value" />
+                <scalecommerce-vo-tag-picker
+                    :model-value="tags"
+                    :available="availableTags"
+                    :label="$tc('scalecommerce-vo.videoList.tags')"
+                    @update:model-value="onTagsChange" />
 
-    <sw-entity-single-select
-        entity="category"
-        :label="$tc('scalecommerce-vo.videoList.detailPage')"
-        :help-text="$tc('scalecommerce-vo.videoList.detailPageHelp')"
-        :value="element.config.detailCategoryId.value"
-        @update:value="onDetailPageChange" />
+                <mt-text-field
+                    :label="$tc('scalecommerce-vo.videoList.headline')"
+                    v-model="element.config.headline.value" />
+                <mt-textarea
+                    :label="$tc('scalecommerce-vo.videoList.intro')"
+                    v-model="element.config.intro.value" />
+            </div>
+            <div v-else class="scalecommerce-vo-element-config__tab">
+                <mt-number-field
+                    :label="$tc('scalecommerce-vo.videoList.pageSize')"
+                    :min="3" :max="48" :step="1"
+                    v-model="element.config.pageSize.value" />
 
-    <mt-text-field
-        :label="$tc('scalecommerce-vo.videoList.headline')"
-        v-model="element.config.headline.value" />
-    <mt-textarea
-        :label="$tc('scalecommerce-vo.videoList.intro')"
-        v-model="element.config.intro.value" />
+                <sw-entity-single-select
+                    entity="category"
+                    :label="$tc('scalecommerce-vo.videoList.detailPage')"
+                    :help-text="$tc('scalecommerce-vo.videoList.detailPageHelp')"
+                    :value="element.config.detailCategoryId.value"
+                    @update:value="onDetailPageChange" />
+            </div>
+        </template>
+    </sw-tabs>
 </div>
 {% endblock %}

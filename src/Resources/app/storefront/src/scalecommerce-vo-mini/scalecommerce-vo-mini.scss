@@ -30,7 +30,7 @@
     .is-pinned {
         position: fixed;
         right: max(16px, env(safe-area-inset-right));
-        bottom: max(16px, env(safe-area-inset-bottom));
+        bottom: calc(max(16px, env(safe-area-inset-bottom)) + var(--scvo-mini-lift, 0px));
         z-index: 1040;
         width: 320px;
         max-width: calc(100vw - 32px);

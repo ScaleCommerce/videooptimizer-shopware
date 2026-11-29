@@ -51,10 +51,12 @@
                 :model-value="isDefault"
                 @update:model-value="isDefault = $event" />
             <div class="scalecommerce-vo-subtitles__upload">
-                <label class="scalecommerce-vo-detail__file">
-                    <input type="file" accept=".vtt,.srt" :disabled="isUploading" @change="onFileSelected" />
-                    {{ file ? file.name : $tc('scalecommerce-vo.subtitles.chooseFile') }}
-                </label>
+                <sw-file-input
+                    :key="fileInputKey"
+                    :label="$tc('scalecommerce-vo.subtitles.chooseFile')"
+                    :allowed-file-extensions="['vtt', 'srt']"
+                    :disabled="isUploading"
+                    @update:value="onFileSelected" />
                 <mt-button size="small" variant="primary" :disabled="!canUpload" :is-loading="isUploading" @click="onUpload">
                     {{ $tc('scalecommerce-vo.subtitles.upload') }}
                 </mt-button>

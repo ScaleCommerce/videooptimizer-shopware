@@ -1,12 +1,11 @@
 {% block scalecommerce_vo_video_tags %}
 <div class="scalecommerce-vo-video-tags">
-    <strong>{{ $tc('scalecommerce-vo.tags.title') }}</strong>
-
     <p v-if="!canUpdate && !tags.length" class="scalecommerce-vo-video-tags__hint">
         {{ $tc('scalecommerce-vo.tags.empty') }}
     </p>
     <scalecommerce-vo-tag-picker
-        v-model="tags"
+        :model-value="tags"
+        @update:model-value="tags = $event"
         :available="available"
         :allow-create="true"
         :disabled="!canUpdate" />

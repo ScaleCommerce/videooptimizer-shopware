@@ -70,6 +70,9 @@ export default class ScalecommerceVoMini extends window.PluginBaseClass {
             for (const type of INTERACTIONS) {
                 this.video.addEventListener(type, this._onInteraction);
             }
+            // A video that played to its end leaves the pinned corner (it would only show the last frame).
+            this._onEnded = () => this._unpin();
+            this.video.addEventListener('ended', this._onEnded);
         }
 
         // Opening a lightbox takes over: the mini player goes away (and stops).
@@ -191,8 +194,20 @@ export default class ScalecommerceVoMini extends window.PluginBaseClass {
         // The placeholder keeps the height of the box that leaves the flow.
         this.el.style.minHeight = `${offsetHeight}px`;
         this.box.classList.toggle('is-portrait', offsetHeight > offsetWidth);
+        // The theme's scroll-to-top button sits in the same corner: the mini player stands above it.
+        this.box.style.setProperty('--scvo-mini-lift', `${this._scrollUpLift()}px`);
         this.box.classList.add(PINNED);
         this.pinned = true;
+    }
+
+    // How far the pinned player has to move up to clear the scroll-to-top button (0 without one).
+    _scrollUpLift() {
+        const button = document.querySelector('.js-scroll-up-button');
+        if (!button || !button.offsetHeight) {
+            return 0;
+        }
+        const bottom = parseFloat(window.getComputedStyle(button).bottom) || 0;
+        return Math.max(0, Math.round(bottom + button.offsetHeight + 12 - 16));
     }
 
     _unpin() {
@@ -200,6 +215,7 @@ export default class ScalecommerceVoMini extends window.PluginBaseClass {
             return;
         }
         this.box.classList.remove(PINNED, 'is-portrait');
+        this.box.style.removeProperty('--scvo-mini-lift');
         this.el.style.minHeight = '';
         this.pinned = false;
     }
@@ -248,6 +264,7 @@ export default class ScalecommerceVoMini extends window.PluginBaseClass {
         for (const type of INTERACTIONS) {
             this.video?.removeEventListener(type, this._onInteraction);
         }
+        this.video?.removeEventListener('ended', this._onEnded);
         delete this.el.__scvoMiniStarted;
         this._lightboxObserver?.disconnect();
         this.observer?.disconnect();

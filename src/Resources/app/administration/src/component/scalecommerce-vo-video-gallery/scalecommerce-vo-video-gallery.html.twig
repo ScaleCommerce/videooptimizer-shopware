@@ -9,23 +9,15 @@
             v-if="canCreate"
             :title="$tc('scalecommerce-vo.gallery.addHeading')"
             position-identifier="scalecommerce-vo-gallery-add">
-            <sw-container columns="1fr 1fr" gap="0 32px">
+            <sw-container columns="1fr 1fr" gap="0 32px" class="scalecommerce-vo-gallery__add">
                 <div class="scalecommerce-vo-gallery__upload-form">
+                    <h4 class="scalecommerce-vo-gallery__add-heading">{{ $tc('scalecommerce-vo.gallery.uploadHeading') }}</h4>
+                    <sw-file-input
+                        :key="fileInputKey"
+                        :label="$tc('scalecommerce-vo.gallery.chooseFile')"
+                        :disabled="isUploading"
+                        @update:value="onFileSelected" />
                     <mt-text-field v-model="uploadTitle" :label="$tc('scalecommerce-vo.gallery.uploadTitle')" />
-                    <input
-                        type="file"
-                        accept="video/*"
-                        ref="fileInput"
-                        class="scalecommerce-vo-gallery__file-input"
-                        @change="onFileSelected" />
-                    <div class="scalecommerce-vo-gallery__file-row">
-                        <mt-button variant="secondary" @click="$refs.fileInput.click()">
-                            {{ $tc('scalecommerce-vo.gallery.chooseFile') }}
-                        </mt-button>
-                        <span class="scalecommerce-vo-gallery__file-name">
-                            {{ uploadFile ? uploadFile.name : $tc('scalecommerce-vo.gallery.noFile') }}
-                        </span>
-                    </div>
                     <div class="scalecommerce-vo-gallery__upload-actions">
                         <mt-button
                             variant="primary"
@@ -45,22 +37,25 @@
                 </div>
 
                 <div class="scalecommerce-vo-gallery__ingest-form">
+                    <h4 class="scalecommerce-vo-gallery__add-heading">{{ $tc('scalecommerce-vo.gallery.ingestHeading') }}</h4>
                     <mt-text-field
                         v-model="ingestUrl"
                         :label="$tc('scalecommerce-vo.gallery.ingestUrl')"
                         :help-text="$tc('scalecommerce-vo.gallery.ingestUrlHelp')"
                         placeholder="https://…" />
+                    <mt-text-field v-model="ingestTitle" :label="$tc('scalecommerce-vo.gallery.uploadTitle')" />
                     <mt-banner v-if="ingestUrlIsPlatform" variant="attention" class="scalecommerce-vo-gallery__ingest-hint">
                         {{ $tc('scalecommerce-vo.gallery.ingestPlatform') }}
                     </mt-banner>
-                    <mt-text-field v-model="ingestTitle" :label="$tc('scalecommerce-vo.gallery.uploadTitle')" />
-                    <mt-button
-                        variant="primary"
-                        :is-loading="isIngesting"
-                        :disabled="!canIngest"
-                        @click="onIngest">
-                        {{ $tc('scalecommerce-vo.gallery.ingest') }}
-                    </mt-button>
+                    <div class="scalecommerce-vo-gallery__upload-actions">
+                        <mt-button
+                            variant="primary"
+                            :is-loading="isIngesting"
+                            :disabled="!canIngest"
+                            @click="onIngest">
+                            {{ $tc('scalecommerce-vo.gallery.ingest') }}
+                        </mt-button>
+                    </div>
                 </div>
             </sw-container>
         </mt-card>
@@ -85,6 +80,12 @@
                     <div class="scalecommerce-vo-gallery__poster">
                         <img v-if="posterFor(video)" :src="posterFor(video)" alt="" @error="onPosterError(video)" />
                         <mt-icon v-else name="regular-play" size="32" />
+                        <sw-label class="scalecommerce-vo-gallery__status" :variant="statusVariant(video.status)" size="small" :title="statusLabel(video.status)">
+                            {{ statusLabel(video.status) }}
+                        </sw-label>
+                        <span v-if="video.uuid === selectedUuid" class="scalecommerce-vo-gallery__check" :title="$tc('scalecommerce-vo.gallery.selected')">
+                            <mt-icon name="solid-check-circle" size="20" />
+                        </span>
                         <div class="scalecommerce-vo-gallery__tile-actions">
                             <sw-context-button v-if="(canUpdate || canDelete) && video.uuid !== deletingUuid" @click.stop @keydown.stop>
                                 <sw-context-menu-item v-if="canUpdate" @click="onRename(video)">
@@ -106,9 +107,6 @@
                             @click.stop="onSelect(video)">
                             {{ video.title || video.uuid }}
                         </button>
-                        <sw-label :variant="statusVariant(video.status)" size="small" :ghost="true" :title="statusLabel(video.status)">
-                            {{ statusLabel(video.status) }}
-                        </sw-label>
                     </div>
                     <span v-if="metaLine(video)" class="scalecommerce-vo-gallery__meta-info">{{ metaLine(video) }}</span>
                     <span v-if="video.tags && video.tags.length" class="scalecommerce-vo-gallery__meta-info">{{ video.tags.join(', ') }}</span>
@@ -148,6 +146,12 @@
                 <div class="scalecommerce-vo-gallery__poster">
                     <img v-if="posterFor(video)" :src="posterFor(video)" alt="" @error="onPosterError(video)" />
                     <mt-icon v-else name="regular-play" size="32" />
+                        <sw-label class="scalecommerce-vo-gallery__status" :variant="statusVariant(video.status)" size="small" :title="statusLabel(video.status)">
+                            {{ statusLabel(video.status) }}
+                        </sw-label>
+                        <span v-if="video.uuid === selectedUuid" class="scalecommerce-vo-gallery__check" :title="$tc('scalecommerce-vo.gallery.selected')">
+                            <mt-icon name="solid-check-circle" size="20" />
+                        </span>
                 </div>
                 <div class="scalecommerce-vo-gallery__meta">
                     <button
@@ -159,56 +163,51 @@
                         @click.stop="onSelect(video)">
                         {{ video.title || video.uuid }}
                     </button>
-                    <sw-label :variant="statusVariant(video.status)" size="small" :ghost="true" :title="statusLabel(video.status)">
-                        {{ statusLabel(video.status) }}
-                    </sw-label>
                 </div>
                 <span v-if="metaLine(video)" class="scalecommerce-vo-gallery__meta-info">{{ metaLine(video) }}</span>
             </div>
+        </div>
 
-            <div v-if="canCreate" class="scalecommerce-vo-gallery__card scalecommerce-vo-gallery__upload">
-                <span class="scalecommerce-vo-gallery__upload-heading">{{ $tc('scalecommerce-vo.gallery.uploadHeading') }}</span>
+        <div v-if="canCreate" class="scalecommerce-vo-gallery__add-panel">
+            <div class="scalecommerce-vo-gallery__upload-form">
+                <h4 class="scalecommerce-vo-gallery__add-heading">{{ $tc('scalecommerce-vo.gallery.uploadHeading') }}</h4>
+                <sw-file-input
+                    :key="fileInputKey"
+                    :label="$tc('scalecommerce-vo.gallery.chooseFile')"
+                    :disabled="isUploading"
+                    @update:value="onFileSelected" />
                 <mt-text-field v-model="uploadTitle" :label="$tc('scalecommerce-vo.gallery.uploadTitle')" size="small" />
-                <input
-                    type="file"
-                    accept="video/*"
-                    ref="fileInput"
-                    class="scalecommerce-vo-gallery__file-input"
-                    :aria-label="$tc('scalecommerce-vo.gallery.chooseFile')"
-                    @change="onFileSelected" />
-                <div class="scalecommerce-vo-gallery__file-row">
-                    <mt-button size="small" variant="secondary" @click="$refs.fileInput.click()">
-                        {{ $tc('scalecommerce-vo.gallery.chooseFile') }}
+                <div class="scalecommerce-vo-gallery__upload-actions">
+                    <mt-button size="small" variant="primary" :is-loading="isUploading" :disabled="!uploadFile || isUploading || !libraryId" @click="onUpload">
+                        {{ $tc('scalecommerce-vo.gallery.upload') }}
                     </mt-button>
-                    <span class="scalecommerce-vo-gallery__file-name" :title="uploadFile ? uploadFile.name : null">
-                        {{ uploadFile ? uploadFile.name : $tc('scalecommerce-vo.gallery.noFile') }}
-                    </span>
+                    <mt-button v-if="isUploading" size="small" variant="secondary" @click="onCancelUpload">
+                        {{ $tc('scalecommerce-vo.gallery.cancel') }}
+                    </mt-button>
                 </div>
-                <mt-button size="small" variant="primary" :is-loading="isUploading" :disabled="!uploadFile || isUploading || !libraryId" @click="onUpload">
-                    {{ $tc('scalecommerce-vo.gallery.upload') }}
-                </mt-button>
-                <mt-button v-if="isUploading" size="small" variant="secondary" @click="onCancelUpload">
-                    {{ $tc('scalecommerce-vo.gallery.cancel') }}
-                </mt-button>
                 <div v-if="uploadProgress" class="scalecommerce-vo-gallery__progress" role="status">
                     <progress :value="uploadProgress.done" :max="uploadProgress.total"></progress>
                     <span>{{ $tc('scalecommerce-vo.gallery.uploadProgress', { done: uploadProgress.done, total: uploadProgress.total }) }}</span>
                 </div>
+            </div>
 
-                <span class="scalecommerce-vo-gallery__upload-heading">{{ $tc('scalecommerce-vo.gallery.ingestHeading') }}</span>
+            <div class="scalecommerce-vo-gallery__ingest-form">
+                <h4 class="scalecommerce-vo-gallery__add-heading">{{ $tc('scalecommerce-vo.gallery.ingestHeading') }}</h4>
                 <mt-text-field
                     v-model="ingestUrl"
                     :label="$tc('scalecommerce-vo.gallery.ingestUrl')"
                     :help-text="$tc('scalecommerce-vo.gallery.ingestUrlHelp')"
                     placeholder="https://…"
                     size="small" />
+                <mt-text-field v-model="ingestTitle" :label="$tc('scalecommerce-vo.gallery.uploadTitle')" size="small" />
                 <mt-banner v-if="ingestUrlIsPlatform" variant="attention" class="scalecommerce-vo-gallery__ingest-hint">
                     {{ $tc('scalecommerce-vo.gallery.ingestPlatform') }}
                 </mt-banner>
-                <mt-text-field v-model="ingestTitle" :label="$tc('scalecommerce-vo.gallery.uploadTitle')" size="small" />
-                <mt-button size="small" variant="primary" :disabled="!canIngest" @click="onIngest">
-                    {{ $tc('scalecommerce-vo.gallery.ingest') }}
-                </mt-button>
+                <div class="scalecommerce-vo-gallery__upload-actions">
+                    <mt-button size="small" variant="primary" :is-loading="isIngesting" :disabled="!canIngest" @click="onIngest">
+                        {{ $tc('scalecommerce-vo.gallery.ingest') }}
+                    </mt-button>
+                </div>
             </div>
         </div>
 
@@ -230,9 +229,12 @@
             </mt-button>
         </div>
 
-        <div v-if="!isLoading && !videos.length" class="scalecommerce-vo-gallery__empty">
-            {{ libraryId ? $tc('scalecommerce-vo.gallery.empty') : $tc('scalecommerce-vo.gallery.emptyNoLibrary') }}
-        </div>
+        <sw-empty-state
+            v-if="!isLoading && !videos.length"
+            class="scalecommerce-vo-gallery__empty-state"
+            :title="libraryId ? $tc('scalecommerce-vo.gallery.empty') : $tc('scalecommerce-vo.gallery.emptyNoLibrary')"
+            :show-description="false"
+            :absolute="false" />
     </template>
     {% endblock %}
 

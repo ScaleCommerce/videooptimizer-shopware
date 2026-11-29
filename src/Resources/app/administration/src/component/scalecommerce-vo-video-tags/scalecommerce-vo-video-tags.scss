@@ -23,6 +23,12 @@
         grid-template-columns: 1fr 1fr auto;
         align-items: end;
         gap: 8px;
+
+        // The buttons align with the fields: no bottom margin of the field wrappers.
+        .mt-field,
+        .mt-text-field {
+            margin-bottom: 0;
+        }
     }
 
     &__actions {

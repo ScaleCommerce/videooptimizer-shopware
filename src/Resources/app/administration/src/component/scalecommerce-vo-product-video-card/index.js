@@ -1,4 +1,6 @@
 import template from './scalecommerce-vo-product-video-card.html.twig';
+import './scalecommerce-vo-product-video-card.scss';
+import { isNotFound } from '../../helper/api-error';
 import libraryLoader from '../../mixin/scalecommerce-vo-library-loader';
 import {
     FIELD,
@@ -29,6 +31,10 @@ Shopware.Component.register('scalecommerce-vo-product-video-card', {
             defaultFields: null,
             // The library the picker browses; it is stored only together with a video (#69).
             browseLibraryId: null,
+            // The picker modal and the record of the chosen video (title, poster, status).
+            pickerOpen: false,
+            selectedRecord: null,
+            selectedMissing: false,
         };
     },
 
@@ -72,6 +78,15 @@ Shopware.Component.register('scalecommerce-vo-product-video-card', {
                 !!this.shown.uuid
             );
         },
+        selectedTitle() {
+            return this.selectedRecord?.title || this.shown.uuid;
+        },
+        selectedPoster() {
+            const record = this.selectedRecord;
+            return record && record.status === 'ready'
+                ? record.poster_url || record.thumbnail_url || null
+                : null;
+        },
         selectedLibraryId() {
             return (
                 this.browseLibraryId ||
@@ -83,6 +98,9 @@ Shopware.Component.register('scalecommerce-vo-product-video-card', {
     },
 
     watch: {
+        'shown.uuid'() {
+            this.loadSelected();
+        },
         'product.id'() {
             this.browseLibraryId = null;
             this.loadDefaultLanguage();
@@ -92,9 +110,37 @@ Shopware.Component.register('scalecommerce-vo-product-video-card', {
     created() {
         this.loadLibraries();
         this.loadDefaultLanguage();
+        this.loadSelected();
     },
 
     methods: {
+        // The chosen video's record for the compact view; a video that no longer exists is said so.
+        async loadSelected() {
+            const uuid = this.shown.uuid;
+            this.selectedMissing = false;
+            if (!uuid) {
+                this.selectedRecord = null;
+                return;
+            }
+            try {
+                const response = await this.scalecommerceVoApiService.getVideo(uuid);
+                if (this.shown.uuid === uuid) {
+                    this.selectedRecord = response.data ?? response;
+                }
+            } catch (error) {
+                if (this.shown.uuid === uuid) {
+                    this.selectedRecord = null;
+                    this.selectedMissing = isNotFound(error);
+                }
+            }
+        },
+        onOpenPicker() {
+            this.pickerOpen = true;
+        },
+        onClosePicker() {
+            this.pickerOpen = false;
+        },
+
         // The language chain of the current language, nearest first, without the language itself: its
         // parent languages (de-CH -> de-DE) and, at the end, the system language - the order the
         // storefront merges the translated custom fields in.
@@ -105,17 +151,14 @@ Shopware.Component.register('scalecommerce-vo-product-video-card', {
             const seen = new Set([context.languageId]);
             let current = context.languageId;
             while (current && chain.length < 10) {
-                let parentId = null;
-                try {
-                    const language = await repository.get(
+                const parentId = await repository
+                    .get(
                         current,
                         { ...context, inheritance: false },
                         new Shopware.Data.Criteria(1, 1)
-                    );
-                    parentId = language?.parentId ?? null;
-                } catch {
-                    parentId = null;
-                }
+                    )
+                    .then((language) => language?.parentId ?? null)
+                    .catch(() => null);
                 if (!parentId || seen.has(parentId)) {
                     break;
                 }
@@ -185,6 +228,7 @@ Shopware.Component.register('scalecommerce-vo-product-video-card', {
         },
         onVideoSelect(uuid) {
             this.update({ uuid, libraryId: this.selectedLibraryId });
+            this.pickerOpen = false;
         },
         // Clears the own value: the default language's or the main product's video shows again.
         onRemove() {

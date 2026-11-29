@@ -2,60 +2,85 @@
 <div class="scalecommerce-vo-background-hero-config">
     <scalecommerce-vo-api-notice :error="librariesError" />
 
-    <mt-select
-        :label="$tc('scalecommerce-vo.cms.library')"
-        :options="libraryOptions"
-        :model-value="selectedLibraryId"
-        @update:model-value="onLibraryChange" />
+    <sw-tabs
+        class="scalecommerce-vo-element-config__tabs"
+        position-identifier="scalecommerce-vo-background-hero-config"
+        default-item="content">
+        <template #default="{ active }">
+            <sw-tabs-item
+                :title="$tc('sw-cms.elements.general.config.tab.content')"
+                name="content"
+                :active-tab="active">
+                {{ $tc('sw-cms.elements.general.config.tab.content') }}
+            </sw-tabs-item>
+            <sw-tabs-item
+                :title="$tc('sw-cms.elements.general.config.tab.settings')"
+                name="settings"
+                :active-tab="active">
+                {{ $tc('sw-cms.elements.general.config.tab.settings') }}
+            </sw-tabs-item>
+        </template>
 
-    <scalecommerce-vo-video-gallery
-        :library-id="selectedLibraryId"
-        :selected-uuid="selectedVideoUuid"
-        mode="select"
-        @select="onVideoSelect"
-        @upload-complete="onVideoSelect" />
+        <template #content="{ active }">
+            <div v-if="active === 'content'" class="scalecommerce-vo-element-config__tab">
+                <mt-select
+                    :label="$tc('scalecommerce-vo.cms.library')"
+                    :options="libraryOptions"
+                    :model-value="selectedLibraryId"
+                    @update:model-value="onLibraryChange" />
 
-    <mt-text-field
-        :label="$tc('scalecommerce-vo.backgroundHero.eyebrow')"
-        v-model="element.config.eyebrow.value" />
+                <scalecommerce-vo-video-gallery
+                    :library-id="selectedLibraryId"
+                    :selected-uuid="selectedVideoUuid"
+                    mode="select"
+                    @select="onVideoSelect"
+                    @upload-complete="onVideoSelect" />
 
-    <mt-text-field
-        :label="$tc('scalecommerce-vo.backgroundHero.headline')"
-        v-model="element.config.headline.value" />
+                <mt-text-field
+                    :label="$tc('scalecommerce-vo.backgroundHero.eyebrow')"
+                    v-model="element.config.eyebrow.value" />
 
-    <mt-textarea
-        :label="$tc('scalecommerce-vo.backgroundHero.subline')"
-        v-model="element.config.subline.value" />
+                <mt-text-field
+                    :label="$tc('scalecommerce-vo.backgroundHero.headline')"
+                    v-model="element.config.headline.value" />
 
-    <mt-text-field
-        :label="$tc('scalecommerce-vo.backgroundHero.ctaLabel')"
-        v-model="element.config.ctaLabel.value" />
+                <mt-textarea
+                    :label="$tc('scalecommerce-vo.backgroundHero.subline')"
+                    v-model="element.config.subline.value" />
 
-    <mt-text-field
-        :label="$tc('scalecommerce-vo.backgroundHero.ctaUrl')"
-        v-model="element.config.ctaUrl.value" />
+                <mt-text-field
+                    :label="$tc('scalecommerce-vo.backgroundHero.ctaLabel')"
+                    v-model="element.config.ctaLabel.value" />
 
-    <mt-select
-        :label="$tc('scalecommerce-vo.backgroundHero.overlay')"
-        :options="overlayOptions"
-        :model-value="element.config.overlay.value"
-        @update:model-value="onOverlayChange" />
+                <mt-text-field
+                    :label="$tc('scalecommerce-vo.backgroundHero.ctaUrl')"
+                    v-model="element.config.ctaUrl.value" />
+            </div>
+            <div v-else class="scalecommerce-vo-element-config__tab">
+                <mt-select
+                    :label="$tc('scalecommerce-vo.backgroundHero.overlay')"
+                    :options="overlayOptions"
+                    :model-value="element.config.overlay.value"
+                    @update:model-value="onOverlayChange" />
 
-    <mt-select
-        :label="$tc('scalecommerce-vo.backgroundHero.height')"
-        :options="heightOptions"
-        :model-value="element.config.height.value"
-        @update:model-value="onHeightChange" />
+                <mt-select
+                    :label="$tc('scalecommerce-vo.backgroundHero.height')"
+                    :options="heightOptions"
+                    :model-value="element.config.height.value"
+                    @update:model-value="onHeightChange" />
 
-    <mt-colorpicker
-        :label="$tc('scalecommerce-vo.backgroundHero.headlineColor')"
-        v-model="element.config.headlineColor.value" />
+                <mt-colorpicker
+                    :label="$tc('scalecommerce-vo.backgroundHero.headlineColor')"
+                    v-model="element.config.headlineColor.value" />
 
-    <mt-colorpicker
-        :label="$tc('scalecommerce-vo.backgroundHero.textColor')"
-        v-model="element.config.textColor.value" />
+                <mt-colorpicker
+                    :label="$tc('scalecommerce-vo.backgroundHero.textColor')"
+                    v-model="element.config.textColor.value" />
 
-    <mt-switch :label="$tc('scalecommerce-vo.backgroundHero.priority')" v-model="element.config.priority.value" />
-    <p class="scalecommerce-vo-background-hero-config__hint">{{ $tc('scalecommerce-vo.backgroundHero.priorityHint') }}</p>
+                <mt-switch :label="$tc('scalecommerce-vo.backgroundHero.priority')" v-model="element.config.priority.value" />
+                <p class="scalecommerce-vo-background-hero-config__hint">{{ $tc('scalecommerce-vo.backgroundHero.priorityHint') }}</p>
+            </div>
+        </template>
+    </sw-tabs>
 </div>
 {% endblock %}

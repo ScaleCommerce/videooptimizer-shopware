@@ -83,6 +83,33 @@ describe('floating mini player (#49)', () => {
         expect(el.style.minHeight).toBe('');
     });
 
+    it('unpins a video that played to its end (#77)', async () => {
+        const { box, video, observer } = setup();
+        await userPlay(video);
+        observer.show(false);
+        expect(box.classList.contains('is-pinned')).toBe(true);
+
+        video.dispatchEvent(new Event('ended'));
+
+        expect(box.classList.contains('is-pinned')).toBe(false);
+    });
+
+    it('stands above the theme\'s scroll-to-top button instead of covering it (#77)', async () => {
+        document.body.innerHTML = '<button class="js-scroll-up-button"></button>';
+        const button = document.querySelector('.js-scroll-up-button');
+        Object.defineProperty(button, 'offsetHeight', { value: 48, configurable: true });
+        button.style.bottom = '24px';
+        const { box, video, observer } = setup();
+        document.body.appendChild(button);
+        await userPlay(video);
+
+        observer.show(false);
+
+        expect(box.style.getPropertyValue('--scvo-mini-lift')).toBe('68px');
+        observer.show(true);
+        expect(box.style.getPropertyValue('--scvo-mini-lift')).toBe('');
+    });
+
     it('does not pin a player that was never started or is paused', async () => {
         const { box, video, observer } = setup();
 

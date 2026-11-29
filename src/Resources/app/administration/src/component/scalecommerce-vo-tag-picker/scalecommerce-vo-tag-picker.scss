@@ -1,14 +1,33 @@
 .scalecommerce-vo-tag-picker {
-    &__chips {
+    margin-bottom: 8px;
+
+    &__suggestions {
         display: flex;
         flex-wrap: wrap;
-        gap: 4px;
-        margin-bottom: 8px;
+        align-items: center;
+        gap: 4px 8px;
+        margin-top: 4px;
+        font-size: 12px;
     }
 
-    &__new {
-        display: flex;
-        align-items: flex-end;
-        gap: 8px;
+    &__suggestions-label {
+        color: #52667a;
+    }
+
+    &__suggestion {
+        appearance: none;
+        padding: 0 8px;
+        border: 1px solid #d1d9e0;
+        border-radius: 12px;
+        background: #fff;
+        font: inherit;
+        line-height: 22px;
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            border-color: #189eff;
+            outline: none;
+        }
     }
 }

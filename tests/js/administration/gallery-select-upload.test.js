@@ -19,16 +19,15 @@ describe('gallery management mode (#63)', () => {
 describe('gallery selection mode (#52)', () => {
     const selectMode = twig.slice(twig.indexOf('scalecommerce_vo_video_gallery_select'));
 
-    it('hides the native file input and labels it', () => {
-        const input = selectMode.match(/<input[^>]*type="file"[\s\S]*?\/>/)[0];
-
-        expect(input).toContain('scalecommerce-vo-gallery__file-input');
-        expect(input).toContain(':aria-label="$tc(\'scalecommerce-vo.gallery.chooseFile\')"');
+    it('uses the core file input with drag and drop instead of a native input (#77)', () => {
+        expect(selectMode).toContain('<sw-file-input');
+        expect(selectMode).not.toContain('type="file"');
+        expect(selectMode).toContain('@update:value="onFileSelected"');
     });
 
-    it('opens the input from a button and shows the file name', () => {
-        expect(selectMode).toMatch(/<mt-button[^>]*@click="\$refs\.fileInput\.click\(\)"/);
-        expect(selectMode).toContain('scalecommerce-vo-gallery__file-name');
+    it('lists upload and import with a heading and the same field order', () => {
+        expect(selectMode.indexOf('uploadHeading')).toBeLessThan(selectMode.indexOf('ingestHeading'));
+        expect(selectMode).toContain('scalecommerce-vo-gallery__add-heading');
     });
 
     it('exposes the full title and status text', () => {

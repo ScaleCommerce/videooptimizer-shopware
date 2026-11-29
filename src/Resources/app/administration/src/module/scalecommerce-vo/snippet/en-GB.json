@@ -7,6 +7,11 @@
             "pageTitle": "VideoOptimizer",
             "selectLibrary": "Library",
             "videosTitle": "Videos",
+            "tabVideos": "Videos",
+            "tabLibrary": "Library",
+            "tabSubtitles": "Subtitles",
+            "tabWebhook": "Webhook and index",
+            "tabSavings": "Savings",
             "genericError": "VideoOptimizer request failed"
         },
         "library": {
@@ -164,6 +169,8 @@
             "upload": "Upload",
             "uploadTitle": "Title (optional)",
             "uploadStarted": "Upload started – the video is being processed.",
+            "selected": "Selected",
+            "notAVideo": "“{name}” is not a video file.",
             "uploadHeading": "Upload a new video",
             "addHeading": "Add video",
             "chooseFile": "Choose file",
@@ -274,6 +281,8 @@
             "inUse": "{count} video still has a subtitle in {language}. Delete that subtitle first. | {count} videos still have a subtitle in {language}. Delete those subtitles first."
         },
         "tags": {
+            "newPlaceholder": "Type a tag and press Enter",
+            "existing": "Existing tags:",
             "title": "Tags",
             "empty": "No tags.",
             "pick": "Add an existing tag",
@@ -381,6 +390,11 @@
             "titlePlaceholder": "Video title"
         },
         "productVideo": {
+            "none": "No video chosen.",
+            "choose": "Choose video",
+            "change": "Change video",
+            "pickerTitle": "Choose a product video",
+            "close": "Close",
             "title": "VideoOptimizer video",
             "subtitle": "Shown as a slide in the product image gallery",
             "inherited": "Inherited from the main product. Choose a video to replace it for this variant.",

@@ -1,0 +1,61 @@
+.scalecommerce-vo-product-video-card {
+    &__hint,
+    &__none {
+        margin: 0 0 12px;
+        color: #52667a;
+        font-size: 13px;
+    }
+
+    &__selected {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+    &__poster {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 96px;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        border-radius: 4px;
+        background: #f0f2f5;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    }
+
+    &__info {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    &__name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__meta {
+        font-size: 12px;
+        color: #52667a;
+    }
+
+    &__missing {
+        font-size: 12px;
+        color: #de294c;
+    }
+
+    &__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+}

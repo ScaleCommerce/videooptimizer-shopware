@@ -2,60 +2,87 @@
 <div class="scalecommerce-vo-chapters-config">
     <scalecommerce-vo-api-notice :error="librariesError" />
 
-    <mt-select
-        :label="$tc('scalecommerce-vo.cms.library')"
-        :options="libraryOptions"
-        :model-value="selectedLibraryId"
-        @update:model-value="onLibraryChange" />
+    <sw-tabs
+        class="scalecommerce-vo-element-config__tabs"
+        position-identifier="scalecommerce-vo-chapters-config"
+        default-item="content">
+        <template #default="{ active }">
+            <sw-tabs-item
+                :title="$tc('sw-cms.elements.general.config.tab.content')"
+                name="content"
+                :active-tab="active">
+                {{ $tc('sw-cms.elements.general.config.tab.content') }}
+            </sw-tabs-item>
+            <sw-tabs-item
+                :title="$tc('sw-cms.elements.general.config.tab.settings')"
+                name="settings"
+                :active-tab="active">
+                {{ $tc('sw-cms.elements.general.config.tab.settings') }}
+            </sw-tabs-item>
+        </template>
 
-    <scalecommerce-vo-video-gallery
-        :library-id="selectedLibraryId"
-        :selected-uuid="selectedVideoUuid"
-        mode="select"
-        @select="onVideoSelect"
-        @upload-complete="onVideoSelect" />
+        <template #content="{ active }">
+            <div v-if="active === 'content'" class="scalecommerce-vo-element-config__tab">
+                <mt-select
+                    :label="$tc('scalecommerce-vo.cms.library')"
+                    :options="libraryOptions"
+                    :model-value="selectedLibraryId"
+                    @update:model-value="onLibraryChange" />
 
-    <mt-text-field
-        :label="$tc('scalecommerce-vo.chapters.headline')"
-        v-model="element.config.headline.value" />
+                <scalecommerce-vo-video-gallery
+                    :library-id="selectedLibraryId"
+                    :selected-uuid="selectedVideoUuid"
+                    mode="select"
+                    @select="onVideoSelect"
+                    @upload-complete="onVideoSelect" />
 
-    <mt-number-field
-        :label="$tc('scalecommerce-vo.chapters.sceneCount')"
-        :min="3" :max="10" :step="1"
-        v-model="element.config.sceneCount.value" />
+                <mt-text-field
+                    :label="$tc('scalecommerce-vo.chapters.headline')"
+                    v-model="element.config.headline.value" />
 
-    <mt-textarea
-        :label="$tc('scalecommerce-vo.chapters.sceneTitles')"
-        :help-text="$tc('scalecommerce-vo.chapters.sceneTitlesHint')"
-        v-model="element.config.sceneTitles.value" />
+                <mt-number-field
+                    :label="$tc('scalecommerce-vo.chapters.sceneCount')"
+                    :min="3" :max="10" :step="1"
+                    v-model="element.config.sceneCount.value" />
 
-    <mt-select
-        :label="$tc('scalecommerce-vo.cms.playerMode')"
-        :options="playerModeOptions"
-        :model-value="element.config.playerMode.value"
-        @update:model-value="onPlayerModeChange" />
+                <mt-textarea
+                    :label="$tc('scalecommerce-vo.chapters.sceneTitles')"
+                    :help-text="$tc('scalecommerce-vo.chapters.sceneTitlesHint')"
+                    v-model="element.config.sceneTitles.value" />
+            </div>
+            <div v-else class="scalecommerce-vo-element-config__tab">
+                <mt-select
+                    :label="$tc('scalecommerce-vo.cms.playerMode')"
+                    :options="playerModeOptions"
+                    :model-value="element.config.playerMode.value"
+                    @update:model-value="onPlayerModeChange" />
 
-    <mt-select
-        :label="$tc('scalecommerce-vo.cms.format')"
-        :options="formatOptions"
-        :model-value="element.config.format.value"
-        @update:model-value="onFormatChange" />
-    <mt-number-field
-        :label="$tc('scalecommerce-vo.cms.focalX')"
-        :min="0" :max="100" :step="5"
-        v-model="element.config.focalX.value" />
-    <mt-number-field
-        :label="$tc('scalecommerce-vo.cms.focalY')"
-        :min="0" :max="100" :step="5"
-        v-model="element.config.focalY.value" />
-    <p class="scalecommerce-vo-chapters-config__hint">{{ $tc('scalecommerce-vo.cms.formatHint') }} {{ $tc('scalecommerce-vo.cms.focalHint') }}</p>
+                <mt-select
+                    :label="$tc('scalecommerce-vo.cms.format')"
+                    :options="formatOptions"
+                    :model-value="element.config.format.value"
+                    @update:model-value="onFormatChange" />
+                <template v-if="element.config.format.value !== 'original' && element.config.playerMode.value !== 'embed'">
+                    <mt-number-field
+                        :label="$tc('scalecommerce-vo.cms.focalX')"
+                        :min="0" :max="100" :step="5"
+                        v-model="element.config.focalX.value" />
+                    <mt-number-field
+                        :label="$tc('scalecommerce-vo.cms.focalY')"
+                        :min="0" :max="100" :step="5"
+                        v-model="element.config.focalY.value" />
+                </template>
+                <p class="scalecommerce-vo-chapters-config__hint">{{ $tc('scalecommerce-vo.cms.formatHint') }}<template v-if="element.config.format.value !== 'original' && element.config.playerMode.value !== 'embed'"> {{ $tc('scalecommerce-vo.cms.focalHint') }}</template></p>
 
-    <mt-switch :label="$tc('scalecommerce-vo.cms.showControls')" v-model="element.config.showControls.value" />
-    <mt-switch :label="$tc('scalecommerce-vo.cms.autoplay')" v-model="element.config.autoplay.value" />
-    <p class="scalecommerce-vo-chapters-config__hint">{{ $tc('scalecommerce-vo.cms.autoplayHint') }}</p>
-    <mt-switch :label="$tc('scalecommerce-vo.cms.muted')" v-model="element.config.muted.value" />
-    <mt-switch :label="$tc('scalecommerce-vo.cms.loop')" v-model="element.config.loop.value" />
-    <mt-switch :label="$tc('scalecommerce-vo.cms.miniPlayer')" v-model="element.config.miniPlayer.value" />
-    <p class="scalecommerce-vo-chapters-config__hint">{{ $tc('scalecommerce-vo.cms.miniPlayerHint') }}</p>
+                <mt-switch :label="$tc('scalecommerce-vo.cms.showControls')" v-model="element.config.showControls.value" />
+                <mt-switch :label="$tc('scalecommerce-vo.cms.autoplay')" v-model="element.config.autoplay.value" />
+                <p v-if="element.config.autoplay.value" class="scalecommerce-vo-chapters-config__hint">{{ $tc('scalecommerce-vo.cms.autoplayHint') }}</p>
+                <mt-switch :label="$tc('scalecommerce-vo.cms.muted')" v-model="element.config.muted.value" />
+                <mt-switch :label="$tc('scalecommerce-vo.cms.loop')" v-model="element.config.loop.value" />
+                <mt-switch :label="$tc('scalecommerce-vo.cms.miniPlayer')" v-model="element.config.miniPlayer.value" />
+                <p class="scalecommerce-vo-chapters-config__hint">{{ $tc('scalecommerce-vo.cms.miniPlayerHint') }}</p>
+            </div>
+        </template>
+    </sw-tabs>
 </div>
 {% endblock %}

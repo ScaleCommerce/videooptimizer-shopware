@@ -6,51 +6,91 @@
     position-identifier="scalecommerce-vo-product-video">
     <scalecommerce-vo-api-notice :error="librariesError" />
 
-    <p v-if="isInherited" class="scalecommerce-vo-product-video-card__hint">
-        {{ $tc('scalecommerce-vo.productVideo.inherited') }}
-    </p>
-    <p v-else-if="isFromDefaultLanguage" class="scalecommerce-vo-product-video-card__hint">
-        {{ $tc('scalecommerce-vo.productVideo.fromDefaultLanguage') }}
-    </p>
-    <p v-else-if="isOff" class="scalecommerce-vo-product-video-card__hint">
-        {{ $tc('scalecommerce-vo.productVideo.off') }}
-    </p>
+    <template v-if="!librariesError">
+        <p v-if="isInherited" class="scalecommerce-vo-product-video-card__hint">
+            {{ $tc('scalecommerce-vo.productVideo.inherited') }}
+        </p>
+        <p v-else-if="isFromDefaultLanguage" class="scalecommerce-vo-product-video-card__hint">
+            {{ $tc('scalecommerce-vo.productVideo.fromDefaultLanguage') }}
+        </p>
+        <p v-else-if="isOff" class="scalecommerce-vo-product-video-card__hint">
+            {{ $tc('scalecommerce-vo.productVideo.off') }}
+        </p>
 
-    <mt-select
-        :label="$tc('scalecommerce-vo.cms.library')"
-        :options="libraryOptions"
-        :model-value="selectedLibraryId"
-        :disabled="!canEdit"
-        @update:model-value="onLibraryChange" />
+        {# Compact: the chosen video and the actions; the picker (library + gallery) opens in a modal. #}
+        <div v-if="shown.uuid" class="scalecommerce-vo-product-video-card__selected">
+            <div class="scalecommerce-vo-product-video-card__poster">
+                <img v-if="selectedPoster" :src="selectedPoster" alt="" />
+                <mt-icon v-else name="regular-play" size="24" />
+            </div>
+            <div class="scalecommerce-vo-product-video-card__info">
+                <strong class="scalecommerce-vo-product-video-card__name">{{ selectedTitle }}</strong>
+                <span v-if="selectedMissing" class="scalecommerce-vo-product-video-card__missing">
+                    {{ $tc('scalecommerce-vo.gallery.selectedMissing') }}
+                </span>
+                <span v-else-if="selectedRecord && selectedRecord.status !== 'ready'" class="scalecommerce-vo-product-video-card__meta">
+                    {{ $tc('scalecommerce-vo.gallery.status.' + selectedRecord.status) }}
+                </span>
+            </div>
+        </div>
+        <p v-else-if="!isOff" class="scalecommerce-vo-product-video-card__none">
+            {{ $tc('scalecommerce-vo.productVideo.none') }}
+        </p>
 
-    <scalecommerce-vo-video-gallery
-        :library-id="selectedLibraryId"
-        :selected-uuid="shown.uuid"
-        mode="select"
-        :readonly="!canEdit"
-        @select="onVideoSelect"
-        @upload-complete="onVideoSelect" />
+        <div class="scalecommerce-vo-product-video-card__actions">
+            <mt-button size="small" variant="secondary" :disabled="!canEdit" @click="onOpenPicker">
+                {{ shown.uuid ? $tc('scalecommerce-vo.productVideo.change') : $tc('scalecommerce-vo.productVideo.choose') }}
+            </mt-button>
+            <mt-button
+                v-if="own.uuid && canEdit"
+                size="small"
+                variant="secondary"
+                @click="onRemove">
+                {{ $tc('scalecommerce-vo.productVideo.remove') }}
+            </mt-button>
+            <mt-button
+                v-if="canTurnOff"
+                size="small"
+                variant="secondary"
+                @click="onTurnOff">
+                {{ $tc('scalecommerce-vo.productVideo.turnOff') }}
+            </mt-button>
+            <mt-button
+                v-if="isOwnOff && canEdit"
+                size="small"
+                variant="secondary"
+                @click="onRemove">
+                {{ $tc('scalecommerce-vo.productVideo.inheritAgain') }}
+            </mt-button>
+        </div>
 
-    <mt-button
-        v-if="own.uuid && canEdit"
-        size="small"
-        variant="secondary"
-        @click="onRemove">
-        {{ $tc('scalecommerce-vo.productVideo.remove') }}
-    </mt-button>
-    <mt-button
-        v-if="canTurnOff"
-        size="small"
-        variant="secondary"
-        @click="onTurnOff">
-        {{ $tc('scalecommerce-vo.productVideo.turnOff') }}
-    </mt-button>
-    <mt-button
-        v-if="isOwnOff && canEdit"
-        size="small"
-        variant="secondary"
-        @click="onRemove">
-        {{ $tc('scalecommerce-vo.productVideo.inheritAgain') }}
-    </mt-button>
+        <sw-modal
+            v-if="pickerOpen"
+            class="scalecommerce-vo-product-video-card__modal"
+            variant="large"
+            :title="$tc('scalecommerce-vo.productVideo.pickerTitle')"
+            @modal-close="onClosePicker">
+            <mt-select
+                :label="$tc('scalecommerce-vo.cms.library')"
+                :options="libraryOptions"
+                :model-value="selectedLibraryId"
+                :disabled="!canEdit"
+                @update:model-value="onLibraryChange" />
+
+            <scalecommerce-vo-video-gallery
+                :library-id="selectedLibraryId"
+                :selected-uuid="shown.uuid"
+                mode="select"
+                :readonly="!canEdit"
+                @select="onVideoSelect"
+                @upload-complete="onVideoSelect" />
+
+            <template #modal-footer>
+                <mt-button size="small" variant="secondary" @click="onClosePicker">
+                    {{ $tc('scalecommerce-vo.productVideo.close') }}
+                </mt-button>
+            </template>
+        </sw-modal>
+    </template>
 </sw-card>
 {% endblock %}

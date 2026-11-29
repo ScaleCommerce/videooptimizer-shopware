@@ -1,34 +1,25 @@
 {% block scalecommerce_vo_tag_picker %}
 <div class="scalecommerce-vo-tag-picker">
-    <div v-if="modelValue.length" class="scalecommerce-vo-tag-picker__chips">
-        <sw-label
-            v-for="tag in modelValue"
-            :key="tag"
-            :dismissable="!disabled"
-            size="small"
-            @dismiss="onRemove(tag)">
-            {{ tag }}
-        </sw-label>
-    </div>
+    {# One field for the tags: type and press Enter to add (new tags only with allow-create), the chips remove with their x. #}
+    <sw-multi-tag-select
+        :value="modelValue"
+        :label="label || (allowCreate ? $tc('scalecommerce-vo.tags.title') : $tc('scalecommerce-vo.tags.pick'))"
+        :placeholder="allowCreate ? $tc('scalecommerce-vo.tags.newPlaceholder') : $tc('scalecommerce-vo.tags.pickPlaceholder')"
+        :value-limit="20"
+        :validate="validate"
+        :disabled="disabled"
+        @update:value="onUpdate" />
 
-    <mt-select
-        v-if="options.length && !disabled"
-        :label="label || $tc('scalecommerce-vo.tags.pick')"
-        :options="options"
-        :model-value="null"
-        :placeholder="$tc('scalecommerce-vo.tags.pickPlaceholder')"
-        @update:model-value="onPick" />
-
-    <div v-if="allowCreate && !disabled" class="scalecommerce-vo-tag-picker__new">
-        <mt-text-field
-            :label="$tc('scalecommerce-vo.tags.new')"
-            :model-value="newTag"
-            maxlength="50"
-            @update:model-value="newTag = $event"
-            @keydown.enter.prevent="onAddNew" />
-        <mt-button size="small" variant="secondary" :disabled="!newTag.trim()" @click="onAddNew">
-            {{ $tc('scalecommerce-vo.tags.add') }}
-        </mt-button>
+    <div v-if="suggestions.length && !disabled" class="scalecommerce-vo-tag-picker__suggestions">
+        <span class="scalecommerce-vo-tag-picker__suggestions-label">{{ $tc('scalecommerce-vo.tags.existing') }}</span>
+        <button
+            v-for="tag in suggestions"
+            :key="tag.name"
+            type="button"
+            class="scalecommerce-vo-tag-picker__suggestion"
+            @click="onPick(tag.name)">
+            {{ tag.name }} ({{ tag.video_count }})
+        </button>
     </div>
 </div>
 {% endblock %}

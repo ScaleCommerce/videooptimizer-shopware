@@ -36,6 +36,8 @@ Component.register('scalecommerce-vo-video-gallery', {
             isLoading: false,
             uploadTitle: '',
             uploadFile: null,
+            // Bumped to reset the file input (the core component keeps its own selection).
+            fileInputKey: 0,
             isUploading: false,
             uploadProgress: null,
             ingestUrl: '',
@@ -371,8 +373,19 @@ Component.register('scalecommerce-vo-video-gallery', {
             }
         },
 
-        onFileSelected(event) {
-            this.uploadFile = event.target.files[0] ?? null;
+        // The file chosen or dropped in the core file input; only videos are accepted.
+        onFileSelected(file) {
+            if (file && file.type && !file.type.startsWith('video/')) {
+                this.createNotificationError({
+                    message: this.$tc('scalecommerce-vo.gallery.notAVideo', 0, {
+                        name: file.name,
+                    }),
+                });
+                this.uploadFile = null;
+                this.fileInputKey += 1;
+                return;
+            }
+            this.uploadFile = file ?? null;
         },
 
         async onUpload() {
@@ -417,9 +430,7 @@ Component.register('scalecommerce-vo-video-gallery', {
             }
             this.uploadFile = null;
             this.uploadTitle = '';
-            if (this.$refs.fileInput) {
-                this.$refs.fileInput.value = '';
-            }
+            this.fileInputKey += 1;
             this.createNotificationSuccess({
                 message: this.$tc('scalecommerce-vo.gallery.uploadStarted'),
             });

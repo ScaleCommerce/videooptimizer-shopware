@@ -36,6 +36,7 @@ Component.register('scalecommerce-vo-video-detail', {
             thumbnails: [],
             frameSrcById: {},
             busy: false,
+            fileInputKey: 0,
             statusText: '',
             mediaModalOpen: false,
             cacheBust: 1,
@@ -348,10 +349,10 @@ Component.register('scalecommerce-vo-video-detail', {
             }
         },
 
-        onFileSelected(event) {
-            const file = event.target.files[0];
-            // Reset so that choosing the same file again fires "change" again.
-            event.target.value = '';
+        // The image chosen or dropped in the core file input.
+        onFileSelected(file) {
+            // Reset the input so that choosing the same file again fires again.
+            this.fileInputKey += 1;
             if (file) {
                 this._uploadPoster(file);
             }
