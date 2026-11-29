@@ -19,6 +19,7 @@ Component.register('scalecommerce-vo-webhook', {
         return {
             info: null,
             error: null,
+            rebuilding: false,
         };
     },
 
@@ -32,6 +33,30 @@ Component.register('scalecommerce-vo-webhook', {
                 event: last.event,
                 time: new Date(last.time * 1000).toLocaleString(),
             });
+        },
+        indexText() {
+            const index = this.info?.index;
+            if (!index) {
+                return this.$tc('scalecommerce-vo.webhook.indexNone');
+            }
+            return this.$tc(
+                index.complete
+                    ? 'scalecommerce-vo.webhook.indexState'
+                    : 'scalecommerce-vo.webhook.indexStateIncomplete',
+                0,
+                {
+                    count: index.count,
+                    time: new Date(index.built_at * 1000).toLocaleString(),
+                    fresh: this.$tc(
+                        index.fresh
+                            ? 'scalecommerce-vo.webhook.indexFresh'
+                            : 'scalecommerce-vo.webhook.indexStale'
+                    ),
+                }
+            );
+        },
+        canRebuildIndex() {
+            return this.acl.can('scalecommerce_vo.editor');
         },
         canOpenConfig() {
             return this.acl.can('system.plugin_maintain');
@@ -63,6 +88,39 @@ Component.register('scalecommerce-vo-webhook', {
             } catch (error) {
                 if (!this._unmounted) {
                     this.error = error;
+                }
+            }
+        },
+
+        async onRebuildIndex() {
+            this.rebuilding = true;
+            try {
+                const response =
+                    await this.scalecommerceVoApiService.rebuildOwnershipIndex();
+                const result = response.data ?? response;
+                if (this._unmounted) {
+                    return;
+                }
+                if (result.busy) {
+                    this.createNotificationInfo({
+                        message: this.$tc('scalecommerce-vo.webhook.indexBusy'),
+                    });
+                } else {
+                    this.info = { ...this.info, index: result.index };
+                    this.error = null;
+                    this.createNotificationSuccess({
+                        message: this.$tc(
+                            'scalecommerce-vo.webhook.indexRebuilt'
+                        ),
+                    });
+                }
+            } catch (error) {
+                if (!this._unmounted) {
+                    this.error = error;
+                }
+            } finally {
+                if (!this._unmounted) {
+                    this.rebuilding = false;
                 }
             }
         },

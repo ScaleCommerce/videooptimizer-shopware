@@ -33,6 +33,16 @@ class VideoOptimizerClient implements ResetInterface
     private const CURSOR_PATTERN = '/^[A-Za-z0-9_=+\/.:-]{1,200}$/D';
     private const LIST_FILL_CALLS = 3;
     private const UNCACHED_LOOKUPS_PER_MINUTE = 30;
+    private const SITE_BUDGET_CONFIG_KEY = 'ScaleVideoOptimizer.config.lookupBudgetSite';
+    private const CLIENT_BUDGET_CONFIG_KEY = 'ScaleVideoOptimizer.config.lookupBudgetClient';
+    private const INDEX_MAX_PAGES = 200;
+    private const INDEX_MISSING_PAGE_TTL = 300;
+    private const INDEX_TIME_BUDGET = 20.0;
+    /**
+     * Hard end of a build, well below the 120 s lock: each page request is capped by the time remaining and is not
+     * retried after a 429 (the build fails and the previous snapshot stays), so a build never runs past it.
+     */
+    private const INDEX_HARD_DEADLINE = 60.0;
     /**
      * The share of the site-wide pool that a single client (IP, IPv6 per /64) can use per minute.
      */
@@ -86,6 +96,7 @@ class VideoOptimizerClient implements ResetInterface
         private readonly ?CacheInvalidator $cacheInvalidator = null,
         private readonly PluginUserAgent $userAgent = new PluginUserAgent(),
         private readonly ?RequestStack $requestStack = null,
+        private readonly ?OwnershipIndex $ownershipIndex = null,
     ) {
     }
 
@@ -144,6 +155,7 @@ class VideoOptimizerClient implements ResetInterface
         $this->request('DELETE', '/libraries/' . $this->pathId($id));
         $this->forgetLibrary($id);
         array_map($this->forgetEmbed(...), $uuids);
+        $this->ownershipIndex?->removeLibrary($this->tokenScope(), $id, $uuids);
     }
 
     /**
@@ -191,6 +203,8 @@ class VideoOptimizerClient implements ResetInterface
         $items = array_values(array_filter(is_array($response['data'] ?? null) ? $response['data'] : [], 'is_array'));
         $pagination = is_array($response['pagination'] ?? null) ? $response['pagination'] : [];
         $next = is_string($pagination['next_cursor'] ?? null) && $pagination['next_cursor'] !== '' ? $pagination['next_cursor'] : null;
+        // The administration sees the current state: keep the ownership index in step (never sets "complete").
+        $this->indexVideos($items);
 
         return [
             'items' => $items,
@@ -229,12 +243,19 @@ class VideoOptimizerClient implements ResetInterface
      */
     public function ingestVideoUrl(array $payload): array
     {
-        return $this->requestData('POST', '/videos', ['json' => $payload]);
+        $video = $this->requestData('POST', '/videos', ['json' => $payload]);
+        $this->indexVideos([$video]);
+
+        return $video;
     }
 
     public function getVideo(string $uuid): array
     {
-        return $this->requestData('GET', '/videos/' . $this->pathId($uuid));
+        $video = $this->requestData('GET', '/videos/' . $this->pathId($uuid));
+        // The administration polls this until a video is ready.
+        $this->indexVideos([$video]);
+
+        return $video;
     }
 
     public function updateVideo(string $uuid, array $payload): array
@@ -249,6 +270,7 @@ class VideoOptimizerClient implements ResetInterface
     {
         $this->request('DELETE', '/videos/' . $this->pathId($uuid));
         $this->forgetEmbed($uuid);
+        $this->ownershipIndex?->remove($this->tokenScope(), $uuid);
     }
 
     /**
@@ -269,7 +291,11 @@ class VideoOptimizerClient implements ResetInterface
      */
     public function completeUpload(array $payload): array
     {
-        return $this->requestData('POST', '/videos/upload/complete', ['json' => $payload]);
+        $video = $this->requestData('POST', '/videos/upload/complete', ['json' => $payload]);
+        // A finished upload is processing until the API says otherwise (the response may carry only the ids).
+        $this->indexVideos([$video + ['uuid' => $payload['uuid'] ?? null, 'library_id' => $payload['libraryId'] ?? null, 'status' => 'processing']]);
+
+        return $video;
     }
 
     /**
@@ -392,6 +418,18 @@ class VideoOptimizerClient implements ResetInterface
         // Called after a successful admin call, so the API is reachable again.
         $this->cache->delete(self::EMBED_API_UNAVAILABLE_KEY);
         // Pages showing this video were tagged while rendering (EmbedPageCacheSubscriber).
+        $this->cacheInvalidator?->invalidate([EmbedRenderState::cacheTag($uuid)]);
+    }
+
+    /**
+     * A video that was shown from a URL turned out to be gone (the embed answered 404 although the owner check
+     * said "yours"): forgets the verdict, drops it from the ownership index and invalidates its pages, but keeps
+     * the short embed failure marker, so repeated requests to its URL cause no further embed calls.
+     */
+    public function forgetVideo(string $uuid): void
+    {
+        $this->cache->delete($this->ownerCacheKey($uuid));
+        $this->ownershipIndex?->remove($this->tokenScope(), $uuid);
         $this->cacheInvalidator?->invalidate([EmbedRenderState::cacheTag($uuid)]);
     }
 
@@ -578,6 +616,25 @@ class VideoOptimizerClient implements ResetInterface
         $missing = ['status' => 'missing', 'library' => null];
         $unavailable = ['status' => 'unavailable', 'library' => null];
         $cached = $this->cache instanceof CacheItemPoolInterface && $this->cache->hasItem($key);
+
+        // The ownership index answers without an API call: a ready video is found, and with a complete index an
+        // unknown uuid is not found. A video that is not ready yet takes the per-uuid path below (cached,
+        // budgeted), so it becomes playable within a minute of being ready even without a webhook, and its
+        // library is known for the caller's library check.
+        $known = $this->ownershipIndex?->lookup($this->tokenScope(), $uuid);
+        if ($known !== null && $known['found'] && $known['ready']) {
+            return ['status' => 'ok', 'library' => $known['library']];
+        }
+        if ($known !== null && !$known['found'] && $known['complete']) {
+            // A cached positive answer (seeded by a list page) is newer than a snapshot that does not know the video yet.
+            $cachedOwner = $cached && $this->cache instanceof CacheItemPoolInterface ? $this->cache->getItem($key)->get() : null;
+            if (!\is_array($cachedOwner) || ($cachedOwner['status'] ?? null) !== 'ok') {
+                // A refresh or webhook can make the video appear: the page must not outlive that for long.
+                $this->availability->capCacheLifetime(self::INDEX_MISSING_PAGE_TTL);
+
+                return $missing;
+            }
+        }
 
         if (!$cached) {
             if ($this->embedApiUnavailable()) {
@@ -864,6 +921,127 @@ class VideoOptimizerClient implements ResetInterface
     }
 
     /**
+     * Applies a webhook event to the ownership index: `video.deleted` removes the video, the other events
+     * set its ready state (`video.ready`, or the `status` of the payload; `video.failed` is not ready).
+     *
+     * @param array<string, mixed> $data the video object of the event
+     */
+    public function updateOwnershipIndex(string $event, array $data): void
+    {
+        $uuid = $data['uuid'] ?? null;
+        if ($this->ownershipIndex === null || !\is_string($uuid) || preg_match('/^[A-Za-z0-9_-]+$/D', $uuid) !== 1) {
+            return;
+        }
+        if ($event === 'video.deleted') {
+            $this->ownershipIndex->remove($this->tokenScope(), $uuid);
+
+            return;
+        }
+        $status = $event === 'video.ready' ? 'ready' : ($event === 'video.failed' ? 'failed' : ($data['status'] ?? null));
+        if (\is_string($status)) {
+            $this->indexVideos([['uuid' => $uuid, 'library_id' => $data['library_id'] ?? null, 'status' => $status]]);
+        }
+    }
+
+    /**
+     * Builds the ownership index: all videos of the token's organization (`GET /videos`, 100 per page).
+     * Bounded by a time budget and a page cap; a truncated snapshot is stored as incomplete (it can confirm
+     * a video but never rule one out). Only one build runs at a time; a failure keeps the previous snapshot.
+     *
+     * @throws VideoOptimizerApiException when the list cannot be read
+     * @throws MissingApiTokenException when no token is configured
+     *
+     * @return array{count: int, complete: bool, seconds: float}|null null when another build is running or the index is not wired
+     */
+    public function buildOwnershipIndex(int $maxPages = self::INDEX_MAX_PAGES, float $timeBudget = self::INDEX_TIME_BUDGET): ?array
+    {
+        if ($this->ownershipIndex === null) {
+            return null;
+        }
+        $scope = $this->tokenScope();
+        $lock = $this->ownershipIndex->acquireLock($scope);
+        if ($lock === null) {
+            return null;
+        }
+        // Changes made while the build runs are recorded as deltas stamped later than this and win over the snapshot.
+        // A few seconds of grace: a host with a slightly slower clock must not have its deltas ignored.
+        $startedAt = time() - 5;
+        $started = microtime(true);
+        try {
+            $videos = [];
+            $cursor = null;
+            $complete = false;
+            for ($page = 0; $page < $maxPages; ++$page) {
+                if ($page > 0 && microtime(true) - $started > $timeBudget) {
+                    break;
+                }
+                $remaining = self::INDEX_HARD_DEADLINE - (microtime(true) - $started);
+                if ($remaining < 1.0) {
+                    break;
+                }
+                $response = $this->request('GET', '/videos', ['query' => ['limit' => self::PAGE_LIMIT] + ($cursor !== null ? ['cursor' => $cursor] : []), 'max_duration' => min(self::ADMIN_MAX_DURATION, $remaining)], true, false);
+                $pagination = $response['pagination'] ?? null;
+                // A malformed 2xx body must not become an (empty, "complete") snapshot: keep the previous one.
+                if (!\is_array($response['data'] ?? null) || !array_is_list($response['data']) || !\is_array($pagination) || !\is_bool($pagination['has_more'] ?? null)) {
+                    throw new VideoOptimizerApiException(502, 'The VideoOptimizer video list has an unexpected format.');
+                }
+                foreach ($response['data'] as $video) {
+                    if (\is_array($video) && \is_string($video['uuid'] ?? null) && \is_string($video['library_id'] ?? null) && \is_string($video['status'] ?? null)
+                        && preg_match('/^[A-Za-z0-9_-]+$/D', $video['uuid']) === 1) {
+                        $videos[] = [$video['uuid'], $video['library_id'], $video['status'] === 'ready'];
+                    }
+                }
+                if ($pagination['has_more'] === false) {
+                    $complete = true;
+                    break;
+                }
+                $next = \is_string($pagination['next_cursor'] ?? null) && $pagination['next_cursor'] !== '' ? $pagination['next_cursor'] : null;
+                if ($next === null || $next === $cursor) {
+                    // More pages announced but no usable cursor: what we have is a partial list.
+                    break;
+                }
+                $cursor = $next;
+            }
+            $count = $this->ownershipIndex->replace($scope, $videos, $complete, $startedAt);
+            if ($count === null) {
+                $this->logger->warning('VideoOptimizer ownership index could not be stored in the cache (item too large for the cache backend?).', ['videos' => \count($videos)]);
+                throw new VideoOptimizerApiException(500, 'The ownership index could not be stored in the cache.');
+            }
+            if (!$complete && $this->ownershipIndex->claimWarning($scope, 'truncated')) {
+                $this->logger->warning('VideoOptimizer ownership index is incomplete: the video list did not fit into the time and page budget. Unknown video uuids are verified one by one.', ['videos' => $count]);
+            }
+
+            return ['count' => $count, 'complete' => $complete, 'seconds' => round(microtime(true) - $started, 2)];
+        } finally {
+            $this->ownershipIndex->releaseLock($lock);
+        }
+    }
+
+    /**
+     * True once per day: a recurring problem of the scheduled refresh is logged once, not every five minutes.
+     */
+    public function claimIndexWarning(string $kind): bool
+    {
+        return $this->ownershipIndex?->claimWarning($this->tokenScope(), $kind) ?? false;
+    }
+
+    /**
+     * @return array{built_at: int, complete: bool, count: int, fresh: bool}|null null without a snapshot
+     */
+    public function ownershipIndexStatus(): ?array
+    {
+        return $this->ownershipIndex?->status($this->tokenScope());
+    }
+
+    /**
+     * True when the ownership index is wired and missing or older than the refresh interval.
+     */
+    public function isOwnershipIndexDue(): bool
+    {
+        return $this->ownershipIndex !== null && $this->ownershipIndex->isDue($this->tokenScope());
+    }
+
+    /**
      * Records that a video belongs to the token's organization and library (from a list result).
      */
     private function seedOwner(string $uuid, string $libraryId): void
@@ -883,13 +1061,56 @@ class VideoOptimizerClient implements ResetInterface
      */
     private function ownerCacheKey(string $uuid): string
     {
-        try {
-            $scope = substr(hash('sha256', $this->token()), 0, 16);
-        } catch (\Throwable) {
-            $scope = 'notoken';
-        }
+        return 'scalecommerce_vo_video_owner_' . $this->tokenScope() . '_' . rawurlencode($uuid);
+    }
 
-        return 'scalecommerce_vo_video_owner_' . $scope . '_' . rawurlencode($uuid);
+    private function tokenScope(): string
+    {
+        try {
+            return substr(hash('sha256', $this->token()), 0, 16);
+        } catch (\Throwable) {
+            return 'notoken';
+        }
+    }
+
+    /**
+     * A lookup budget from the settings (1 to 1000), the built-in default when unset or invalid.
+     */
+    private function budget(string $key, int $default): int
+    {
+        $value = $this->systemConfig->getInt($key);
+
+        return $value >= 1 ? min($value, 1000) : $default;
+    }
+
+    /**
+     * Keeps the ownership index in step with full video objects seen in a response (create, poll, list). Only
+     * objects with a uuid, a library and a string status count: other endpoints (poster, thumbnails, ...)
+     * answer with other shapes and never touch the index.
+     *
+     * @param list<mixed> $videos
+     */
+    private function indexVideos(array $videos): void
+    {
+        if ($this->ownershipIndex === null) {
+            return;
+        }
+        $entries = [];
+        foreach ($videos as $video) {
+            if (!\is_array($video)) {
+                continue;
+            }
+            $uuid = $video['uuid'] ?? null;
+            $library = $video['library_id'] ?? null;
+            if (!\is_string($uuid) || !\is_string($library) || !\is_string($video['status'] ?? null) || $library === ''
+                || preg_match('/^[A-Za-z0-9_-]+$/D', $uuid) !== 1) {
+                continue;
+            }
+            $entries[] = [$uuid, $library, $video['status'] === 'ready'];
+        }
+        if ($entries !== []) {
+            $this->ownershipIndex->putMany($this->tokenScope(), $entries);
+        }
     }
 
     /**
@@ -909,13 +1130,13 @@ class VideoOptimizerClient implements ResetInterface
         if ($clientKey !== null) {
             $client = $this->cache->getItem('scalecommerce_vo_lookup_client_' . $clientKey . '_' . $minute);
             $clientCount = $client->isHit() ? (int) $client->get() : 0;
-            if ($clientCount >= self::UNCACHED_LOOKUPS_PER_CLIENT) {
+            if ($clientCount >= $this->budget(self::CLIENT_BUDGET_CONFIG_KEY, self::UNCACHED_LOOKUPS_PER_CLIENT)) {
                 return false;
             }
         }
         $item = $this->cache->getItem('scalecommerce_vo_lookup_budget_' . $minute);
         $count = $item->isHit() ? (int) $item->get() : 0;
-        if ($count >= self::UNCACHED_LOOKUPS_PER_MINUTE) {
+        if ($count >= $this->budget(self::SITE_BUDGET_CONFIG_KEY, self::UNCACHED_LOOKUPS_PER_MINUTE)) {
             return false;
         }
         $item->set($count + 1);

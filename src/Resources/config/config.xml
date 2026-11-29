@@ -61,6 +61,36 @@
             <helpText>Player of the video shown in the product image gallery.</helpText>
             <helpText lang="de-DE">Player des Videos in der Produktbildergalerie.</helpText>
         </input-field>
+        <input-field type="int">
+            <name>ownershipIndexInterval</name>
+            <label>Ownership index refresh interval (minutes)</label>
+            <label lang="de-DE">Aktualisierungsintervall des Besitz-Index (Minuten)</label>
+            <defaultValue>15</defaultValue>
+            <min>5</min>
+            <max>1440</max>
+            <helpText>How often the index of all videos of your organization is rebuilt by the scheduled task (5 to 1440). Video detail pages are verified against this index without an API call per video. A video uploaded since the last refresh appears with the next refresh or the video.ready webhook. Needs the Shopware scheduled tasks (cron or message queue worker); a snapshot older than twice the interval is ignored.</helpText>
+            <helpText lang="de-DE">Wie oft der Index aller Videos Ihrer Organisation vom geplanten Task neu aufgebaut wird (5 bis 1440). Video-Detailseiten werden ohne API-Aufruf je Video gegen diesen Index geprüft. Ein seit der letzten Aktualisierung hochgeladenes Video erscheint mit der nächsten Aktualisierung oder dem Webhook video.ready. Benötigt die Shopware-Scheduled-Tasks (Cron bzw. Message-Queue-Worker); ein Snapshot, der älter als das Doppelte des Intervalls ist, wird ignoriert.</helpText>
+        </input-field>
+        <input-field type="int">
+            <name>lookupBudgetSite</name>
+            <label>Uncached video lookups per minute (whole shop)</label>
+            <label lang="de-DE">Ungecachte Video-Abfragen pro Minute (ganzer Shop)</label>
+            <defaultValue>30</defaultValue>
+            <min>1</min>
+            <max>1000</max>
+            <helpText>Limit for verifying unknown video uuids from detail page URLs against the API, 1 to 1000. Only used when the ownership index is missing or incomplete.</helpText>
+            <helpText lang="de-DE">Grenze für die Prüfung unbekannter Video-UUIDs aus Detailseiten-URLs gegen die API, 1 bis 1000. Wird nur verwendet, wenn der Besitz-Index fehlt oder unvollständig ist.</helpText>
+        </input-field>
+        <input-field type="int">
+            <name>lookupBudgetClient</name>
+            <label>Uncached video lookups per minute (per visitor)</label>
+            <label lang="de-DE">Ungecachte Video-Abfragen pro Minute (je Besucher)</label>
+            <defaultValue>10</defaultValue>
+            <min>1</min>
+            <max>1000</max>
+            <helpText>Share of the shop-wide limit that one client (IP address, IPv6 per /64 network) may use, 1 to 1000. Only used when the ownership index is missing or incomplete.</helpText>
+            <helpText lang="de-DE">Anteil der shopweiten Grenze, den ein Client (IP-Adresse, IPv6 je /64-Netz) nutzen darf, 1 bis 1000. Wird nur verwendet, wenn der Besitz-Index fehlt oder unvollständig ist.</helpText>
+        </input-field>
         <input-field type="bool">
             <name>blockPrivateNetworks</name>
             <label>Block private networks</label>

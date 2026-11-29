@@ -1191,4 +1191,24 @@ class VideoOptimizerAdminControllerTest extends TestCase
 
         static::assertSame(['data' => ['traffic_available' => true]], json_decode((string) $response->getContent(), true));
     }
+
+    public function testRebuildIndexReportsTheStateOrBusy(): void
+    {
+        $status = ['built_at' => 1, 'complete' => true, 'count' => 3, 'fresh' => true];
+        $client = $this->createStub(VideoOptimizerClient::class);
+        $client->method('buildOwnershipIndex')->willReturnOnConsecutiveCalls(['count' => 3, 'complete' => true, 'seconds' => 0.1], null);
+        $client->method('ownershipIndexStatus')->willReturn($status);
+        $controller = new VideoOptimizerAdminController($client);
+
+        static::assertSame(['data' => ['busy' => false, 'index' => $status]], json_decode((string) $controller->rebuildIndex()->getContent(), true));
+        static::assertTrue(json_decode((string) $controller->rebuildIndex()->getContent(), true)['data']['busy']);
+    }
+
+    public function testRebuildIndexRequiresTheUpdatePrivilege(): void
+    {
+        $route = (new AttributeRouteControllerLoader())->load(VideoOptimizerAdminController::class, 'attribute')->get('api.action.scalecommerce-vo.index.rebuild');
+
+        static::assertSame(['POST'], $route->getMethods());
+        static::assertSame(['scalecommerce_vo:update'], $route->getDefault('_acl'));
+    }
 }

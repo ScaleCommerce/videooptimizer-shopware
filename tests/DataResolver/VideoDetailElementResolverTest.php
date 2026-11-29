@@ -177,7 +177,7 @@ class VideoDetailElementResolverTest extends TestCase
         $client->method('getEmbed')->willThrowException(new \ScaleCommerce\VideoOptimizer\Service\Exception\VideoOptimizerApiException(404, 'gone'));
         $client->method('embedBaseUrl')->willReturn('https://videooptimizer.eu');
         // A video deleted without a webhook: the stale ownership answer goes, the page says "not found", not "temporary".
-        $client->expects(static::once())->method('forgetEmbed')->with(self::URL_VIDEO);
+        $client->expects(static::once())->method('forgetVideo')->with(self::URL_VIDEO);
         $client->expects(static::never())->method('markTemporarilyUnavailable');
         $slot = $this->slot(['libraryId' => 'lib-1']);
 

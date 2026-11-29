@@ -18,6 +18,8 @@ class EmbedRenderState implements ResetInterface
 
     private bool $routeCacheTagged = false;
 
+    private ?int $lifetimeCap = null;
+
     /**
      * @var array<string, true>
      */
@@ -101,6 +103,19 @@ class EmbedRenderState implements ResetInterface
         $this->degraded = true;
     }
 
+    /**
+     * The page may be cached for at most this long (the smallest cap asked for wins).
+     */
+    public function capCacheLifetime(int $seconds): void
+    {
+        $this->lifetimeCap = $this->lifetimeCap === null ? $seconds : min($this->lifetimeCap, $seconds);
+    }
+
+    public function lifetimeCap(): ?int
+    {
+        return $this->lifetimeCap;
+    }
+
     public function isDegraded(): bool
     {
         return $this->degraded;
@@ -120,6 +135,7 @@ class EmbedRenderState implements ResetInterface
     {
         $this->degraded = false;
         $this->routeCacheTagged = false;
+        $this->lifetimeCap = null;
         $this->rendered = [];
         $this->renderedLibraries = [];
         $this->videoLibraries = [];

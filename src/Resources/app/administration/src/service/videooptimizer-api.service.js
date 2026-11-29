@@ -48,6 +48,15 @@ export default class VideoOptimizerApiService extends ApiService {
             .then((response) => ApiService.handleResponse(response));
     }
 
+    // Rebuilds the ownership index of the video detail pages: { busy, index: { built_at, complete, count, fresh } }
+    rebuildOwnershipIndex() {
+        return this.httpClient
+            .post(`${this.getApiBasePath()}/index/rebuild`, null, {
+                headers: this.getBasicHeaders(),
+            })
+            .then((response) => ApiService.handleResponse(response));
+    }
+
     getTags() {
         return this.httpClient
             .get(`${this.getApiBasePath()}/tags`, {

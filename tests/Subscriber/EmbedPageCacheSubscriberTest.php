@@ -48,6 +48,18 @@ class EmbedPageCacheSubscriberTest extends TestCase
         static::assertStringContainsString($expected, (string) $response->headers->get('Cache-Control'));
     }
 
+    public function testAnIndexBasedNotFoundCapsThePageLifetimeAtFiveMinutesWithoutA503(): void
+    {
+        $availability = new EmbedRenderState();
+        $availability->capCacheLifetime(300);
+        $response = new Response('', 200, ['Cache-Control' => 'public, s-maxage=7200']);
+
+        ($this->subscriber($availability))->onResponse($this->event($response));
+
+        static::assertStringContainsString('s-maxage=300', (string) $response->headers->get('Cache-Control'));
+        static::assertSame(200, $response->getStatusCode());
+    }
+
     public function testLeavesResponseAloneWithoutDegradedEmbed(): void
     {
         $response = new Response('', 200, ['Cache-Control' => 'public, s-maxage=7200']);
@@ -158,6 +170,30 @@ class EmbedPageCacheSubscriberTest extends TestCase
 
         static::assertSame([EmbedPageCacheSubscriber::ROUTE_CACHE_TAG], $tagsEvent->tags);
         static::assertFalse($availability->isRouteCacheTagged());
+    }
+
+    public function testAnIndexBasedNotFoundDoesNotStayInTheRouteCache(): void
+    {
+        $availability = new EmbedRenderState();
+        $availability->capCacheLifetime(300);
+        $invalidator = $this->createMock(CacheInvalidator::class);
+        $invalidator->expects(static::once())->method('invalidate')->with([EmbedPageCacheSubscriber::ROUTE_CACHE_TAG], true);
+        $tagsEvent = new class {
+            /** @var list<string> */
+            public array $tags = [];
+
+            /** @param list<string> $tags */
+            public function addTags(array $tags): void
+            {
+                $this->tags = [...$this->tags, ...$tags];
+            }
+        };
+
+        $subscriber = new EmbedPageCacheSubscriber($availability, $invalidator, new EventDispatcher());
+        $subscriber->onRouteCacheTags($tagsEvent);
+        $subscriber->onTerminate();
+
+        static::assertSame([EmbedPageCacheSubscriber::ROUTE_CACHE_TAG], $tagsEvent->tags);
     }
 
     public function testLeavesTheRouteCacheAloneWithoutDegradedEmbed(): void
