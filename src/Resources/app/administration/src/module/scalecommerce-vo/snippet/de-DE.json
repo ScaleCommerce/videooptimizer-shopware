@@ -177,6 +177,7 @@
             "delete": "Löschen",
             "empty": "Keine Videos in dieser Bibliothek.",
             "emptyNoLibrary": "Wähle oder lege eine Bibliothek an, um ihre Videos zu sehen.",
+            "networkError": "Netzwerkfehler: VideoOptimizer ist nicht erreichbar. Prüfe Deine Verbindung und versuche es erneut.",
             "genericError": "Anfrage fehlgeschlagen.",
             "orientationPortrait": "hochkant",
             "orientationLandscape": "quer",

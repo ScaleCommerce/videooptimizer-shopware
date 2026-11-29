@@ -680,11 +680,13 @@ Component.register('scalecommerce-vo-video-gallery', {
             if (error?.code === 'SCALECOMMERCE_VO__MISSING_ETAG') {
                 return this.$tc('scalecommerce-vo.gallery.missingEtag');
             }
-            // Errors without a response are ours (the part upload with its status, the missing ETag hint)
-            // or a network failure: their message tells the editor more than the generic text.
+            // A failure without any response and without one of our codes is the browser's network error
+            // ("Failed to fetch", "Network Error"): never show its untranslated text.
+            if (!error?.response) {
+                return this.$tc('scalecommerce-vo.gallery.networkError');
+            }
             return (
-                error?.response?.data?.errors?.[0]?.detail ??
-                (error?.response ? null : error?.message) ??
+                error.response.data?.errors?.[0]?.detail ??
                 this.$tc('scalecommerce-vo.gallery.genericError')
             );
         },

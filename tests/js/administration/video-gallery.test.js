@@ -171,11 +171,11 @@ describe('changes keep the loaded pages (#30)', () => {
 });
 
 describe('error text (#65)', () => {
-    it('shows the message of an error without a response (part upload status, missing ETag hint)', () => {
+    it('maps the browser\'s network error to a translated text instead of its message (#69)', () => {
         const ctx = gallery.context();
 
-        expect(ctx._errorText(new Error('Part upload failed (403)'))).toBe('Part upload failed (403)');
-        expect(ctx._errorText(new Error('Missing ETag on uploaded part - check bucket CORS (expose ETag).'))).toContain('check bucket CORS');
+        expect(ctx._errorText(new TypeError('Failed to fetch'))).toBe('scalecommerce-vo.gallery.networkError');
+        expect(ctx._errorText({ message: 'Network Error' })).toBe('scalecommerce-vo.gallery.networkError');
     });
 
     it('translates the part upload errors with the status (#65)', () => {
@@ -192,6 +192,6 @@ describe('error text (#65)', () => {
 
         expect(ctx._errorText({ response: { data: { errors: [{ detail: 'Library limit reached' }] } } })).toBe('Library limit reached');
         expect(ctx._errorText({ message: 'Request failed with status code 500', response: { data: {} } })).toBe('scalecommerce-vo.gallery.genericError');
-        expect(ctx._errorText(undefined)).toBe('scalecommerce-vo.gallery.genericError');
+        expect(ctx._errorText(undefined)).toBe('scalecommerce-vo.gallery.networkError');
     });
 });

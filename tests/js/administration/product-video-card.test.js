@@ -115,7 +115,7 @@ describe('product video card per language (#61)', () => {
 
         ctx.onTurnOff();
 
-        expect(target.customFields).toEqual({ [FIELD]: '', [FIELD_LIBRARY]: 'l1' });
+        expect(target.customFields).toEqual({ [FIELD]: '', [FIELD_LIBRARY]: null });
         expect(ctx.isOwnOff).toBe(true);
     });
 
@@ -147,5 +147,28 @@ describe('product video card per language (#61)', () => {
 
         expect(ctx.shown.uuid).toBeNull();
         expect(ctx.isFromDefaultLanguage).toBe(false);
+    });
+});
+
+describe('product video card leftovers (#69)', () => {
+    it('follows the whole language chain, nearest first', () => {
+        const chain = [
+            { product: { [FIELD]: 'de-de' }, parent: null },
+            { product: { [FIELD]: 'en' }, parent: null },
+        ];
+        const ctx = cardContext({ product: { customFields: {} }, languageId: 'de-ch' });
+
+        expect(card.definition.computed.shown.call({ ...ctx, product: { customFields: {} }, parentProduct: null, isDefaultLanguage: false, defaultFields: chain }).uuid).toBe('de-de');
+    });
+
+    it('stores the library only together with a video', () => {
+        const product = { customFields: {} };
+        const ctx = cardContext({ product });
+
+        ctx.onLibraryChange('l2');
+        expect(product.customFields).toEqual({});
+
+        ctx.onVideoSelect('v1');
+        expect(product.customFields).toEqual({ [FIELD]: 'v1', [FIELD_LIBRARY]: 'l2' });
     });
 });
