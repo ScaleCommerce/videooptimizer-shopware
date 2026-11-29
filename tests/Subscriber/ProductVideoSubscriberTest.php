@@ -71,6 +71,19 @@ class ProductVideoSubscriberTest extends TestCase
         static::assertCount(1, $gallery->getSliderItems());
     }
 
+    /**
+     * "Off for this language" is stored as an empty string: the language merge keeps it (it only skips null),
+     * so it wins over the default language's video, and the storefront shows no slide.
+     */
+    public function testAnEmptyStringSwitchesTheVideoOffForTheLanguage(): void
+    {
+        $gallery = $this->gallery();
+
+        $this->handle($this->event([$gallery], [ProductVideoSlide::FIELD => '', ProductVideoSlide::FIELD_LIBRARY => 'lib-1']));
+
+        static::assertCount(1, $gallery->getSliderItems());
+    }
+
     public function testAPageWithoutAnyCmsPageIsFine(): void
     {
         $this->handle($this->event([], [ProductVideoSlide::FIELD => 'vid-1'], false));

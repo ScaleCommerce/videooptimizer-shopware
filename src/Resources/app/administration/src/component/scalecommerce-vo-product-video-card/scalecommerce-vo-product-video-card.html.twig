@@ -9,6 +9,12 @@
     <p v-if="isInherited" class="scalecommerce-vo-product-video-card__hint">
         {{ $tc('scalecommerce-vo.productVideo.inherited') }}
     </p>
+    <p v-else-if="isFromDefaultLanguage" class="scalecommerce-vo-product-video-card__hint">
+        {{ $tc('scalecommerce-vo.productVideo.fromDefaultLanguage') }}
+    </p>
+    <p v-else-if="isOff" class="scalecommerce-vo-product-video-card__hint">
+        {{ $tc('scalecommerce-vo.productVideo.off') }}
+    </p>
 
     <mt-select
         :label="$tc('scalecommerce-vo.cms.library')"
@@ -30,6 +36,20 @@
         variant="secondary"
         @click="onRemove">
         {{ $tc('scalecommerce-vo.productVideo.remove') }}
+    </mt-button>
+    <mt-button
+        v-if="canTurnOff"
+        size="small"
+        variant="secondary"
+        @click="onTurnOff">
+        {{ $tc('scalecommerce-vo.productVideo.turnOff') }}
+    </mt-button>
+    <mt-button
+        v-if="isOwnOff && canEdit"
+        size="small"
+        variant="secondary"
+        @click="onRemove">
+        {{ $tc('scalecommerce-vo.productVideo.inheritAgain') }}
     </mt-button>
 </sw-card>
 {% endblock %}

@@ -187,7 +187,8 @@ requires **delete**.
 
 The administration only shows the actions a user may perform. **CMS editors** who place VideoOptimizer
 elements in Shopping Experiences need at least the **Viewer** role, independent of their CMS permissions;
-without it, the element configuration explains which permission is missing.
+without it, the element configuration explains which permission is missing. The product video card on the
+product detail page is shown only with the **Viewer** role, and only users with `product.editor` can change it.
 
 **Shopware MCP server.** The API token is stored in the system configuration. If you connect an MCP client
 to Shopware's (experimental) MCP server, its `system_config:read` privilege exposes the token
@@ -270,6 +271,8 @@ video (variants inherit the main product's and can replace it). It appears as th
 gallery (poster in the thumbnail strip); a click plays it in place with sound and it stops when the visitor
 switches slides. The player (native or hosted embed) is the plugin setting "Product video player". The choice is
 stored in the product's custom fields `scalecommerce_vo_product_video` / `scalecommerce_vo_product_video_library`.
+In another content language the card shows the default language's video (marked as inherited) and offers
+"Off for this language", stored as an empty value that wins over the default language.
 
 <div align="center">
 
