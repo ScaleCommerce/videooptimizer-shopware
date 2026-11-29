@@ -67,9 +67,16 @@ jobs:
       - run: shopware-cli extension validate . --check-against lowest
 
   e2e:
-    name: Playwright E2E (Shopware 6.7, fake API)
+    name: Playwright E2E (Shopware ${{ matrix.shopware }}, fake API)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # the current and the oldest supported minor (latest patch release each)
+        include:
+          - { shopware: '6.7', php: '8.4' }
+          - { shopware: '6.6', php: '8.3' }
     services:
       mysql:
         image: mysql:8.0
@@ -87,16 +94,16 @@ jobs:
     steps:
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.4"
+          php-version: ${{ matrix.php }}
           extensions: gd, intl, pdo_mysql, zip, curl
           tools: composer:v2
       - uses: actions/cache@v4
         with:
           path: ~/.cache/composer
-          key: composer-shopware-6.7-${{ github.run_id }}
-          restore-keys: composer-shopware-6.7-
-      - name: Create a Shopware 6.7 project
-        run: composer create-project "shopware/production:6.7.*" shop --no-interaction --no-scripts
+          key: composer-shopware-${{ matrix.shopware }}-${{ github.run_id }}
+          restore-keys: composer-shopware-${{ matrix.shopware }}-
+      - name: Create a Shopware ${{ matrix.shopware }} project
+        run: composer create-project "shopware/production:${{ matrix.shopware }}.*" shop --no-interaction --no-scripts
       - uses: actions/checkout@v7
         with:
           path: shop/custom/plugins/ScaleVideoOptimizer
@@ -118,7 +125,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shopware }}
           path: |
             shop/custom/plugins/ScaleVideoOptimizer/tests/e2e/playwright-report
             shop/custom/plugins/ScaleVideoOptimizer/tests/e2e/test-results
