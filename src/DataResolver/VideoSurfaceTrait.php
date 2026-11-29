@@ -9,6 +9,7 @@ use ScaleCommerce\VideoOptimizer\Service\Exception\VideoOptimizerApiException;
 use ScaleCommerce\VideoOptimizer\Service\VideoJsonLd;
 use ScaleCommerce\VideoOptimizer\Service\VideoOptimizerClient;
 use Shopware\Core\Content\Cms\DataResolver\FieldConfigCollection;
+use Shopware\Core\Content\Seo\SeoUrlPlaceholderHandler;
 
 /**
  * Shared logic that turns a video UUID + element config into a "surface" the storefront can render:
@@ -158,7 +159,7 @@ trait VideoSurfaceTrait
     /**
      * Allowlists CTA URL schemes to prevent stored XSS via `javascript:`/`data:`/etc. URLs.
      * Relative URLs (path, hash, query, or schemeless) always pass; absolute URLs pass only
-     * for http(s)/mailto/tel.
+     * for http(s)/mailto/tel. SEO placeholders of the core link field pass in their exact form.
      */
     protected function safeUrl(?string $value): ?string
     {
@@ -169,6 +170,13 @@ trait VideoSurfaceTrait
         $trimmed = trim($value);
         if ($trimmed === '') {
             return null;
+        }
+
+        // Category, product and media links of the core link field (sw-dynamic-url-field) are SEO
+        // placeholders; the storefront replaces them with the URL of the current sales channel and
+        // language when the page is rendered. Only these exact forms are accepted.
+        if (str_contains($trimmed, SeoUrlPlaceholderHandler::DOMAIN_PLACEHOLDER)) {
+            return preg_match('#^' . SeoUrlPlaceholderHandler::DOMAIN_PLACEHOLDER . '/(navigation|detail|mediaId)/[0-9a-f]{32}\#$#', $trimmed) === 1 ? $trimmed : null;
         }
 
         // Strip control characters and whitespace before the scheme check so an obfuscated

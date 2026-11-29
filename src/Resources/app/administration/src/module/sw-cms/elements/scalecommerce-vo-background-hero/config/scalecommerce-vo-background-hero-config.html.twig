@@ -52,9 +52,15 @@
                     :label="$tc('scalecommerce-vo.backgroundHero.ctaLabel')"
                     v-model="element.config.ctaLabel.value" />
 
-                <mt-text-field
-                    :label="$tc('scalecommerce-vo.backgroundHero.ctaUrl')"
-                    v-model="element.config.ctaUrl.value" />
+                <div
+                    class="scalecommerce-vo-element-config__link"
+                    role="group"
+                    aria-labelledby="scalecommerce-vo-background-hero-cta-link">
+                    <span
+                        id="scalecommerce-vo-background-hero-cta-link"
+                        class="scalecommerce-vo-element-config__link-title">{{ $tc('scalecommerce-vo.backgroundHero.ctaUrl') }}</span>
+                    <sw-dynamic-url-field v-model:value="element.config.ctaUrl.value" />
+                </div>
             </div>
             <div v-else class="scalecommerce-vo-element-config__tab">
                 <mt-select

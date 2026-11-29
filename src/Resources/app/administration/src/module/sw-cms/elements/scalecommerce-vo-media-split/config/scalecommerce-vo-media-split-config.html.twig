@@ -70,9 +70,15 @@
                     :label="$tc('scalecommerce-vo.mediaSplit.ctaLabel')"
                     v-model="element.config.ctaLabel.value" />
 
-                <mt-text-field
-                    :label="$tc('scalecommerce-vo.mediaSplit.ctaUrl')"
-                    v-model="element.config.ctaUrl.value" />
+                <div
+                    class="scalecommerce-vo-element-config__link"
+                    role="group"
+                    aria-labelledby="scalecommerce-vo-media-split-cta-link">
+                    <span
+                        id="scalecommerce-vo-media-split-cta-link"
+                        class="scalecommerce-vo-element-config__link-title">{{ $tc('scalecommerce-vo.mediaSplit.ctaUrl') }}</span>
+                    <sw-dynamic-url-field v-model:value="element.config.ctaUrl.value" />
+                </div>
 
                 <mt-select
                     :label="$tc('scalecommerce-vo.mediaSplit.presentation')"

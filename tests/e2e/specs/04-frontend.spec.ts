@@ -15,6 +15,18 @@ test('renders the video markup and one VideoObject JSON-LD per video', async ({ 
     expect(videoObjects[0].name).toBe('Alpha video');
 });
 
+test('a category link of the core link field becomes the URL of the category', async ({ page, request }) => {
+    await page.goto(CATEGORY_URL);
+    const cta = page.locator('.scalecommerce-vo-media-split__cta');
+    await expect(cta).toHaveText('Discover');
+    const href = (await cta.getAttribute('href')) ?? '';
+    expect(href).not.toContain('124c71d524604ccbad6042edce3ac799');
+    expect(href).toMatch(/^https?:\/\//);
+    const target = await request.get(href);
+    expect(target.status()).toBe(200);
+    expect(await target.text()).toContain('Facade split');
+});
+
 test('facade click starts playback', async ({ page }) => {
     await page.goto(CATEGORY_URL);
     const facade = page.locator('.scalecommerce-vo-surface__facade[data-vo-action="facade"]').first();
