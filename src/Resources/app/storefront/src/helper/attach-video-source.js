@@ -112,7 +112,7 @@ export async function attachVideoSource(
         }
         if (Hls && Hls.isSupported()) {
             try {
-                attachHlsJs(Hls, video, hls, deferLoad, play, useMp4);
+                attachHlsJs(Hls, video, hls, mp4, deferLoad, play, useMp4);
             } catch {
                 const wasPlaying = !video.paused;
                 const resumeAt = video.currentTime || 0;
@@ -139,13 +139,15 @@ export async function attachVideoSource(
     useMp4();
 }
 
-function attachHlsJs(Hls, video, hls, deferLoad, play, useMp4) {
+function attachHlsJs(Hls, video, hls, mp4, deferLoad, play, useMp4) {
     // hls.js ignores the video's preload hint and buffers right away; with deferLoad only the
-    // playlists are fetched until playback starts. If the visitor already pressed play while
-    // hls.js was loading, the "play" event is gone - start loading right away then.
+    // playlists are fetched until playback starts. If the visitor already pressed play while hls.js
+    // was loading, the "play" event is gone - attach and load right away then.
     // capLevelToPlayerSize keeps small tiles from pulling the 4K rendition.
     const playRequested = !video.paused;
-    const deferred = deferLoad && !playRequested;
+    // The deferred path needs an MP4 as the idle source (see below); without one the media is attached
+    // right away.
+    const deferred = deferLoad && !playRequested && !!mp4;
     const player = new Hls({
         autoStartLoad: !deferred,
         capLevelToPlayerSize: true,
@@ -153,12 +155,42 @@ function attachHlsJs(Hls, video, hls, deferLoad, play, useMp4) {
     // Reachable for destroyVideoSource() before anything can emit an error.
     video.__scvoHls = player;
     if (deferred) {
+        // The media stays detached until the visitor starts playback: an attached MediaSource without
+        // data makes Chrome draw its loading spinner over the poster. A video without any source has
+        // disabled native controls, so the MP4 is the idle source: preload=none keeps it from loading
+        // anything, and the native play button works. A position set meanwhile (chapter click,
+        // scrubbing) is kept by the browser as default start position.
+        video.preload = 'none';
+        video.src = mp4;
         video.addEventListener(
             'play',
             () => {
-                if (video.__scvoHls === player) {
-                    player.startLoad();
+                if (video.__scvoHls !== player) {
+                    return;
                 }
+                const at = Number(video.currentTime) || 0;
+                // hls.js takes over; the MP4 stays only as the fallback of the failure path (useMp4()).
+                video.removeAttribute('src');
+                // Attaching the media interrupts the play() that got us here; resume it.
+                player.on(Hls.Events.MEDIA_ATTACHED, () => {
+                    if (video.__scvoHls === player && video.paused) {
+                        video.play().catch(() => {});
+                    }
+                });
+                if (at > 0) {
+                    video.addEventListener(
+                        'loadedmetadata',
+                        () => {
+                            if (Math.abs(video.currentTime - at) > 1) {
+                                video.currentTime = at;
+                            }
+                        },
+                        { once: true }
+                    );
+                }
+                player.attachMedia(video);
+                // Start loading at the requested position instead of the beginning.
+                player.startLoad(at > 0 ? at : -1);
             },
             { once: true }
         );
@@ -180,7 +212,9 @@ function attachHlsJs(Hls, video, hls, deferLoad, play, useMp4) {
         }
     });
     player.loadSource(hls);
-    player.attachMedia(video);
+    if (!deferred) {
+        player.attachMedia(video);
+    }
 }
 
 /**
