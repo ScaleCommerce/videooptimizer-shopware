@@ -42,12 +42,31 @@ Component.register('scalecommerce-vo-list', {
             isSaving: false,
             confirmDeleteLibrary: false,
             isReprocessing: false,
+            isDeleting: false,
             confirmReprocessLibrary: false,
             librariesError: null,
         };
     },
 
+    // The browser tab title ("VideoOptimizer | Shopware Administration").
+    metaInfo() {
+        return { title: this.$createTitle() };
+    },
+
     computed: {
+        // The form is read-only without the permission for the current mode (create or edit).
+        canEditForm() {
+            return this.mode === 'create' ? this.canCreate : this.canUpdate;
+        },
+        // True while the page waits for the API after an action; shown as a loader over the cards.
+        isBusy() {
+            return (
+                this.isLoading ||
+                this.isSaving ||
+                this.isDeleting ||
+                this.isReprocessing
+            );
+        },
         libraryOptions() {
             return this.libraries.map((library) => ({
                 value: library.id,
@@ -444,6 +463,7 @@ Component.register('scalecommerce-vo-list', {
             if (!this.selectedLibraryId) {
                 return;
             }
+            this.isDeleting = true;
             try {
                 await this.scalecommerceVoApiService.deleteLibrary(
                     this.selectedLibraryId
@@ -456,6 +476,8 @@ Component.register('scalecommerce-vo-list', {
                 this.createNotificationError({
                     message: this._errorText(error),
                 });
+            } finally {
+                this.isDeleting = false;
             }
         },
 

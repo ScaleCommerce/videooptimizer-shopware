@@ -70,7 +70,7 @@
         <mt-card
             :title="$tc('scalecommerce-vo.list.videosTitle')"
             position-identifier="scalecommerce-vo-gallery-tiles">
-            <scalecommerce-vo-video-filter :key="libraryId" @change="onFilterChange" />
+            <scalecommerce-vo-video-filter ref="filter" :key="libraryId" @change="onFilterChange" />
             <div class="scalecommerce-vo-gallery__grid">
                 <div
                     v-for="video in videos"
@@ -78,14 +78,15 @@
                     class="scalecommerce-vo-gallery__card"
                     :class="{
                         'is-selected': video.uuid === selectedUuid,
-                        'is-selectable': video.status === 'ready'
+                        'is-selectable': video.status === 'ready',
+                        'is-busy': video.uuid === deletingUuid
                     }"
                     @click="onSelect(video)">
                     <div class="scalecommerce-vo-gallery__poster">
                         <img v-if="posterFor(video)" :src="posterFor(video)" alt="" @error="onPosterError(video)" />
                         <mt-icon v-else name="regular-play" size="32" />
                         <div class="scalecommerce-vo-gallery__tile-actions">
-                            <sw-context-button v-if="canUpdate || canDelete" @click.stop @keydown.stop>
+                            <sw-context-button v-if="(canUpdate || canDelete) && video.uuid !== deletingUuid" @click.stop @keydown.stop>
                                 <sw-context-menu-item v-if="canUpdate" @click="onRename(video)">
                                     {{ $tc('scalecommerce-vo.gallery.rename') }}
                                 </sw-context-menu-item>
@@ -120,9 +121,12 @@
                 </mt-button>
             </div>
 
-            <div v-if="!isLoading && !videos.length" class="scalecommerce-vo-gallery__empty">
-                {{ $tc('scalecommerce-vo.gallery.empty') }}
-            </div>
+            <sw-empty-state
+                v-if="!isLoading && !videos.length"
+                class="scalecommerce-vo-gallery__empty-state"
+                :title="libraryId ? $tc('scalecommerce-vo.gallery.empty') : $tc('scalecommerce-vo.gallery.emptyNoLibrary')"
+                :show-description="false"
+                :absolute="false" />
         </mt-card>
         {% endblock %}
     </template>
@@ -130,7 +134,7 @@
 
     {% block scalecommerce_vo_video_gallery_select %}
     <template v-else>
-        <scalecommerce-vo-video-filter :key="libraryId" @change="onFilterChange" />
+        <scalecommerce-vo-video-filter ref="filter" :key="libraryId" @change="onFilterChange" />
         <div class="scalecommerce-vo-gallery__grid">
             <div
                 v-for="video in videos"
@@ -227,7 +231,7 @@
         </div>
 
         <div v-if="!isLoading && !videos.length" class="scalecommerce-vo-gallery__empty">
-            {{ $tc('scalecommerce-vo.gallery.empty') }}
+            {{ libraryId ? $tc('scalecommerce-vo.gallery.empty') : $tc('scalecommerce-vo.gallery.emptyNoLibrary') }}
         </div>
     </template>
     {% endblock %}
@@ -260,6 +264,7 @@
         :title="$tc('scalecommerce-vo.gallery.rename')"
         @modal-close="onRenameCancel">
         <mt-text-field
+            ref="renameField"
             v-model="renameTitle"
             :label="$tc('scalecommerce-vo.gallery.renamePrompt')"
             @keydown.enter="onConfirmRename" />

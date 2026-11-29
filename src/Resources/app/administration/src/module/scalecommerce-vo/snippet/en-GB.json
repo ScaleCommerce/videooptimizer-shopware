@@ -176,6 +176,7 @@
             "renamePrompt": "New title",
             "delete": "Delete",
             "empty": "No videos in this library.",
+            "emptyNoLibrary": "Select or create a library to see its videos.",
             "genericError": "Request failed.",
             "orientationPortrait": "portrait",
             "orientationLandscape": "landscape",

@@ -165,6 +165,15 @@
         font-weight: 600;
     }
 
+    &__card.is-busy {
+        opacity: 0.5;
+        pointer-events: none;
+    }
+
+    &__empty-state {
+        min-height: 240px;
+    }
+
     &__empty {
         padding: 24px;
         color: #52667a;

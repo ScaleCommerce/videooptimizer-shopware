@@ -82,8 +82,8 @@
             "miniPlayerHint": "Hat ein Besucher das Video gestartet (per Klick oder durch Ton an/Spulen bei einem Autoplay-Video) und scrollt es aus dem Bild, wird es unten rechts angeheftet (Bildschirme ab 600 px)."
         },
         "mediaSplit": {
-            "label": "VideoOptimizer Media Split",
-            "blockLabel": "VideoOptimizer Media Split",
+            "label": "VideoOptimizer Medien-Split",
+            "blockLabel": "VideoOptimizer Medien-Split",
             "video": "Video",
             "side": "Seite",
             "sideLeft": "Links",
@@ -137,8 +137,8 @@
             "playerEmbed": "VideoOptimizer-Embed"
         },
         "videoGrid": {
-            "label": "VideoOptimizer Video-Grid",
-            "blockLabel": "VideoOptimizer Video-Grid",
+            "label": "VideoOptimizer Videoraster",
+            "blockLabel": "VideoOptimizer Videoraster",
             "headline": "Überschrift",
             "intro": "Einleitung",
             "items": "Videos",
@@ -176,6 +176,7 @@
             "renamePrompt": "Neuer Titel",
             "delete": "Löschen",
             "empty": "Keine Videos in dieser Bibliothek.",
+            "emptyNoLibrary": "Wähle oder lege eine Bibliothek an, um ihre Videos zu sehen.",
             "genericError": "Anfrage fehlgeschlagen.",
             "orientationPortrait": "hochkant",
             "orientationLandscape": "quer",
@@ -324,7 +325,7 @@
             "estimatedOriginal": "Geschätzter Traffic mit den Originaldateien",
             "saved": "Geschätzte eingesparte Bandbreite",
             "savedPercent": "Geschätzte Einsparung",
-            "estimate": "Bandbreitenwerte sind Schätzungen; Video-Traffic wird seit Oktober 2026 erfasst."
+            "estimate": "Bandbreitenwerte sind Schätzungen; Videotraffic wird seit Oktober 2026 erfasst."
         },
         "webhook": {
             "title": "Webhook",
@@ -339,13 +340,13 @@
             "lastDelivery": "Letzte Zustellung: {event}, {time}",
             "noDelivery": "Noch keine Zustellung empfangen.",
             "openConfig": "Plugin-Konfiguration öffnen",
-            "indexNone": "Video-Detail-Index: noch nicht aufgebaut (Video-Detailseiten prüfen jedes Video per API, bis der geplante Task oder der Neuaufbau gelaufen ist).",
-            "indexState": "Video-Detail-Index: {count} Videos, aufgebaut {time}, vollständig, {fresh}.",
-            "indexStateIncomplete": "Video-Detail-Index: {count} Videos, aufgebaut {time}, unvollständig (zu viele Videos für einen Lauf), {fresh}.",
+            "indexNone": "Videodetail-Index: noch nicht aufgebaut (Videodetailseiten prüfen jedes Video per API, bis der geplante Task oder der Neuaufbau gelaufen ist).",
+            "indexState": "Videodetail-Index: {count} Videos, aufgebaut {time}, vollständig, {fresh}.",
+            "indexStateIncomplete": "Videodetail-Index: {count} Videos, aufgebaut {time}, unvollständig (zu viele Videos für einen Lauf), {fresh}.",
             "indexFresh": "aktuell",
             "indexStale": "veraltet (wird bis zur nächsten Aktualisierung ignoriert)",
             "indexRebuild": "Index jetzt neu aufbauen",
-            "indexRebuilt": "Der Video-Detail-Index wurde neu aufgebaut.",
+            "indexRebuilt": "Der Videodetail-Index wurde neu aufgebaut.",
             "indexBusy": "Ein anderer Neuaufbau läuft bereits."
         },
         "chapters": {
@@ -373,17 +374,17 @@
             "label": "VideoOptimizer Videodetail",
             "blockLabel": "VideoOptimizer Videodetail",
             "defaultVideo": "Standardvideo",
-            "libraryHint": "Das gezeigte Video kommt aus der URL (?vo_video=...) und muss zu Ihrer VideoOptimizer-Organisation gehören (und zu dieser Bibliothek, falls eine gewählt ist); ohne Video in der URL wird das Standardvideo gezeigt.",
+            "libraryHint": "Das gezeigte Video kommt aus der URL (?vo_video=...) und muss zu deiner VideoOptimizer-Organisation gehören (und zu dieser Bibliothek, falls eine gewählt ist); ohne Video in der URL wird das Standardvideo gezeigt.",
             "listPage": "Seite mit der Videoliste",
-            "listPageHelp": "Optionale Seite mit einem \"VideoOptimizer-Videolisten\"-Element; der Hinweis \"Video nicht gefunden\" verlinkt dorthin zurück.",
+            "listPageHelp": "Optionale Seite mit einem „VideoOptimizer-Videolisten“-Element; der Hinweis „Video nicht gefunden“ verlinkt dorthin zurück.",
             "titlePlaceholder": "Videotitel"
         },
         "productVideo": {
             "title": "VideoOptimizer-Video",
             "subtitle": "Wird als Slide in der Produktbildergalerie gezeigt",
-            "inherited": "Vom Hauptprodukt geerbt. Wählen Sie ein Video, um es für diese Variante zu ersetzen.",
+            "inherited": "Vom Hauptprodukt geerbt. Wähle ein Video, um es für diese Variante zu ersetzen.",
             "remove": "Video entfernen",
-            "fromDefaultLanguage": "Aus der Standardsprache übernommen. Wählen Sie ein Video, um es für diese Sprache zu ersetzen.",
+            "fromDefaultLanguage": "Aus der Standardsprache übernommen. Wähle ein Video, um es für diese Sprache zu ersetzen.",
             "off": "Das Video ist für diese Sprache ausgeschaltet.",
             "turnOff": "Für diese Sprache ausschalten",
             "inheritAgain": "Geerbtes Video wieder verwenden"
