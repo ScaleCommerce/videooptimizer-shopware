@@ -2,7 +2,7 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [2.3.1] - 2026-11-29
 
 ### Upgrade
 - With `framework.cache.app` set to an in-memory array adapter (`APP_ENV=dev`) the ownership index now lives in a plugin pool in `var/cache/<env>_h<hash>/scalecommerce_vo` (dropped by a cache clear and by plugin changes; expired entries are pruned on every build); shops with a persistent `cache.object` (filesystem, Redis) are unchanged ([#72](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/72)).
