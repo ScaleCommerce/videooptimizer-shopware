@@ -47,7 +47,11 @@ export function resolveProductVideo(
     const hasParent = !!product?.parentId && !!parentProduct;
     // One entry per language further along the chain (parent languages, then the system language);
     // a single object is the default language alone.
-    const chain = Array.isArray(defaults) ? defaults : defaults ? [defaults] : [];
+    const chain = Array.isArray(defaults)
+        ? defaults
+        : defaults
+          ? [defaults]
+          : [];
     const steps = [
         ['own', product?.customFields],
         ...(hasParent ? [['parent', parentProduct.customFields]] : []),

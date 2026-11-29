@@ -123,7 +123,8 @@ Shopware.Component.register('scalecommerce-vo-product-video-card', {
                 return;
             }
             try {
-                const response = await this.scalecommerceVoApiService.getVideo(uuid);
+                const response =
+                    await this.scalecommerceVoApiService.getVideo(uuid);
                 if (this.shown.uuid === uuid) {
                     this.selectedRecord = response.data ?? response;
                 }

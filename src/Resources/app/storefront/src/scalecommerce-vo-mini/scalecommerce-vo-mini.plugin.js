@@ -195,7 +195,10 @@ export default class ScalecommerceVoMini extends window.PluginBaseClass {
         this.el.style.minHeight = `${offsetHeight}px`;
         this.box.classList.toggle('is-portrait', offsetHeight > offsetWidth);
         // The theme's scroll-to-top button sits in the same corner: the mini player stands above it.
-        this.box.style.setProperty('--scvo-mini-lift', `${this._scrollUpLift()}px`);
+        this.box.style.setProperty(
+            '--scvo-mini-lift',
+            `${this._scrollUpLift()}px`
+        );
         this.box.classList.add(PINNED);
         this.pinned = true;
     }

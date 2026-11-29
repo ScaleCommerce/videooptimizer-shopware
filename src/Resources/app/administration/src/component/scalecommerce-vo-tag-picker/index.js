@@ -43,7 +43,9 @@ Shopware.Component.register('scalecommerce-vo-tag-picker', {
                 return true;
             }
             const name = String(term).trim().toLowerCase();
-            return this.available.some((tag) => tag.name.toLowerCase() === name);
+            return this.available.some(
+                (tag) => tag.name.toLowerCase() === name
+            );
         },
 
         // The core field hands over the whole list; going through addTag keeps names trimmed and unique.
