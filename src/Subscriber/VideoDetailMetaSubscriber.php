@@ -4,6 +4,7 @@ namespace ScaleCommerce\VideoOptimizer\Subscriber;
 
 use ScaleCommerce\VideoOptimizer\DataResolver\Struct\VideoDetailStruct;
 use Shopware\Core\Content\Cms\CmsPageEntity;
+use Shopware\Core\Content\Seo\SeoUrlPlaceholderHandlerInterface;
 use Shopware\Storefront\Page\LandingPage\LandingPageLoadedEvent;
 use Shopware\Storefront\Page\MetaInformation;
 use Shopware\Storefront\Page\Navigation\NavigationPageLoadedEvent;
@@ -18,6 +19,10 @@ class VideoDetailMetaSubscriber implements EventSubscriberInterface
 {
     public const ELEMENT = 'scalecommerce-vo-video-detail';
 
+    public function __construct(private readonly ?SeoUrlPlaceholderHandlerInterface $seoUrlReplacer = null)
+    {
+    }
+
     public static function getSubscribedEvents(): array
     {
         return [
@@ -29,16 +34,16 @@ class VideoDetailMetaSubscriber implements EventSubscriberInterface
     public function onNavigationPageLoaded(NavigationPageLoadedEvent $event): void
     {
         $page = $event->getPage();
-        $this->apply($page->getCmsPage(), $page->getMetaInformation(), $event->getRequest());
+        $this->apply($page->getCmsPage(), $page->getMetaInformation(), $event->getRequest(), null);
     }
 
     public function onLandingPageLoaded(LandingPageLoadedEvent $event): void
     {
         $page = $event->getPage();
-        $this->apply($page->getLandingPage()?->getCmsPage(), $page->getMetaInformation(), $event->getRequest());
+        $this->apply($page->getLandingPage()?->getCmsPage(), $page->getMetaInformation(), $event->getRequest(), $page->getLandingPage()?->getUniqueIdentifier());
     }
 
-    private function apply(?CmsPageEntity $cmsPage, ?MetaInformation $meta, Request $request): void
+    private function apply(?CmsPageEntity $cmsPage, ?MetaInformation $meta, Request $request, ?string $landingPageId): void
     {
         if ($cmsPage === null || $meta === null) {
             return;
@@ -68,6 +73,10 @@ class VideoDetailMetaSubscriber implements EventSubscriberInterface
         $uuid = $detail->getVideoUuid();
         if ($uuid !== null && $uuid !== '' && $request->query->has('vo_video')) {
             $base = $meta->getCanonical();
+            if (($base === null || $base === '') && $landingPageId !== null && $this->seoUrlReplacer !== null) {
+                // The core sets no canonical for landing pages, and the request path is the technical /landingPage/<id>.
+                $base = $this->seoUrlReplacer->generate('frontend.landing.page', ['landingPageId' => $landingPageId]);
+            }
             if ($base === null || $base === '') {
                 $base = $request->getSchemeAndHttpHost() . $request->getBaseUrl() . $request->getPathInfo();
             }

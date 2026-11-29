@@ -13,6 +13,7 @@ use Shopware\Core\Content\Cms\Aggregate\CmsSlot\CmsSlotCollection;
 use Shopware\Core\Content\Cms\Aggregate\CmsSlot\CmsSlotEntity;
 use Shopware\Core\Content\Cms\CmsPageEntity;
 use Shopware\Core\Content\LandingPage\LandingPageEntity;
+use Shopware\Core\Content\Seo\SeoUrlPlaceholderHandlerInterface;
 use Shopware\Core\Framework\Struct\Struct;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
 use Shopware\Storefront\Page\LandingPage\LandingPage;
@@ -59,6 +60,48 @@ class VideoDetailMetaSubscriberTest extends TestCase
 
         static::assertSame('https://shop.example/videos/?vo_video=11111111-2222-3333-4444-555555555555', $meta->getCanonical());
         static::assertSame('Product tour', $meta->getMetaDescription());
+    }
+
+    public function testALandingPageCanonicalUsesTheSeoUrlOfTheLandingPage(): void
+    {
+        $uuid = '11111111-2222-3333-4444-555555555555';
+        $seo = $this->createMock(SeoUrlPlaceholderHandlerInterface::class);
+        $seo->expects(static::once())->method('generate')->with('frontend.landing.page', ['landingPageId' => 'lp-1'])->willReturn('%%DOMAIN_PLACEHOLDER%%/launch/#');
+        $detail = $this->detail('Landing video');
+        $detail->setVideoUuid($uuid);
+        $landing = new LandingPageEntity();
+        $landing->setUniqueIdentifier('lp-1');
+        $landing->setCmsPage($this->cmsPage($detail));
+        $page = new LandingPage();
+        $page->setLandingPage($landing);
+        $meta = $this->meta();
+        $page->setMetaInformation($meta);
+        $request = Request::create('/landingPage/lp-1', 'GET', ['vo_video' => $uuid]);
+
+        (new VideoDetailMetaSubscriber($seo))->onLandingPageLoaded(new LandingPageLoadedEvent($page, $this->createStub(SalesChannelContext::class), $request));
+
+        static::assertSame('%%DOMAIN_PLACEHOLDER%%/launch/#?vo_video=' . $uuid, $meta->getCanonical());
+    }
+
+    public function testALandingPageKeepsACanonicalThatIsAlreadySet(): void
+    {
+        $uuid = '11111111-2222-3333-4444-555555555555';
+        $seo = $this->createMock(SeoUrlPlaceholderHandlerInterface::class);
+        $seo->expects(static::never())->method('generate');
+        $detail = $this->detail('Landing video');
+        $detail->setVideoUuid($uuid);
+        $landing = new LandingPageEntity();
+        $landing->setUniqueIdentifier('lp-1');
+        $landing->setCmsPage($this->cmsPage($detail));
+        $page = new LandingPage();
+        $page->setLandingPage($landing);
+        $meta = $this->meta();
+        $meta->setCanonical('https://shop.example/launch/');
+        $page->setMetaInformation($meta);
+
+        (new VideoDetailMetaSubscriber($seo))->onLandingPageLoaded(new LandingPageLoadedEvent($page, $this->createStub(SalesChannelContext::class), Request::create('/', 'GET', ['vo_video' => $uuid])));
+
+        static::assertSame('https://shop.example/launch/?vo_video=' . $uuid, $meta->getCanonical());
     }
 
     public function testAnUnverifiedPageKeepsTheBareCanonicalAndNoVideoText(): void

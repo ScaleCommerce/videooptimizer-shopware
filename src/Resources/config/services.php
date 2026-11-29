@@ -21,6 +21,7 @@ use ScaleCommerce\VideoOptimizer\Service\VideoOptimizerClient;
 use ScaleCommerce\VideoOptimizer\Subscriber\EmbedPageCacheSubscriber;
 use ScaleCommerce\VideoOptimizer\Subscriber\ProductVideoSubscriber;
 use ScaleCommerce\VideoOptimizer\Subscriber\VideoDetailMetaSubscriber;
+use Shopware\Core\Content\Seo\SeoUrlPlaceholderHandlerInterface;
 use Shopware\Core\Framework\Adapter\Cache\CacheInvalidator;
 use Shopware\Core\Framework\Util\HtmlSanitizer;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
@@ -84,6 +85,7 @@ return static function (ContainerConfigurator $container): void {
         ->tag('kernel.event_subscriber');
 
     $services->set(VideoDetailMetaSubscriber::class)
+        ->args([service(SeoUrlPlaceholderHandlerInterface::class)])
         ->tag('kernel.event_subscriber');
 
     $services->set(VideoOptimizerAdminController::class)
