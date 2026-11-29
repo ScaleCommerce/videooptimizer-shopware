@@ -48,3 +48,29 @@ test('pick a video in the element configuration, save and see it in the storefro
     expect(errors.filter((e) => !/ResizeObserver/.test(e))).toEqual([]);
     expect((await fakeState()).requests.some((r: string) => r.includes('/libraries'))).toBeTruthy();
 });
+
+// The button link of the media split uses the core link field: a stored category link shows up as
+// category link with the category in the tree field, and nothing is saved.
+test('the button link offers the core link field with the stored category', async ({ page }) => {
+    await control({ reset: true });
+    const errors = collectErrors(page);
+    await page.addInitScript(() => localStorage.setItem('sw-admin-locale', 'en-GB'));
+    await page.goto(`/admin#/sw/cms/detail/${PAGE_ID}`);
+
+    const block = page.locator('.sw-cms-block').nth(1);
+    await expect(block).toBeVisible({ timeout: 30_000 });
+    await block.click();
+    await block.locator('.sw-cms-slot').first().hover();
+    await block.locator('.sw-cms-slot__settings-action').first().click();
+
+    const modal = page.locator('.sw-modal').filter({ has: page.locator('.scalecommerce-vo-element-config__tabs') });
+    // The texts and the button sit on the Settings tab of the media split.
+    await modal.getByText('Settings', { exact: true }).click();
+    const link = modal.getByRole('group', { name: 'Button link' });
+    await expect(link).toBeVisible({ timeout: 30_000 });
+    await expect(link.getByLabel('Link-Type')).toBeVisible();
+    await expect(link.locator('.sw-category-tree-field')).toContainText('scvo-e2e', { timeout: 30_000 });
+    await modal.getByRole('button', { name: 'Done' }).click();
+
+    expect(errors.filter((e) => !/ResizeObserver/.test(e))).toEqual([]);
+});

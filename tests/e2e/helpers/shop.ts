@@ -14,6 +14,8 @@ export const DETAIL_PAGE_ID = id('scvo-e2e-detail-page');
 export const DETAIL_CATEGORY_ID = id('scvo-e2e-detail-category');
 export const CATEGORY_URL = `/navigation/${CATEGORY_ID}`;
 export const DETAIL_URL = `/navigation/${DETAIL_CATEGORY_ID}`;
+// The media split button links to the e2e category through the core link field (SEO placeholder).
+export const CTA_LINK = `124c71d524604ccbad6042edce3ac799/navigation/${CATEGORY_ID}#`;
 
 async function token(): Promise<string> {
     const response = await fetch(`${SHOP}/api/oauth/token`, {
@@ -70,7 +72,7 @@ export async function createContent(): Promise<void> {
         id: PAGE_ID, name: 'VideoOptimizer E2E', type: 'landingpage',
         sections: [{ id: id('scvo-e2e-section'), position: 0, type: 'default', sizingMode: 'boxed', blocks: [
             block(0, 'scalecommerce-vo-video', 'video', { videoUuid: V_ALPHA, playerMode: 'native', miniPlayer: true, ...player }),
-            block(1, 'scalecommerce-vo-media-split', 'mediaSplit', { video: V_ALPHA, side: 'left', eyebrow: 'Facade', headline: 'Facade split', text, ctaLabel: '', ctaUrl: '', presentation: 'facade', playerMode: 'native', ...player }),
+            block(1, 'scalecommerce-vo-media-split', 'mediaSplit', { video: V_ALPHA, side: 'left', eyebrow: 'Facade', headline: 'Facade split', text, ctaLabel: 'Discover', ctaUrl: CTA_LINK, presentation: 'facade', playerMode: 'native', ...player }),
             block(2, 'scalecommerce-vo-spotlight', 'spotlight', { video: V_ALPHA, eyebrow: 'Spotlight', headline: 'Lightbox spotlight', caption: 'Caption', presentation: 'lightbox', playerMode: 'native', ...player }),
             block(3, 'scalecommerce-vo-chapters', 'chapters', { videoUuid: V_ALPHA, headline: 'Chapters', sceneCount: 3, sceneTitles: 'One\nTwo\nThree', playerMode: 'native', ...player }),
             block(4, 'scalecommerce-vo-video', 'video', { videoUuid: V_ALPHA, playerMode: 'native', ...player }, 'plain-'),

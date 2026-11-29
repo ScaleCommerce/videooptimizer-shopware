@@ -183,6 +183,13 @@ class MediaSplitElementResolverTest extends TestCase
         yield 'https url passes' => ['https://example.com/x?y=1', 'https://example.com/x?y=1'];
         yield 'relative path passes' => ['/checkout', '/checkout'];
         yield 'mailto passes' => ['mailto:a@b.de', 'mailto:a@b.de'];
+        yield 'category link of the core link field passes' => ['124c71d524604ccbad6042edce3ac799/navigation/0190f0a7c5e17a7cb35d2a4c3f2b1e9d#', '124c71d524604ccbad6042edce3ac799/navigation/0190f0a7c5e17a7cb35d2a4c3f2b1e9d#'];
+        yield 'product link of the core link field passes' => ['124c71d524604ccbad6042edce3ac799/detail/0190f0a7c5e17a7cb35d2a4c3f2b1e9d#', '124c71d524604ccbad6042edce3ac799/detail/0190f0a7c5e17a7cb35d2a4c3f2b1e9d#'];
+        yield 'media link of the core link field passes' => ['124c71d524604ccbad6042edce3ac799/mediaId/0190f0a7c5e17a7cb35d2a4c3f2b1e9d#', '124c71d524604ccbad6042edce3ac799/mediaId/0190f0a7c5e17a7cb35d2a4c3f2b1e9d#'];
+        yield 'placeholder with an unknown route is rejected' => ['124c71d524604ccbad6042edce3ac799/account/logout#', null];
+        yield 'placeholder with a malformed id is rejected' => ['124c71d524604ccbad6042edce3ac799/navigation/abc#', null];
+        yield 'placeholder inside another url is rejected' => ['/x?124c71d524604ccbad6042edce3ac799/navigation/0190f0a7c5e17a7cb35d2a4c3f2b1e9d#', null];
+        yield 'placeholder without the closing hash is rejected' => ['124c71d524604ccbad6042edce3ac799/navigation/0190f0a7c5e17a7cb35d2a4c3f2b1e9d', null];
     }
 
     public function testInvalidEmbedBaseUrlLogsAWarning(): void

@@ -11,3 +11,16 @@
 .scalecommerce-vo-element-config__tabs {
     margin-bottom: 16px;
 }
+
+// Button link: the core link field (type + target) under one heading.
+.scalecommerce-vo-element-config__link {
+    margin-bottom: 22px;
+}
+
+.scalecommerce-vo-element-config__link-title {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text-primary-default, #1c1c1c);
+}

@@ -1,7 +1,8 @@
+import registerBlock from '../../register-block';
 import './component';
 import './preview';
 
-Shopware.Service('cmsService').registerCmsBlock({
+registerBlock({
     name: 'scalecommerce-vo-video-grid',
     label: 'scalecommerce-vo.videoGrid.blockLabel',
     category: 'video',

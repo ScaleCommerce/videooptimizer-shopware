@@ -2,6 +2,18 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [2.4.1] - 2026-11-29
+
+### Upgrade
+- The administration bundle changed: run `bin/console assets:install` and hard-reload the administration ([#79](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/79), [#80](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/80)).
+- The button link of the media split and hero elements is the core link field; stored URLs keep working unchanged, overrides of the two element configuration templates need a review ([#79](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/79)).
+
+### Added
+- Media split and hero: the button link uses the core link field (URL, product, category, file, email, phone); product, category and file links become the URL of the current sales channel and language ([#79](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/79)).
+
+### Fixed
+- Shopware 6.6: the VideoOptimizer blocks stayed empty in the layout editor, their elements could not be configured ([#80](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/80)).
+
 ## [2.4.0] - 2026-11-29
 
 ### Upgrade

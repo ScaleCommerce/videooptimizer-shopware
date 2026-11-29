@@ -1,7 +1,8 @@
+import registerBlock from '../../register-block';
 import './component';
 import './preview';
 
-Shopware.Service('cmsService').registerCmsBlock({
+registerBlock({
     name: 'scalecommerce-vo-media-split',
     label: 'scalecommerce-vo.mediaSplit.blockLabel',
     category: 'video',
