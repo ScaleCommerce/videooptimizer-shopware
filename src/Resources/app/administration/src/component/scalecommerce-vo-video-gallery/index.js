@@ -646,8 +646,24 @@ Component.register('scalecommerce-vo-video-gallery', {
         },
 
         _errorText(error) {
+            // Errors of the direct part upload carry a code: the text is translated here, with the status.
+            if (error?.code === 'SCALECOMMERCE_VO__PART_UPLOAD_FAILED') {
+                return this.$tc(
+                    'scalecommerce-vo.gallery.partUploadFailed',
+                    0,
+                    {
+                        status: error.status,
+                    }
+                );
+            }
+            if (error?.code === 'SCALECOMMERCE_VO__MISSING_ETAG') {
+                return this.$tc('scalecommerce-vo.gallery.missingEtag');
+            }
+            // Errors without a response are ours (the part upload with its status, the missing ETag hint)
+            // or a network failure: their message tells the editor more than the generic text.
             return (
                 error?.response?.data?.errors?.[0]?.detail ??
+                (error?.response ? null : error?.message) ??
                 this.$tc('scalecommerce-vo.gallery.genericError')
             );
         },

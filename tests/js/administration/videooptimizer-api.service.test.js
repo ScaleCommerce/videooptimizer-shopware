@@ -114,12 +114,33 @@ describe('VideoOptimizerApiService', () => {
         expect(globalThis.fetch).toHaveBeenCalledTimes(3);
     });
 
+    it.each([400, 403, 404])('does not retry a %i answer of the storage host (#65)', async (status) => {
+        globalThis.fetch = vi.fn(() => Promise.resolve(response({ ok: false, status })));
+
+        await expect(
+            service.uploadParts(new Blob(['ab']), [{ partNumber: 1, url: 'https://storage/1' }], 2)
+        ).rejects.toMatchObject({ code: 'SCALECOMMERCE_VO__PART_UPLOAD_FAILED', status });
+        expect(globalThis.fetch).toHaveBeenCalledOnce();
+    });
+
+    it.each([408, 429, 500, 503])('still retries a %i answer (#65)', async (status) => {
+        vi.useFakeTimers();
+        globalThis.fetch = vi.fn(() => Promise.resolve(response({ ok: false, status })));
+
+        const upload = service.uploadParts(new Blob(['ab']), [{ partNumber: 1, url: 'https://storage/1' }], 2);
+        const result = expect(upload).rejects.toThrow(`Part upload failed (${status})`);
+        await vi.runAllTimersAsync();
+
+        await result;
+        expect(globalThis.fetch).toHaveBeenCalledTimes(3);
+    });
+
     it('does not retry a missing ETag (bucket CORS configuration)', async () => {
         globalThis.fetch = vi.fn(() => Promise.resolve(response({ etag: null })));
 
         await expect(
             service.uploadParts(new Blob(['ab']), [{ partNumber: 1, url: 'https://storage/1' }], 2)
-        ).rejects.toThrow('Missing ETag');
+        ).rejects.toMatchObject({ code: 'SCALECOMMERCE_VO__MISSING_ETAG' });
         expect(globalThis.fetch).toHaveBeenCalledOnce();
     });
 

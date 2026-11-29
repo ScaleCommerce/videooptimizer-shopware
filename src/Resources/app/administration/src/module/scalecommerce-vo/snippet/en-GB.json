@@ -159,6 +159,8 @@
             "remove": "Remove"
         },
         "gallery": {
+            "partUploadFailed": "The upload failed: the storage host answered with status {status}. The upload link may have expired - please try again.",
+            "missingEtag": "The upload reached the storage but its answer carries no ETag. The storage bucket has to expose the ETag header via CORS.",
             "upload": "Upload",
             "uploadTitle": "Title (optional)",
             "uploadStarted": "Upload started – the video is being processed.",

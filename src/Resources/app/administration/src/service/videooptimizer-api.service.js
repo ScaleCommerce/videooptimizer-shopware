@@ -265,7 +265,7 @@ export default class VideoOptimizerApiService extends ApiService {
     // complete step needs. Cross-origin, so no auth header; the bucket must expose ETag via CORS.
     /**
      * Uploads the parts one after another straight to storage (presigned URLs, no auth header).
-     * Each part is retried up to three times with backoff; `signal` cancels the upload and
+     * Each part is retried up to three times with backoff (not after a 4xx answer other than 408 and 429); `signal` cancels the upload and
      * `onProgress(done, total)` reports finished parts. The API has no endpoint to abort a
      * multipart upload; storage removes incomplete uploads via its lifecycle rule.
      */
@@ -292,13 +292,26 @@ export default class VideoOptimizerApiService extends ApiService {
                     signal,
                 });
                 if (!response.ok) {
-                    throw new Error(`Part upload failed (${response.status})`);
+                    const error = new Error(
+                        `Part upload failed (${response.status})`
+                    );
+                    error.code = 'SCALECOMMERCE_VO__PART_UPLOAD_FAILED';
+                    error.status = response.status;
+                    // A 4xx answer (expired presigned URL, forbidden, not found) will not change on a
+                    // retry; only a request timeout (408) and a rate limit (429) may pass.
+                    error.noRetry =
+                        response.status >= 400 &&
+                        response.status < 500 &&
+                        response.status !== 408 &&
+                        response.status !== 429;
+                    throw error;
                 }
                 const etag = response.headers.get('ETag');
                 if (!etag) {
                     const error = new Error(
                         'Missing ETag on uploaded part - check bucket CORS (expose ETag).'
                     );
+                    error.code = 'SCALECOMMERCE_VO__MISSING_ETAG';
                     // A configuration problem; retrying won't help.
                     error.noRetry = true;
                     throw error;

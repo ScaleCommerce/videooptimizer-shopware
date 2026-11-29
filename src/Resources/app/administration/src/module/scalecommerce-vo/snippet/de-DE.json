@@ -159,6 +159,8 @@
             "remove": "Entfernen"
         },
         "gallery": {
+            "partUploadFailed": "Der Upload ist fehlgeschlagen: Der Speicher antwortete mit Status {status}. Möglicherweise ist der Upload-Link abgelaufen - bitte erneut versuchen.",
+            "missingEtag": "Der Upload hat den Speicher erreicht, aber dessen Antwort enthält keinen ETag. Der Speicher-Bucket muss den ETag-Header per CORS freigeben.",
             "upload": "Hochladen",
             "uploadTitle": "Titel (optional)",
             "uploadStarted": "Upload gestartet – das Video wird verarbeitet.",

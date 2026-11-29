@@ -169,3 +169,29 @@ describe('changes keep the loaded pages (#30)', () => {
         expect(ctx.videos).toHaveLength(3);
     });
 });
+
+describe('error text (#65)', () => {
+    it('shows the message of an error without a response (part upload status, missing ETag hint)', () => {
+        const ctx = gallery.context();
+
+        expect(ctx._errorText(new Error('Part upload failed (403)'))).toBe('Part upload failed (403)');
+        expect(ctx._errorText(new Error('Missing ETag on uploaded part - check bucket CORS (expose ETag).'))).toContain('check bucket CORS');
+    });
+
+    it('translates the part upload errors with the status (#65)', () => {
+        const ctx = gallery.context({ $tc: (key, count, values) => `${key}:${values?.status ?? ''}` });
+        const failed = Object.assign(new Error('Part upload failed (403)'), { code: 'SCALECOMMERCE_VO__PART_UPLOAD_FAILED', status: 403 });
+        const etag = Object.assign(new Error('Missing ETag'), { code: 'SCALECOMMERCE_VO__MISSING_ETAG' });
+
+        expect(ctx._errorText(failed)).toBe('scalecommerce-vo.gallery.partUploadFailed:403');
+        expect(ctx._errorText(etag)).toBe('scalecommerce-vo.gallery.missingEtag:');
+    });
+
+    it('prefers the API detail and keeps the generic text for an API error without one', () => {
+        const ctx = gallery.context();
+
+        expect(ctx._errorText({ response: { data: { errors: [{ detail: 'Library limit reached' }] } } })).toBe('Library limit reached');
+        expect(ctx._errorText({ message: 'Request failed with status code 500', response: { data: {} } })).toBe('scalecommerce-vo.gallery.genericError');
+        expect(ctx._errorText(undefined)).toBe('scalecommerce-vo.gallery.genericError');
+    });
+});
