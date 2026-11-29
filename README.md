@@ -252,7 +252,7 @@ video from the URL (only videos of its library, anything else shows a neutral "n
 (outage, rate limit, exhausted lookup budget) the page says "temporarily unavailable" and is answered with
 `503` and `Retry-After: 60` (no `noindex`, no video title; a follow-up list page likewise). Videos from the URL
 that are not cached yet need one API lookup each: 30 per minute for the whole shop, of which one visitor (IP,
-IPv6 per /64) can use 10; verified videos are remembered for 24 hours (changes in the admin or via webhook drop them).
+IPv6 per /64) can use 10 (behind a reverse proxy or CDN set Shopware's `TRUSTED_PROXIES`, otherwise all visitors count as one client); verified videos are remembered for 24 hours (changes in the admin or via webhook drop them).
 
 **Video with chapters.** The player (shown directly) with 3-10 scene previews below it: the video's ten
 automatic thumbnails, spread evenly, labelled with their start time and optional titles (one per line). A click
