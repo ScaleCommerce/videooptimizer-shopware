@@ -3,6 +3,7 @@
         "storefront": {
             "play": "Play video",
             "pause": "Pause video",
+            "playTitle": "Play: %title%",
             "close": "Close",
             "unavailable": "Video cannot be played",
             "video": "Video",

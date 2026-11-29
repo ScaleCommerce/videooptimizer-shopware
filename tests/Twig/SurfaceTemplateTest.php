@@ -110,6 +110,39 @@ class SurfaceTemplateTest extends TestCase
         static::assertStringNotContainsString('__toggle', $this->renderSingle('embed', []));
     }
 
+    public function testNativeVideosAreNamedAfterTheVideo(): void
+    {
+        // The macro takes the label ("Demo"); the single element falls back to the embed title.
+        static::assertStringContainsString('<video class="scalecommerce-vo-video__player" playsinline aria-label="Demo"', $this->render(['mp4' => 'https://cdn/v.mp4']));
+        static::assertStringContainsString('aria-label="Product tour"', $this->renderSingle('native', [], ['mp4' => 'https://cdn/v.mp4', 'title' => 'Product tour']));
+        static::assertStringContainsString('<video class="scalecommerce-vo-video__player"' . "\n" . '                               playsinline' . "\n" . '                               aria-label="scalecommerce-vo.storefront.video"', $this->renderSingle('native', []));
+    }
+
+    public function testTheFacadeIsNamedPlayAndTheTitle(): void
+    {
+        $html = $this->render(['mp4' => 'https://cdn/v.mp4'], 'facade');
+
+        static::assertStringContainsString('aria-label="scalecommerce-vo.storefront.playTitle"', $html);
+    }
+
+    public function testTheFacadeUsesTheEmbedTitleWhenThereIsNoLabel(): void
+    {
+        $views = new FilesystemLoader();
+        $views->addPath(dirname(__DIR__, 2) . '/src/Resources/views', 'ScaleVideoOptimizer');
+        $twig = new Environment(new ChainLoader([
+            new ArrayLoader(['page' => '{% import "@ScaleVideoOptimizer/storefront/element/_scalecommerce-vo-surface.html.twig" as vo %}{{ vo.surface(embed, "facade", "native", "https://p/e", null, {}) }}']),
+            $views,
+        ]), ['autoescape' => 'html']);
+        $trans = static fn (string $key, array $params = []): string => $key . ($params ? ':' . implode(',', $params) : '');
+        $twig->addFilter(new TwigFilter('trans', $trans));
+
+        $titled = $twig->render('page', ['embed' => ['mp4' => 'x', 'title' => 'Product tour']]);
+        $untitled = $twig->render('page', ['embed' => ['mp4' => 'x']]);
+
+        static::assertStringContainsString('aria-label="scalecommerce-vo.storefront.playTitle:Product tour"', $titled);
+        static::assertStringContainsString('aria-label="scalecommerce-vo.storefront.play"', $untitled);
+    }
+
     public function testSingleVideoAppliesTheFormatToTheHostedPlayerToo(): void
     {
         $html = $this->renderSingle('embed', ['aspect' => '1 / 1', 'portrait' => false, 'cover' => true, 'position' => '50% 50%']);

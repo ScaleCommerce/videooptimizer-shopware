@@ -41,6 +41,7 @@
                     {% else %}
                         <video class="scalecommerce-vo-video__player"
                                playsinline
+                               aria-label="{{ (videoData.embed.title ?? null) ?: ('scalecommerce-vo.storefront.video'|trans) }}"
                                {% if videoData.embed.tracks %}crossorigin="anonymous"{% endif %}
                                {% if videoData.embed.poster %}poster="{{ videoData.embed.poster }}"{% endif %}>
                             {% for track in videoData.embed.tracks ?? [] %}<track kind="{{ track.kind }}" srclang="{{ track.srclang }}" label="{{ track.label }}" src="{{ track.src }}"{% if track.default %} default{% endif %}>{% endfor %}

@@ -39,7 +39,7 @@
                 <div class="scalecommerce-vo-video scalecommerce-vo-fill" data-scalecommerce-vo-player="true"
                      data-scalecommerce-vo-player-options='{{ nativeOptions|json_encode }}'>
                     {# crossorigin: the subtitle files come from the CDN, which allows any origin. #}
-                    <video class="scalecommerce-vo-video__player" playsinline
+                    <video class="scalecommerce-vo-video__player" playsinline aria-label="{{ videoTitle }}"
                            {% if embed.tracks %}crossorigin="anonymous"{% endif %}
                            {% if embed.poster %}poster="{{ embed.poster }}"{% endif %}>
                         {% for track in embed.tracks ?? [] %}<track kind="{{ track.kind }}" srclang="{{ track.srclang }}" label="{{ track.label }}" src="{{ track.src }}"{% if track.default %} default{% endif %}>{% endfor %}
@@ -53,7 +53,7 @@
         {% else %}
             <button type="button" class="scalecommerce-vo-surface__facade"
                     data-vo-action="{{ presentation == 'lightbox' ? 'lightbox' : 'facade' }}"
-                    aria-label="{{ label|default('scalecommerce-vo.storefront.play'|trans) }}">
+                    aria-label="{% set playTitle = label ?: (embed.title ?? null) %}{{ playTitle ? 'scalecommerce-vo.storefront.playTitle'|trans({'%title%': playTitle}) : 'scalecommerce-vo.storefront.play'|trans }}">
                 {% if embed.poster %}<img class="scalecommerce-vo-surface__poster" src="{{ embed.poster }}"
                          {% if embed.posterSrcsetAttr %}srcset="{{ embed.posterSrcsetAttr }}" sizes="{{ opts.posterSizes ?? '(min-width: 1280px) 1280px, 100vw' }}"{% endif %}
                          alt="" loading="lazy" decoding="async">{% endif %}

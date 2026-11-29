@@ -128,6 +128,8 @@ export default class ScalecommerceVoBlocks extends window.PluginBaseClass {
             ? 'scalecommerce-vo-video__player'
             : 'scalecommerce-vo-video__player scalecommerce-vo-video__player--contain';
         video.setAttribute('playsinline', '');
+        // The accessible name of the player built after the click: the title of the video.
+        video.setAttribute('aria-label', this._title());
         const playback = resolvePlayback(nativeOptions);
         video.controls = playback.controls;
         video.loop = playback.loop;

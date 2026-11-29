@@ -328,13 +328,26 @@ export function destroyVideoSource(video) {
 
 /**
  * Marks a player wrapper as unavailable: the poster stays visible, controls are removed and a
- * short notice (CSS ::after from data-vo-unavailable) is shown.
+ * short notice is shown as text in a live region (`role="status"`), so assistive technology
+ * announces it. The region is inserted empty and filled right after, which is what makes screen
+ * readers announce a region that did not exist before.
  */
 export function markUnavailable(wrapper, video, label) {
     video.controls = false;
     video.removeAttribute('src');
     wrapper.classList.add('scalecommerce-vo-video--unavailable');
-    wrapper.setAttribute('data-vo-unavailable', label || 'Video unavailable');
+    const text = label || 'Video unavailable';
+    wrapper.setAttribute('data-vo-unavailable', text);
+    let notice = wrapper.querySelector('.scalecommerce-vo-video__notice');
+    if (!notice) {
+        notice = document.createElement('div');
+        notice.className = 'scalecommerce-vo-video__notice';
+        notice.setAttribute('role', 'status');
+        wrapper.appendChild(notice);
+    }
+    window.setTimeout(() => {
+        notice.textContent = text;
+    }, 50);
 }
 
 /**
