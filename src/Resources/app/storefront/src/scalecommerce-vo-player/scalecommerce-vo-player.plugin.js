@@ -104,8 +104,17 @@ export default class ScalecommerceVoPlayer extends window.PluginBaseClass {
             return;
         }
         attached.then(() => {
-            if (!this._destroyed && !this.el.classList.contains('scalecommerce-vo-video--unavailable')) {
-                this._unbindToggle = bindPlaybackToggle(this.video, this.toggle, this.options);
+            if (
+                !this._destroyed &&
+                !this.el.classList.contains(
+                    'scalecommerce-vo-video--unavailable'
+                )
+            ) {
+                this._unbindToggle = bindPlaybackToggle(
+                    this.video,
+                    this.toggle,
+                    this.options
+                );
             }
         });
     }

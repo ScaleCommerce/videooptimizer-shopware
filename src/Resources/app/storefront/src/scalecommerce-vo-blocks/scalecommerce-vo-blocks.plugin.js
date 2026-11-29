@@ -79,7 +79,9 @@ export default class ScalecommerceVoBlocks extends window.PluginBaseClass {
             return;
         }
         // A <video> without controls is not focusable on its own: the pause/play button takes the focus.
-        const toggle = player.querySelector?.('.scalecommerce-vo-video__toggle');
+        const toggle = player.querySelector?.(
+            '.scalecommerce-vo-video__toggle'
+        );
         if (target.tagName === 'VIDEO' && !target.controls && toggle) {
             toggle.focus({ preventScroll: true });
             return;
