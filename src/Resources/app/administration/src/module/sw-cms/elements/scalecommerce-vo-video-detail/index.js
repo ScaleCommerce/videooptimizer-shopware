@@ -11,6 +11,7 @@ Shopware.Service('cmsService').registerCmsElement({
     defaultConfig: {
         videoUuid: { source: 'static', value: null },
         libraryId: { source: 'static', value: null },
+        listCategoryId: { source: 'static', value: null },
         playerMode: { source: 'static', value: 'native' },
         showControls: { source: 'static', value: true },
         autoplay: { source: 'static', value: false },

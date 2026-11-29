@@ -43,6 +43,10 @@ Shopware.Component.register('scalecommerce-vo-video-detail-config', {
             this.element.config.videoUuid.value = uuid;
             this.$emit('element-update', this.element);
         },
+        onListPageChange(categoryId) {
+            this.element.config.listCategoryId.value = categoryId || null;
+            this.$emit('element-update', this.element);
+        },
         onPlayerModeChange(mode) {
             this.element.config.playerMode.value = mode;
             this.$emit('element-update', this.element);

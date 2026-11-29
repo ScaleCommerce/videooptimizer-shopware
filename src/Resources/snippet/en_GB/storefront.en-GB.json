@@ -13,6 +13,7 @@
             "scene": "Scene %number%",
             "sceneAria": "%time% %label%",
             "videoNotFound": "This video was not found.",
+            "videoBackToList": "Back to all videos",
             "listPagination": "More videos",
             "listNext": "More videos",
             "listFirst": "Back to the first videos",

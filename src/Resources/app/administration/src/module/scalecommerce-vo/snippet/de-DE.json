@@ -374,6 +374,8 @@
             "blockLabel": "VideoOptimizer Videodetail",
             "defaultVideo": "Standardvideo",
             "libraryHint": "Das gezeigte Video kommt aus der URL (?vo_video=...) und muss zu Ihrer VideoOptimizer-Organisation gehören (und zu dieser Bibliothek, falls eine gewählt ist); ohne Video in der URL wird das Standardvideo gezeigt.",
+            "listPage": "Seite mit der Videoliste",
+            "listPageHelp": "Optionale Seite mit einem \"VideoOptimizer-Videolisten\"-Element; der Hinweis \"Video nicht gefunden\" verlinkt dorthin zurück.",
             "titlePlaceholder": "Videotitel"
         },
         "productVideo": {

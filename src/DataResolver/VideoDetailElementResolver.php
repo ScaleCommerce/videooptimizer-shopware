@@ -58,6 +58,9 @@ class VideoDetailElementResolver extends AbstractCmsElementResolver
 
         [$uuid, $fromUrl] = $this->requestedVideo($slot, $resolverContext);
         $config = $slot->getFieldConfig();
+        // Optional page with the video list, for the way back from "not found".
+        $listCategoryId = $config->get('listCategoryId')?->getValue();
+        $struct->setListCategoryId(is_string($listCategoryId) && preg_match('/^[0-9a-f]{32}$/iD', $listCategoryId) === 1 ? $listCategoryId : null);
         if ($uuid === null) {
             // A malformed value in the URL must not fall back to the default video.
             $struct->setNotFound($fromUrl);
