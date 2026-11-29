@@ -3,6 +3,7 @@
 namespace ScaleCommerce\VideoOptimizer;
 
 use ScaleCommerce\VideoOptimizer\DependencyInjection\HttpProxyConfiguredPass;
+use ScaleCommerce\VideoOptimizer\DependencyInjection\OwnershipIndexPoolPass;
 use Shopware\Core\Framework\Plugin;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
@@ -16,5 +17,6 @@ class ScaleVideoOptimizer extends Plugin
         parent::build($container);
 
         $container->addCompilerPass(new HttpProxyConfiguredPass());
+        $container->addCompilerPass(new OwnershipIndexPoolPass());
     }
 }
