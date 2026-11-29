@@ -137,7 +137,7 @@
                 class="scalecommerce-vo-gallery__card"
                 :class="{
                     'is-selected': video.uuid === selectedUuid,
-                    'is-selectable': mode === 'select' && video.status === 'ready'
+                    'is-selectable': mode === 'select' && !readonly && video.status === 'ready'
                 }"
                 @click="onSelect(video)">
                 <div class="scalecommerce-vo-gallery__poster">
@@ -148,7 +148,7 @@
                     <button
                         type="button"
                         class="scalecommerce-vo-gallery__title"
-                        :disabled="video.status !== 'ready'"
+                        :disabled="video.status !== 'ready' || readonly"
                         :aria-pressed="mode === 'select' ? String(video.uuid === selectedUuid) : null"
                         :title="video.title || video.uuid"
                         @click.stop="onSelect(video)">

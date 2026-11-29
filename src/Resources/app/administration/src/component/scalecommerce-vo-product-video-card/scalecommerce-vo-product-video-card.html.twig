@@ -27,6 +27,7 @@
         :library-id="selectedLibraryId"
         :selected-uuid="shown.uuid"
         mode="select"
+        :readonly="!canEdit"
         @select="onVideoSelect"
         @upload-complete="onVideoSelect" />
 

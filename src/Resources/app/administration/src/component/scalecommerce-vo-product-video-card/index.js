@@ -125,6 +125,10 @@ Shopware.Component.register('scalecommerce-vo-product-video-card', {
             }
         },
         update(values) {
+            // Without product.editor the card is read-only: nothing may change the draft.
+            if (!this.canEdit) {
+                return;
+            }
             this.product.customFields = withProductVideo(
                 this.product.customFields,
                 values

@@ -24,6 +24,8 @@ Component.register('scalecommerce-vo-video-gallery', {
         libraryId: { type: String, required: false, default: null },
         selectedUuid: { type: String, required: false, default: null },
         mode: { type: String, required: false, default: 'select' },
+        // Read-only: no selecting and no upload or import (the user may not change what the gallery chooses).
+        readonly: { type: Boolean, required: false, default: false },
     },
 
     emits: ['select', 'upload-complete', 'renamed', 'deleted'],
@@ -69,7 +71,7 @@ Component.register('scalecommerce-vo-video-gallery', {
 
     computed: {
         canCreate() {
-            return this.acl.can('scalecommerce_vo.creator');
+            return !this.readonly && this.acl.can('scalecommerce_vo.creator');
         },
         canUpdate() {
             return this.acl.can('scalecommerce_vo.editor');
@@ -310,7 +312,11 @@ Component.register('scalecommerce-vo-video-gallery', {
                 }
                 return;
             }
-            if (this.mode !== 'select' || video.status !== 'ready') {
+            if (
+                this.mode !== 'select' ||
+                this.readonly ||
+                video.status !== 'ready'
+            ) {
                 return;
             }
             this.$emit('select', video.uuid);
