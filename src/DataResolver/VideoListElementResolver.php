@@ -101,6 +101,10 @@ class VideoListElementResolver extends AbstractCmsElementResolver
         }
         if ($page['failed']) {
             $struct->setError(true);
+            if ($struct->getCursor() !== null) {
+                // A follow-up page driven by the URL that cannot be answered now: 503, not an empty 200.
+                $this->client->markTemporarilyUnavailable();
+            }
 
             return;
         }

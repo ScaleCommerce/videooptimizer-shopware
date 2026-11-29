@@ -109,6 +109,24 @@ class VideoDetailMetaSubscriberTest extends TestCase
         static::assertSame('Page title', $meta->getMetaTitle());
     }
 
+    public function testATemporarilyUnavailablePageIsNotMarkedNoindexAndGetsNoVideoText(): void
+    {
+        $meta = $this->meta();
+        $meta->setCanonical('https://shop.example/videos/');
+        $detail = $this->detail('Secret title');
+        $detail->setVideoUuid('11111111-2222-3333-4444-555555555555');
+        $detail->setUnavailable(true);
+        $page = new NavigationPage();
+        $page->setMetaInformation($meta);
+        $page->setCmsPage($this->cmsPage($detail));
+
+        (new VideoDetailMetaSubscriber())->onNavigationPageLoaded(new NavigationPageLoadedEvent($page, $this->createStub(SalesChannelContext::class), new Request(['vo_video' => '11111111-2222-3333-4444-555555555555'])));
+
+        static::assertSame('index,follow', $meta->getRobots());
+        static::assertSame('Page title', $meta->getMetaTitle());
+        static::assertSame('https://shop.example/videos/', $meta->getCanonical());
+    }
+
     public function testPagesWithoutADetailElementAreLeftAlone(): void
     {
         $meta = $this->meta();

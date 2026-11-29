@@ -247,7 +247,11 @@ cursor; other query parameters stay). A card links to a page with a `Video detai
 player in a lightbox. The cards come from one cached list request (5 minutes) and need no request per video;
 the responsive poster sizes are used for videos whose embed is cached anyway. The detail element shows the
 video from the URL (only videos of its library, anything else shows a neutral "not found" and the page is set to
-`noindex`), otherwise its default video; the page title becomes the video title.
+`noindex`), otherwise its default video; the page title becomes the video title. While the API cannot answer
+(outage, rate limit, exhausted lookup budget) the page says "temporarily unavailable" and is answered with
+`503` and `Retry-After: 60` (no `noindex`, no video title; a follow-up list page likewise). Videos from the URL
+that are not cached yet need one API lookup each: 30 per minute for the whole shop, of which one visitor (IP,
+IPv6 per /64) can use 10; verified videos are remembered for 24 hours (changes in the admin or via webhook drop them).
 
 **Video with chapters.** The player (shown directly) with 3-10 scene previews below it: the video's ten
 automatic thumbnails, spread evenly, labelled with their start time and optional titles (one per line). A click

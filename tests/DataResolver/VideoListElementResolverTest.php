@@ -175,6 +175,19 @@ class VideoListElementResolverTest extends TestCase
         static::assertSame([], $slot->getData()->getItems());
     }
 
+    public function testAFailedFollowUpPageIsMarkedTemporarilyUnavailableButAFailedFirstPageIsNot(): void
+    {
+        $followUp = $this->createMock(VideoOptimizerClient::class);
+        $followUp->method('storefrontVideoPage')->willReturn(['items' => [], 'nextCursor' => null, 'failed' => true]);
+        $followUp->expects(static::once())->method('markTemporarilyUnavailable');
+        $this->enrich($followUp, $this->slot(['libraryId' => 'lib-1']), ['vo_cursor_slot1' => 'cur_2']);
+
+        $first = $this->createMock(VideoOptimizerClient::class);
+        $first->method('storefrontVideoPage')->willReturn(['items' => [], 'nextCursor' => null, 'failed' => true]);
+        $first->expects(static::never())->method('markTemporarilyUnavailable');
+        $this->enrich($first, $this->slot(['libraryId' => 'lib-1']));
+    }
+
     public function testWithoutALibraryNothingIsFetched(): void
     {
         $client = $this->createMock(VideoOptimizerClient::class);

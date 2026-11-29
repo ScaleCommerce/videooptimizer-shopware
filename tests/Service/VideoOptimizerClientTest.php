@@ -243,6 +243,26 @@ class VideoOptimizerClientTest extends TestCase
         static::assertSame('missing', $this->clientFor('::ffff:5.6.7.8', $http, $cache)->storefrontVideoOwner('y')['status']);
     }
 
+    public function testACursorTheApiRejectsWithBadRequestFallsBackToTheFirstPage(): void
+    {
+        $queries = [];
+        $http = new MockHttpClient(function (string $method, string $url) use (&$queries): MockResponse {
+            $queries[] = $url;
+
+            return str_contains($url, 'cursor=')
+                ? new MockResponse('{}', ['http_code' => 400])
+                : new MockResponse(json_encode(['data' => [['uuid' => 'a', 'status' => 'ready']], 'pagination' => ['has_more' => false]]));
+        });
+        $state = new EmbedRenderState();
+        $client = new VideoOptimizerClient($http, $this->config(), new ArrayAdapter(), new NullLogger(), $state);
+
+        $page = $client->storefrontVideoPage('lib-1', 'bogus_cursor', 12);
+
+        static::assertFalse($page['failed']);
+        static::assertSame('a', $page['items'][0]['uuid']);
+        static::assertFalse($state->isDegraded());
+    }
+
     public function testMarkingTemporarilyUnavailableSetsTheRequestAttributeAndDegrades(): void
     {
         $stack = new RequestStack();

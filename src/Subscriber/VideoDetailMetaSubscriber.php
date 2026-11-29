@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * The page title of a page with a video detail element is the title of the shown video, and a
- * "not found" or temporarily unavailable detail page is kept out of the search index (and never gets a video title).
+ * "not found" detail page is kept out of the search index and a temporarily unavailable one never gets a video title.
  */
 class VideoDetailMetaSubscriber implements EventSubscriberInterface
 {
@@ -47,9 +47,13 @@ class VideoDetailMetaSubscriber implements EventSubscriberInterface
         if (!$detail instanceof VideoDetailStruct) {
             return;
         }
-        if ($detail->isNotFound() || $detail->isUnavailable()) {
+        if ($detail->isNotFound()) {
             $meta->setRobots('noindex,follow');
 
+            return;
+        }
+        if ($detail->isUnavailable()) {
+            // Temporary (the response is a 503): no video text, and no noindex, which would drop the page from the index.
             return;
         }
         // A verified video: its own title, description and canonical (one URL per video).

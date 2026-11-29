@@ -23,6 +23,10 @@ use Symfony\Contracts\Service\ResetInterface;
 
 class VideoOptimizerClient implements ResetInterface
 {
+    /**
+     * Request attribute: the page of this request shows a URL-driven detail or list page that cannot be answered now.
+     */
+    public const TEMPORARILY_UNAVAILABLE_ATTRIBUTE = '_scalecommerce_vo_temporarily_unavailable';
     private const DEFAULT_BASE_URL = 'https://api.videooptimizer.eu/api/v1';
     private const DEFAULT_EMBED_BASE_URL = 'https://player.videooptimizer.eu';
     private const PAGE_LIMIT = 100;
@@ -425,13 +429,13 @@ class VideoOptimizerClient implements ResetInterface
      *
      * @param list<string> $tags only videos carrying all of these tags
      *
-     * @return array{items: list<array<string, mixed>>, nextCursor: ?string, failed: bool}
+     * @return array{items: list<array<string, mixed>>, nextCursor: ?string, failed: bool, badCursor?: bool}
      */
     public function storefrontVideoPage(string $libraryId, ?string $cursor, int $limit, array $tags = []): array
     {
         $limit = max(1, min($limit, self::PAGE_LIMIT));
         $cursor = $cursor !== null && preg_match(self::CURSOR_PATTERN, $cursor) === 1 ? $cursor : null;
-        $tags = array_values(array_filter($tags, static fn (mixed $tag): bool => \is_string($tag) && $tag !== ''));
+        $tags = array_values(array_filter($tags, static fn (string $tag): bool => $tag !== ''));
         $key = 'scalecommerce_vo_list_' . hash('sha256', implode('|', [$libraryId, (string) $cursor, $limit, implode(',', $tags)]));
         $path = '/libraries/' . $this->pathId($libraryId) . '/videos';
         $failed = ['items' => [], 'nextCursor' => null, 'failed' => true];
@@ -473,6 +477,12 @@ class VideoOptimizerClient implements ResetInterface
                     }
                 }
             } catch (\Throwable $e) {
+                if ($cursor !== null && $e instanceof VideoOptimizerApiException && $e->getStatusCode() === 400) {
+                    // A cursor that passed the pattern but the API rejects is invalid for good, not a temporary state.
+                    $item->expiresAfter(self::STOREFRONT_LIST_CACHE_TTL);
+
+                    return ['items' => [], 'nextCursor' => null, 'failed' => false, 'badCursor' => true];
+                }
                 if ($cursor === null && $this->indicatesApiUnavailable($e)) {
                     $this->markEmbedApiUnavailable();
                 }
@@ -498,7 +508,12 @@ class VideoOptimizerClient implements ResetInterface
             return ['items' => $items, 'nextCursor' => $next, 'failed' => false];
         });
 
-        if (($result['failed'] ?? false) === true) {
+        if (isset($result['badCursor'])) {
+            // Like a cursor that fails the pattern: the first page.
+            return $this->storefrontVideoPage($libraryId, null, $limit, $tags);
+        }
+
+        if ($result['failed']) {
             $this->availability->markDegraded();
         }
 
@@ -520,6 +535,18 @@ class VideoOptimizerClient implements ResetInterface
         $value = $item->isHit() ? $item->get() : null;
 
         return is_array($value) && ($value['__scvo_failed'] ?? false) !== true ? $value : null;
+    }
+
+    /**
+     * The page shows a URL-driven video detail or list page that cannot be answered right now: it is
+     * answered with 503 and Retry-After instead of a 200 (and never gets noindex).
+     */
+    public function markTemporarilyUnavailable(): void
+    {
+        $this->availability->markDegraded();
+        // On the request of the page, not in the shared state: ESI fragments (the header) are rendered
+        // while the state is still set and must keep their 200.
+        $this->requestStack?->getCurrentRequest()?->attributes->set(self::TEMPORARILY_UNAVAILABLE_ATTRIBUTE, true);
     }
 
     /**
@@ -592,11 +619,11 @@ class VideoOptimizerClient implements ResetInterface
             return ['status' => 'ok', 'library' => \is_string($id) && $id !== '' ? $id : null];
         });
 
-        if (($result['status'] ?? null) === 'unavailable') {
+        if ($result['status'] === 'unavailable') {
             $this->availability->markDegraded();
         }
 
-        return \is_array($result) && isset($result['status']) ? $result : $unavailable;
+        return $result;
     }
 
     /**

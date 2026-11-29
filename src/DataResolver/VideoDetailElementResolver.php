@@ -17,7 +17,8 @@ use Shopware\Core\Content\Cms\DataResolver\ResolverContext\ResolverContext;
  * the default video of the element when the URL carries none. A UUID from the URL is only accepted
  * for videos of the token's organization (and of the element's library, if one is chosen); an invalid,
  * unknown or foreign one shows a neutral "not found" (no title anywhere, no details about why) and no
- * player; while the API cannot answer the element says so ("temporarily unavailable").
+ * player; while the API cannot answer the element says so ("temporarily unavailable") and the page is answered
+ * with 503 and Retry-After (EmbedPageCacheSubscriber), never with noindex.
  */
 class VideoDetailElementResolver extends AbstractCmsElementResolver
 {
@@ -71,6 +72,7 @@ class VideoDetailElementResolver extends AbstractCmsElementResolver
             $this->client->markVideoRendered($uuid);
             if ($owner['status'] === 'unavailable') {
                 $struct->setUnavailable(true);
+                $this->client->markTemporarilyUnavailable();
 
                 return;
             }
@@ -87,10 +89,22 @@ class VideoDetailElementResolver extends AbstractCmsElementResolver
         $struct->setPlayerMode($surface['playerMode']);
         $struct->setEmbedUrl($surface['embedUrl']);
         $struct->setLayout($surface['layout']);
+        if ($surface['error'] && $fromUrl && ($surface['missing'] ?? false)) {
+            // The owner check said "yours" (cached for a day), but the video is gone (deleted without a webhook):
+            // forget the stale answers and show "not found", which is an answer, not a temporary state.
+            $this->client->forgetEmbed($uuid);
+            $struct->setVideoUuid(null);
+            $struct->setNotFound(true);
+
+            return;
+        }
         if ($surface['error']) {
             // The video exists, the player data could not be loaded: a temporary problem.
             $struct->setUnavailable($fromUrl);
             $struct->setError(!$fromUrl);
+            if ($fromUrl) {
+                $this->client->markTemporarilyUnavailable();
+            }
 
             return;
         }
