@@ -2,7 +2,7 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [2.2.1] - 2026-11-29
 
 ### Upgrade
 - `composer.json` requires `shopware/storefront` (same range as `shopware/core`); a shop without the storefront bundle can no longer install or update the plugin ([#66](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/66)).
