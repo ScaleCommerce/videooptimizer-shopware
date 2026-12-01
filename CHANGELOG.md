@@ -2,6 +2,11 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- `jsonLd` and `playbackToggle` set to `false` from the console without `--json` (stored as the string "false") stayed on; both now parse the stored value like `blockPrivateNetworks` ([#84](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/84))
+
 ## [2.4.3] - 2026-12-01
 
 ### Upgrade

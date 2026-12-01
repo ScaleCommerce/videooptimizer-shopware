@@ -979,6 +979,38 @@ class VideoOptimizerClientTest extends TestCase
         static::assertFalse($this->client(new MockHttpClient(), $config)->playbackToggleEnabled());
     }
 
+    /**
+     * `system:config:set <key> false` without `--json` stores the string "false"; it must switch the setting off too.
+     *
+     * @return iterable<string, array{mixed, bool}>
+     */
+    public static function storedFlagValues(): iterable
+    {
+        yield 'unset' => [null, true];
+        yield 'bool true' => [true, true];
+        yield 'bool false' => [false, false];
+        yield 'string "false" (console without --json)' => ['false', false];
+        yield 'string "0"' => ['0', false];
+        yield 'string "off"' => ['off', false];
+        yield 'string "no"' => ['no', false];
+        yield 'int 0' => [0, false];
+        yield 'string "true"' => ['true', true];
+        yield 'string "1"' => ['1', true];
+        yield 'int 1' => [1, true];
+        yield 'empty string' => ['', true];
+        yield 'unparseable string' => ['maybe', true];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('storedFlagValues')]
+    public function testSwitchesParseTheStoredValue(mixed $stored, bool $expected): void
+    {
+        foreach (['jsonLd' => 'jsonLdEnabled', 'playbackToggle' => 'playbackToggleEnabled'] as $key => $method) {
+            $config = $this->createStub(SystemConfigService::class);
+            $config->method('get')->willReturnMap([['ScaleVideoOptimizer.config.' . $key, null, $stored]]);
+            static::assertSame($expected, $this->client(new MockHttpClient(), $config)->{$method}(), $key);
+        }
+    }
+
     public function testGetEmbedCachesFailedLookupsForSixtySeconds(): void
     {
         $count = 0;
