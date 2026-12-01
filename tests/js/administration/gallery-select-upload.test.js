@@ -35,3 +35,19 @@ describe('gallery selection mode (#52)', () => {
         expect(selectMode).toContain(':title="statusLabel(video.status)"');
     });
 });
+
+describe('gallery status badge (#85)', () => {
+    // sw-label's own CSS (position: relative) loads after ours and would pull the badge out of the poster's corner,
+    // so it sits in a wrapper of our own that is positioned absolutely.
+    it('wraps the badge in its own positioned element in both modes', () => {
+        const wrapped = twig.match(/<span class="scalecommerce-vo-gallery__status">\s*<sw-label class="scalecommerce-vo-gallery__status-label"/g) || [];
+        expect(wrapped).toHaveLength(2);
+        expect(twig).not.toMatch(/<sw-label[^>]*class="scalecommerce-vo-gallery__status"/);
+    });
+
+    it('positions the wrapper, and styles the label with two classes so sw-label cannot win', () => {
+        const scss = readFileSync(fileURLToPath(new URL('../../../src/Resources/app/administration/src/component/scalecommerce-vo-video-gallery/scalecommerce-vo-video-gallery.scss', import.meta.url)), 'utf8');
+        expect(scss).toMatch(/&__status \{\s*position: absolute;/);
+        expect(scss).toMatch(/&__status \{[^}]*\.scalecommerce-vo-gallery__status-label \{\s*margin: 0;/);
+    });
+});
