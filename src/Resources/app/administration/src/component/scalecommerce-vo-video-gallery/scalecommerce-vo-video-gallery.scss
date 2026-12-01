@@ -74,8 +74,14 @@
         position: absolute;
         top: 4px;
         left: 4px;
-        margin: 0;
+        display: flex;
         max-width: calc(100% - 40px);
+
+        // Two classes, so this beats sw-label's own margin whatever the load order.
+        .scalecommerce-vo-gallery__status-label {
+            margin: 0;
+            max-width: 100%;
+        }
     }
 
     // Selected state: checkmark in the corner of the poster next to the blue outline.

@@ -2,6 +2,14 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Upgrade
+- The administration bundle changed: run `bin/console assets:install` and hard-reload the administration ([#85](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/85))
+
+### Fixed
+- Video gallery (module and the element's video picker): the status badge sat on the right edge of the poster, clipped, instead of the top left corner; Shopware's own `sw-label` CSS overrode its position ([#85](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/85))
+
 ## [2.4.4] - 2026-12-01
 
 ### Fixed
