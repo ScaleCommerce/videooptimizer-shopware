@@ -2,7 +2,7 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [2.4.3] - 2026-12-01
 
 ### Upgrade
 - The storefront bundle and the player templates changed: run `bin/console theme:compile` and clear the cache; themes overriding the background hero, single video or surface templates should adopt the `data-vo-no-toggle` marker ([#83](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/83)).
