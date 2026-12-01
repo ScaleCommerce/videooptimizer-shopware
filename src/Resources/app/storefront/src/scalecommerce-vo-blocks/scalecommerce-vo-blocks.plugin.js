@@ -7,6 +7,7 @@ import {
     addTracks,
     bindPlaybackToggle,
     createPlaybackToggle,
+    playbackToggleDisabled,
 } from '../helper/attach-video-source';
 
 // Only one lightbox may be open at a time across the whole page (there can be several
@@ -151,6 +152,13 @@ export default class ScalecommerceVoBlocks extends window.PluginBaseClass {
             video.autoplay = true;
         }
         wrap.appendChild(video);
+        // The player is built detached (and the lightbox lives on <body>), so data-vo-no-toggle is
+        // looked up from the surface. Without the pause/play button a player built on click keeps the
+        // native controls: a theme cannot reach a <video> that only exists after the click, and a
+        // blocked play() would otherwise leave a player nobody can start or pause.
+        if (!video.controls && playbackToggleDisabled(this.el)) {
+            video.controls = true;
+        }
         if (!video.controls) {
             video.setAttribute('tabindex', '-1');
             if (autoplay) {

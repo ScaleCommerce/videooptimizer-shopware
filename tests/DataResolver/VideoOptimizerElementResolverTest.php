@@ -211,6 +211,20 @@ class VideoOptimizerElementResolverTest extends TestCase
         static::assertNull($slot->getData()->getEmbed()['jsonLd']);
     }
 
+    public function testEmbedMarksThePauseButtonAsSwitchedOffOnlyWhenTheSettingIsOff(): void
+    {
+        foreach ([[true, false], [false, true]] as [$enabled, $noToggle]) {
+            $client = $this->createStub(VideoOptimizerClient::class);
+            $client->method('getEmbed')->willReturn(['sources' => [['src' => 'https://cdn/master.m3u8', 'codec' => 'hls']], 'title' => 'Demo']);
+            $client->method('playbackToggleEnabled')->willReturn($enabled);
+
+            $slot = $this->slotWithUuid('uuid-1');
+            $this->resolver($client)->enrich($slot, $this->createStub(ResolverContext::class), new ElementDataCollection());
+
+            static::assertSame($noToggle, $slot->getData()->getEmbed()['noToggle']);
+        }
+    }
+
     public function testEmbedModeFlagsErrorWhenUpstreamVideoIsGone(): void
     {
         $client = $this->createMock(VideoOptimizerClient::class);

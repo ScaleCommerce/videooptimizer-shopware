@@ -46,6 +46,19 @@ function playMarked(video) {
     });
 }
 
+/**
+ * `data-vo-user-paused` on the <video>: paused by the visitor, e.g. through the theme's own control.
+ * While it is there, nothing starts the video by itself (autoplay when the source is attached,
+ * resuming when it scrolls back into view). A theme sets it when its control pauses (this also
+ * covers a pause before the source is attached, when no pause event fires); the plugin sets it
+ * when it sees a pause it did not cause and removes it when the video plays again.
+ */
+export const USER_PAUSED_ATTRIBUTE = 'data-vo-user-paused';
+
+export function isUserPaused(video) {
+    return video.hasAttribute?.(USER_PAUSED_ATTRIBUTE) === true;
+}
+
 export function isExpectedPlayback(video) {
     return Date.now() < (video.__scvoExpectedUntil ?? 0);
 }
@@ -60,8 +73,13 @@ export async function attachVideoSource(
         onUnplayable = () => {},
     } = {}
 ) {
+    // Autoplay is the first start only: a later source change (the MP4 fallback) must not restart a
+    // video that the visitor or the theme's own control paused in the meantime.
+    let autoplayPending = autoplay;
     const play = () => {
-        if (autoplay || shouldPlay()) {
+        const wanted = autoplayPending || shouldPlay();
+        autoplayPending = false;
+        if (wanted && !isUserPaused(video)) {
             playMarked(video);
         }
     };
@@ -76,6 +94,11 @@ export async function attachVideoSource(
             return;
         }
         failOnError();
+        if (!autoplayPending) {
+            // The autoplay attribute (players built on click) would restart a paused video on the new
+            // source; a video that was playing is resumed explicitly below.
+            video.autoplay = false;
+        }
         video.src = mp4;
         if (resumeAt > 0) {
             video.addEventListener(
@@ -86,7 +109,7 @@ export async function attachVideoSource(
                 { once: true }
             );
         }
-        if (wasPlaying) {
+        if (wasPlaying && !isUserPaused(video)) {
             // The same playback on another source: the plugin's own when the plugin started it.
             if (video.__scvoOwnPlay === true) {
                 markExpectedPlayback(video);
@@ -173,7 +196,11 @@ function attachHlsJs(Hls, video, hls, mp4, deferLoad, play, useMp4) {
                 video.removeAttribute('src');
                 // Attaching the media interrupts the play() that got us here; resume it.
                 player.on(Hls.Events.MEDIA_ATTACHED, () => {
-                    if (video.__scvoHls === player && video.paused) {
+                    if (
+                        video.__scvoHls === player &&
+                        video.paused &&
+                        !isUserPaused(video)
+                    ) {
                         video.play().catch(() => {});
                     }
                 });
@@ -207,7 +234,7 @@ function attachHlsJs(Hls, video, hls, mp4, deferLoad, play, useMp4) {
     player.on(Hls.Events.MANIFEST_PARSED, () => {
         play();
         // Attaching the media interrupts a play() requested while hls.js was loading; resume it.
-        if (playRequested && video.paused) {
+        if (playRequested && video.paused && !isUserPaused(video)) {
             video.play().catch(() => {});
         }
     });
@@ -237,7 +264,9 @@ export function observeVisibility(element, onChange) {
 
 /**
  * Plays a muted, autoplaying video only while it is visible and pauses it when it scrolls out
- * of view. Once the visitor pauses it themselves, it is not resumed automatically. `keepPlaying`
+ * of view. Once the visitor pauses it themselves (any pause the plugin did not cause, also through
+ * the theme's own control), it is marked with `data-vo-user-paused` and not resumed automatically
+ * until it plays again; a theme can set the attribute itself. `keepPlaying`
  * tells that the visitor took over, so leaving the view no longer pauses it.
  * Returns a function that stops observing.
  */
@@ -255,16 +284,24 @@ export function autoplayWhileVisible(
         }
         if (!video.ended) {
             pausedByUser = true;
+            video.setAttribute?.(USER_PAUSED_ATTRIBUTE, '');
         }
     };
     const onPlay = () => {
         pausedByUser = false;
+        video.removeAttribute?.(USER_PAUSED_ATTRIBUTE);
     };
     video.addEventListener('pause', onPause);
     video.addEventListener('play', onPlay);
     const stop = observeVisibility(observed, (visible) => {
         // A finished non-looping video is not restarted when it scrolls back into view.
-        if (visible && video.paused && !pausedByUser && !video.ended) {
+        if (
+            visible &&
+            video.paused &&
+            !pausedByUser &&
+            !isUserPaused(video) &&
+            !video.ended
+        ) {
             playMarked(video);
         } else if (!visible && !video.paused && !keepPlaying()) {
             // keepPlaying: the visitor took over (mini player), so scrolling away must not pause it.
@@ -292,11 +329,25 @@ export function motionReduced() {
 }
 
 /**
+ * True when the pause/play button is switched off for `el`: `data-vo-no-toggle` on the element or
+ * on any ancestor (set by a theme, or on the video's markup when the plugin config switches the
+ * button off). The theme then provides its own way to pause the video.
+ */
+export function playbackToggleDisabled(el) {
+    return !!el?.closest?.('[data-vo-no-toggle]');
+}
+
+/**
  * True when a native player autoplays while its native controls are off: it needs its own
- * pause/play button (WCAG 2.2.2), also when the theme makes the player non-interactive.
+ * pause/play button (WCAG 2.2.2), also when the theme makes the player non-interactive, unless
+ * the button is switched off (see playbackToggleDisabled()).
  */
 export function needsPlaybackToggle(video, options = {}) {
-    return !video.controls && resolvePlayback(options).autoplay;
+    return (
+        !video.controls &&
+        resolvePlayback(options).autoplay &&
+        !playbackToggleDisabled(video)
+    );
 }
 
 /**

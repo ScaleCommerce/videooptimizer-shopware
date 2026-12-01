@@ -508,6 +508,36 @@ class SurfaceTemplateTest extends TestCase
         static::assertStringNotContainsString('<img', $html);
     }
 
+    public function testSurfaceCarriesTheNoToggleMarkerOnlyWhenThePauseButtonIsSwitchedOff(): void
+    {
+        foreach (['direct', 'facade', 'lightbox'] as $presentation) {
+            $off = $this->render(['mp4' => 'https://cdn/v.mp4', 'noToggle' => true], $presentation);
+            static::assertMatchesRegularExpression('/<div class="scalecommerce-vo-surface"[^>]*\sdata-vo-no-toggle[\s>]/', $off);
+            static::assertStringNotContainsString('data-vo-no-toggle', $this->render(['mp4' => 'https://cdn/v.mp4', 'noToggle' => false], $presentation));
+            static::assertStringNotContainsString('data-vo-no-toggle', $this->render(['mp4' => 'https://cdn/v.mp4'], $presentation));
+        }
+    }
+
+    public function testSingleVideoCarriesTheNoToggleMarkerOnTheVideoOnlyWhenThePauseButtonIsSwitchedOff(): void
+    {
+        $off = $this->renderSingle('native', [], ['mp4' => 'https://cdn/v.mp4', 'noToggle' => true]);
+        static::assertMatchesRegularExpression('/<video class="scalecommerce-vo-video__player"[^>]*\sdata-vo-no-toggle[\s>]/', $off);
+        static::assertStringNotContainsString('data-vo-no-toggle', $this->renderSingle('native', [], ['mp4' => 'https://cdn/v.mp4', 'noToggle' => false]));
+        static::assertStringNotContainsString('data-vo-no-toggle', $this->renderSingle('native', []));
+    }
+
+    public function testHeroCarriesTheNoToggleMarkerOnTheVideoOnlyWhenThePauseButtonIsSwitchedOff(): void
+    {
+        $hero = ['videoUuid' => 'u', 'priority' => false, 'height' => 'large', 'overlay' => 'none'];
+
+        $off = $this->renderHero($hero + ['embed' => ['mp4' => 'https://cdn/v.mp4', 'noToggle' => true]]);
+        static::assertMatchesRegularExpression('/<video class="scalecommerce-vo-hero__video"[^>]*\sdata-vo-no-toggle[\s>]/', $off);
+        // The button stays in the markup (hidden); the hero plugin leaves it hidden.
+        static::assertStringContainsString('scalecommerce-vo-hero__toggle', $off);
+        static::assertStringNotContainsString('data-vo-no-toggle', $this->renderHero($hero + ['embed' => ['mp4' => 'https://cdn/v.mp4', 'noToggle' => false]]));
+        static::assertStringNotContainsString('data-vo-no-toggle', $this->renderHero($hero + ['embed' => ['mp4' => 'https://cdn/v.mp4']]));
+    }
+
     public function testJsonLdIsOutputInAScriptElement(): void
     {
         $html = $this->render(['mp4' => 'https://cdn/v.mp4', 'jsonLd' => '{"@type":"VideoObject"}'], 'facade');

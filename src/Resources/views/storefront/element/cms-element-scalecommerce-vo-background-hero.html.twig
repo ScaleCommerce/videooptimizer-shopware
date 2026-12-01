@@ -20,6 +20,7 @@
                        preload="{{ data.priority ? 'auto' : 'metadata' }}"
                        data-scalecommerce-vo-hero="true"
                        {% if data.priority %}data-scalecommerce-vo-hero-priority="true"{% endif %}
+                       {% if embed.noToggle ?? false %}data-vo-no-toggle{% endif %}
                        {% if embed.poster and (not responsivePoster or data.priority) %}poster="{{ embed.poster }}"{% endif %}
                        {% if embed.hls %}data-scalecommerce-vo-hero-hls="{{ embed.hls }}"{% endif %}
                        {% if embed.mp4 %}data-scalecommerce-vo-hero-mp4="{{ embed.mp4 }}"{% endif %}></video>

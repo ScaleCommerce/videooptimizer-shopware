@@ -447,3 +447,63 @@ describe('pause toggle after a click without controls (#59)', () => {
         expect(document.querySelector('.block .scalecommerce-vo-video__toggle')).toBeNull();
     });
 });
+
+describe('pause toggle opt-out (data-vo-no-toggle)', () => {
+    const options = JSON.stringify({ mp4: 'https://cdn/v.mp4', controls: false });
+
+    it('adds no button when the surface carries data-vo-no-toggle (plugin setting off)', () => {
+        document.body.innerHTML = `<div class="block" data-vo-player-mode="native" data-vo-title="D" data-vo-no-toggle data-vo-native-options='${options}'>
+            <button type="button" class="facade" data-vo-action="facade">Play</button></div>`;
+        new ScalecommerceVoBlocks(document.querySelector('.block'));
+        // jsdom does not treat a <video> with controls as focusable; the call is what counts.
+        const focus = vi.spyOn(window.HTMLElement.prototype, 'focus');
+
+        document.querySelector('.facade').click();
+
+        const video = document.querySelector('.block video');
+        expect(document.querySelector('.block .scalecommerce-vo-video__toggle')).toBeNull();
+        // Without the button the player keeps its native controls and takes the focus.
+        expect(video.controls).toBe(true);
+        expect(focus.mock.contexts).toContain(video);
+        focus.mockRestore();
+    });
+
+    it('adds no button to the lightbox player when an ancestor carries data-vo-no-toggle', () => {
+        document.body.innerHTML = `<section data-vo-no-toggle><div class="block" data-vo-player-mode="native" data-vo-title="D" data-vo-native-options='${options}'>
+            <button type="button" class="facade" data-vo-action="lightbox">Play</button></div></section>`;
+        new ScalecommerceVoBlocks(document.querySelector('.block'));
+
+        document.querySelector('.facade').click();
+
+        expect(document.querySelector('.scalecommerce-vo-lightbox video').controls).toBe(true);
+        expect(document.querySelector('.scalecommerce-vo-lightbox .scalecommerce-vo-video__toggle')).toBeNull();
+    });
+
+    it('keeps the native controls on a player built without controls, so it stays usable when play() is blocked', async () => {
+        vi.mocked(window.HTMLMediaElement.prototype.play).mockImplementation(() => Promise.reject(new DOMException('blocked', 'NotAllowedError')));
+        document.body.innerHTML = `<div class="block" data-vo-player-mode="native" data-vo-title="D" data-vo-no-toggle data-vo-native-options='${options}'>
+            <button type="button" class="facade" data-vo-action="facade">Play</button></div>`;
+        new ScalecommerceVoBlocks(document.querySelector('.block'));
+
+        document.querySelector('.facade').click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        const video = document.querySelector('.block video');
+        expect(window.HTMLMediaElement.prototype.play).toHaveBeenCalled();
+        expect(video.paused).not.toBe(false);
+        expect(video.controls).toBe(true);
+        expect(video.hasAttribute('tabindex')).toBe(false);
+        expect(document.querySelector('.block .scalecommerce-vo-video__toggle')).toBeNull();
+    });
+
+    it('keeps the native controls off and adds the button when nothing suppresses it', () => {
+        document.body.innerHTML = `<div class="block" data-vo-player-mode="native" data-vo-title="D" data-vo-native-options='${options}'>
+            <button type="button" class="facade" data-vo-action="lightbox">Play</button></div>`;
+        new ScalecommerceVoBlocks(document.querySelector('.block'));
+
+        document.querySelector('.facade').click();
+
+        expect(document.querySelector('.scalecommerce-vo-lightbox video').controls).toBe(false);
+        expect(document.querySelector('.scalecommerce-vo-lightbox .scalecommerce-vo-video__toggle')).not.toBeNull();
+    });
+});

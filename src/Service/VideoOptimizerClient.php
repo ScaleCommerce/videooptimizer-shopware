@@ -399,6 +399,15 @@ class VideoOptimizerClient implements ResetInterface
     }
 
     /**
+     * Plugin setting `playbackToggle` (pause/play button on background/hero videos and on players
+     * that autoplay without controls), on unless switched off.
+     */
+    public function playbackToggleEnabled(): bool
+    {
+        return $this->systemConfig->get('ScaleVideoOptimizer.config.playbackToggle') !== false;
+    }
+
+    /**
      * True once per video and request, see EmbedRenderState::claimJsonLd().
      */
     public function claimVideoJsonLd(string $uuid): bool

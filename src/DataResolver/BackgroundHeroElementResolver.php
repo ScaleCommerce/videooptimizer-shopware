@@ -68,6 +68,8 @@ class BackgroundHeroElementResolver extends AbstractCmsElementResolver
             if ($this->isPlayable($embed)) {
                 $embed['jsonLd'] = $this->buildJsonLd($this->client, $uuid, $embed);
             }
+            // Plugin setting off: the template marks the video with data-vo-no-toggle, so the hero plugin leaves out its pause/play button.
+            $embed['noToggle'] = !$this->client->playbackToggleEnabled();
             $struct->setEmbed($embed);
         } catch (\Throwable $e) {
             $this->logger->warning('VideoOptimizer embed lookup failed; hiding background video.', [

@@ -313,3 +313,63 @@ describe('pause toggle for autoplay without controls (#59)', () => {
         expect(toggle.hidden).toBe(true);
     });
 });
+
+describe('pause toggle opt-out (data-vo-no-toggle)', () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    it('stays out when the video carries data-vo-no-toggle (plugin setting off)', async () => {
+        document.body.innerHTML = `
+            <div class="scalecommerce-vo-video">
+                <video class="scalecommerce-vo-video__player" data-vo-no-toggle></video>
+                <button type="button" class="scalecommerce-vo-video__toggle" hidden aria-label="Pause video"></button>
+            </div>`;
+        const el = document.querySelector('.scalecommerce-vo-video');
+        new ScalecommerceVoPlayer(el, { autoplay: true, controls: false, mp4: 'https://cdn/v.mp4' });
+        await flush();
+        observers.forEach((observer) => observer.show(true));
+
+        expect(el.querySelector('.scalecommerce-vo-video__toggle').hidden).toBe(true);
+        // Nothing else changes: the video still autoplays without controls.
+        expect(el.querySelector('video').controls).toBe(false);
+        expect(el.querySelector('video').paused).toBe(false);
+    });
+
+    it('stays out when any ancestor carries data-vo-no-toggle', async () => {
+        document.body.innerHTML = `
+            <section data-vo-no-toggle>
+                <div class="scalecommerce-vo-video">
+                    <video class="scalecommerce-vo-video__player"></video>
+                    <button type="button" class="scalecommerce-vo-video__toggle" hidden aria-label="Pause video"></button>
+                </div>
+            </section>`;
+        const el = document.querySelector('.scalecommerce-vo-video');
+        new ScalecommerceVoPlayer(el, { autoplay: true, controls: false, mp4: 'https://cdn/v.mp4' });
+        await flush();
+
+        expect(el.querySelector('.scalecommerce-vo-video__toggle').hidden).toBe(true);
+    });
+
+    it('keeps a pause from the theme\'s own control when the player scrolls out and back in', async () => {
+        document.body.innerHTML = `
+            <div class="scalecommerce-vo-video">
+                <video class="scalecommerce-vo-video__player" data-vo-no-toggle></video>
+                <button type="button" class="scalecommerce-vo-video__toggle" hidden aria-label="Pause video"></button>
+            </div>`;
+        const el = document.querySelector('.scalecommerce-vo-video');
+        const video = el.querySelector('video');
+        new ScalecommerceVoPlayer(el, { autoplay: true, controls: false, mp4: 'https://cdn/v.mp4' });
+        await flush();
+        observers.forEach((observer) => observer.show(true));
+        expect(video.paused).toBe(false);
+
+        // The theme's control pauses the video directly.
+        video.pause();
+        const play = vi.mocked(window.HTMLMediaElement.prototype.play);
+        play.mockClear();
+        observers.forEach((observer) => observer.show(false));
+        observers.forEach((observer) => observer.show(true));
+
+        expect(play).not.toHaveBeenCalled();
+        expect(video.paused).toBe(true);
+    });
+});

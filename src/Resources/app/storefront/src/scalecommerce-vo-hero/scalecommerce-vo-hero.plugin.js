@@ -2,12 +2,15 @@ import {
     attachVideoSource,
     autoplayWhileVisible,
     destroyVideoSource,
+    playbackToggleDisabled,
+    USER_PAUSED_ATTRIBUTE,
 } from '../helper/attach-video-source';
 
 // Background video of the background-hero element: HLS with the MP4 rendition as fallback.
 // Playback starts only when the hero is visible and is paused when it scrolls away. With
 // prefers-reduced-motion or the browser's data saver, nothing plays and the poster stays; the
-// toggle button lets visitors pause or start the video themselves (WCAG 2.2.2).
+// toggle button lets visitors pause or start the video themselves (WCAG 2.2.2). `data-vo-no-toggle`
+// on the video or an ancestor leaves the button hidden (the theme brings its own control).
 // "Priority" heroes buffer right away, others load once they start playing.
 export default class ScalecommerceVoHero extends window.PluginBaseClass {
     init() {
@@ -17,9 +20,11 @@ export default class ScalecommerceVoHero extends window.PluginBaseClass {
         if (!hls && !mp4) {
             return;
         }
-        this.toggle = video
-            .closest('.scalecommerce-vo-hero')
-            ?.querySelector('.scalecommerce-vo-hero__toggle');
+        this.toggle = playbackToggleDisabled(video)
+            ? null
+            : video
+                  .closest('.scalecommerce-vo-hero')
+                  ?.querySelector('.scalecommerce-vo-hero__toggle');
 
         // Until the source is attached (hls.js may still be loading) a click on the button cannot
         // play anything; it is remembered here and honoured once the source is ready.
@@ -80,6 +85,10 @@ export default class ScalecommerceVoHero extends window.PluginBaseClass {
         const video = this.el;
         if (!this._sourceReady) {
             this._playRequested = !this._playRequested;
+            // The visitor asks for playback: an earlier pause no longer holds it back.
+            if (this._playRequested) {
+                video.removeAttribute(USER_PAUSED_ATTRIBUTE);
+            }
             this._updateToggle(!this._playRequested);
             return;
         }
