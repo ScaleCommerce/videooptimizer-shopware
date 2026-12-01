@@ -182,9 +182,8 @@ final class GuardedHttpClient implements HttpClientInterface, ResetInterface
             return false;
         }
 
-        // Not stored yet after an update from a version without the switch: guarded.
-        $switch = $this->systemConfig->get(self::SWITCH);
-        if ($switch !== null && filter_var($switch, \FILTER_VALIDATE_BOOLEAN, \FILTER_NULL_ON_FAILURE) === false) {
+        // Not stored yet after an update from a version without the switch, empty or unparseable: guarded.
+        if (!ConfigSwitch::isOn($this->systemConfig->get(self::SWITCH))) {
             return false;
         }
 

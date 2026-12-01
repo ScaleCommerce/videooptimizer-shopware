@@ -395,7 +395,7 @@ class VideoOptimizerClient implements ResetInterface
      */
     public function jsonLdEnabled(): bool
     {
-        return $this->systemConfig->get('ScaleVideoOptimizer.config.jsonLd') !== false;
+        return ConfigSwitch::isOn($this->systemConfig->get('ScaleVideoOptimizer.config.jsonLd'));
     }
 
     /**
@@ -404,7 +404,7 @@ class VideoOptimizerClient implements ResetInterface
      */
     public function playbackToggleEnabled(): bool
     {
-        return $this->systemConfig->get('ScaleVideoOptimizer.config.playbackToggle') !== false;
+        return ConfigSwitch::isOn($this->systemConfig->get('ScaleVideoOptimizer.config.playbackToggle'));
     }
 
     /**
