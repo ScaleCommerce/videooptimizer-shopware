@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { control, V_ALPHA, V_UNKNOWN } from '../helpers/fake';
-import { createContent, CATEGORY_URL, DETAIL_URL } from '../helpers/shop';
+import { createContent, setSystemConfig, CATEGORY_URL, DETAIL_URL } from '../helpers/shop';
 
 // The editor spec changes the page: start from the original content.
 test.beforeAll(async () => createContent());
@@ -13,6 +13,32 @@ test('renders the video markup and one VideoObject JSON-LD per video', async ({ 
     const videoObjects = jsonLd.map((text) => JSON.parse(text)).filter((item) => item['@type'] === 'VideoObject');
     expect(videoObjects.length).toBeGreaterThan(0);
     expect(videoObjects[0].name).toBe('Alpha video');
+});
+
+test('switching off the pause/play button marks the videos with data-vo-no-toggle', async ({ page }) => {
+    const heroVideo = page.locator('video.scalecommerce-vo-hero__video');
+    const heroToggle = page.locator('.scalecommerce-vo-hero__toggle');
+    await page.goto(CATEGORY_URL);
+    await expect(page.locator('[data-scalecommerce-vo-block]').first()).toBeAttached();
+    await expect(page.locator('[data-vo-no-toggle]')).toHaveCount(0);
+    // Default: the hero plugin shows its button.
+    await heroToggle.scrollIntoViewIfNeeded();
+    await expect(heroToggle).toBeVisible();
+
+    await setSystemConfig({ 'ScaleVideoOptimizer.config.playbackToggle': false });
+    try {
+        await page.goto(CATEGORY_URL);
+        // Surfaces (facade, lightbox, chapters), the single video's and the hero's <video>.
+        await expect(page.locator('[data-scalecommerce-vo-block][data-vo-no-toggle]').first()).toBeAttached();
+        await expect(page.locator('video.scalecommerce-vo-video__player[data-vo-no-toggle]').first()).toBeAttached();
+        await expect(heroVideo).toHaveAttribute('data-vo-no-toggle', '');
+        // At runtime: the hero plugin attached the source (it plays while visible), the button stays hidden.
+        await heroVideo.scrollIntoViewIfNeeded();
+        await expect.poll(async () => heroVideo.evaluate((el: HTMLVideoElement) => !el.paused && el.currentTime > 0)).toBe(true);
+        await expect(heroToggle).toBeHidden();
+    } finally {
+        await setSystemConfig({ 'ScaleVideoOptimizer.config.playbackToggle': null });
+    }
 });
 
 test('a category link of the core link field becomes the URL of the category', async ({ page, request }) => {

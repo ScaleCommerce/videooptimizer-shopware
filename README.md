@@ -169,6 +169,7 @@ Under **Settings → System → Plugins → VideoOptimizer**:
 | `apiBaseUrl` | API base URL, must be `https://`. Default: `https://api.videooptimizer.eu/api/v1`. |
 | `embedBaseUrl` | Public host serving the hosted embed player, must be `https://`. Default: `https://player.videooptimizer.eu`. Existing installations that still use `https://videooptimizer.eu` keep working. |
 | `jsonLd` | Output a schema.org `VideoObject` (JSON-LD) once per video on a page (default on). Switch off if your theme or SEO plugin already outputs one. Like all plugin settings it is global, not per sales channel. |
+| `playbackToggle` | Pause/play button on background/hero videos and on native players that autoplay without controls (default on). Switch off only if your theme brings its own control, see [Pause/play button](#pauseplay-button). Global, like `jsonLd`. |
 | `ownershipIndexInterval` | Minutes between rebuilds of the ownership index (5 to 1440, default 15), see [Video detail at scale](#video-detail-at-scale). |
 | `lookupBudgetSite` / `lookupBudgetClient` | Uncached lookups per minute for the whole shop (default 30) and per client (default 10), 1 to 1000: video detail pages while the ownership index is missing, incomplete or the video not ready, and list follow-up pages (cursors from the URL). |
 | `blockPrivateNetworks` | Refuse connections to private, loopback and link-local addresses, also behind host names and redirects (default on). Switch off for a self-hosted VideoOptimizer on a private network; not applied behind an outbound proxy. |
@@ -314,6 +315,37 @@ In another content language the card shows the default language's video (marked 
 <sub>Media split and background hero placed in the Shopping Experiences editor.</sub>
 
 </div>
+
+### Pause/play button
+
+Videos that move by themselves get a visible, keyboard-reachable pause/play button (WCAG 2.2.2 Pause, Stop,
+Hide): the background hero and native players that autoplay without controls (also when opened from a poster or
+in the lightbox). Themes that bring their own control can leave it out:
+
+- **For the whole shop:** switch off **Pause/play button for moving videos** (`playbackToggle`) in the plugin
+  configuration. The plugin then renders `data-vo-no-toggle` on its videos. Like all plugin settings it is global;
+  values saved for a single sales channel are ignored.
+- **For a single video or a part of the page:** add the HTML attribute `data-vo-no-toggle` to the `<video>`, to
+  the surface element (`.scalecommerce-vo-surface` / `[data-scalecommerce-vo-block]`) or to any ancestor (a CMS
+  section, a block wrapper, even `<body>`), e.g. in a theme template override. The attribute works by presence,
+  its value is ignored, and it applies regardless of the plugin setting.
+
+Players built on click (poster/facade, lightbox, product gallery) cannot be reached by a theme control before the
+click, so without the button they keep the browser's native controls, even if the video's theme switches them
+off. Players rendered directly in the page and the background hero are otherwise unchanged: autoplay, muted
+start, visibility and `prefers-reduced-motion` behave as before.
+
+**Pause from the theme's control.** When your control pauses a video, set `data-vo-user-paused` on the `<video>`
+(by presence) and remove it when the visitor starts the video again. While it is there, the plugin starts nothing
+by itself: no autoplay when the source is attached, no resume when the video scrolls back into view. This also
+covers a pause before the source is attached, when no `pause` event fires. The plugin sets the attribute itself
+when it notices a pause it did not cause, and removes it when the video plays again.
+
+> [!IMPORTANT]
+> Without the button, your theme must provide another way to pause moving content that plays longer than five
+> seconds (WCAG 2.2.2). Videos that do not start by themselves (`prefers-reduced-motion`, the data saver, or
+> autoplay blocked by the browser, e.g. iOS Low Power Mode or Safari's autoplay policy) stay on their poster; the
+> button is otherwise the way to start them, so your control should offer play as well.
 
 ## Troubleshooting
 

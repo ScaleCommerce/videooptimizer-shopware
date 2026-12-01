@@ -970,6 +970,15 @@ class VideoOptimizerClientTest extends TestCase
         static::assertFalse($this->client(new MockHttpClient(), $config)->jsonLdEnabled());
     }
 
+    public function testPlaybackToggleIsOnUnlessSwitchedOff(): void
+    {
+        static::assertTrue($this->client(new MockHttpClient())->playbackToggleEnabled());
+
+        $config = $this->createStub(SystemConfigService::class);
+        $config->method('get')->willReturnMap([['ScaleVideoOptimizer.config.playbackToggle', null, false]]);
+        static::assertFalse($this->client(new MockHttpClient(), $config)->playbackToggleEnabled());
+    }
+
     public function testGetEmbedCachesFailedLookupsForSixtySeconds(): void
     {
         $count = 0;

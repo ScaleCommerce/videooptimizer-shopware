@@ -219,6 +219,34 @@ describe('attachVideoSource', () => {
         expect(video.play).not.toHaveBeenCalled();
     });
 
+    it('does not restart an autoplayed video that was paused before the MP4 fallback', async () => {
+        const video = fakeVideo();
+        video.autoplay = true;
+        await attachVideoSource(video, { hls: 'https://cdn/master.m3u8', mp4: 'https://cdn/1080p.mp4' }, { autoplay: true });
+        Hls.instances[0].emit(Hls.Events.MANIFEST_PARSED);
+        expect(video.play).toHaveBeenCalledOnce();
+
+        // The visitor or the theme's own control pauses; then hls.js fails.
+        video.pause();
+        video.play.mockClear();
+        Hls.instances[0].emit(Hls.Events.ERROR, { fatal: true });
+
+        expect(video.src).toBe('https://cdn/1080p.mp4');
+        expect(video.play).not.toHaveBeenCalled();
+        // The browser would otherwise start the new source by itself.
+        expect(video.autoplay).toBe(false);
+    });
+
+    it('still autoplays the MP4 when hls.js fails before the first start', async () => {
+        const video = fakeVideo();
+        await attachVideoSource(video, { hls: 'https://cdn/master.m3u8', mp4: 'https://cdn/1080p.mp4' }, { autoplay: true });
+
+        Hls.instances[0].emit(Hls.Events.ERROR, { fatal: true });
+
+        expect(video.src).toBe('https://cdn/1080p.mp4');
+        expect(video.play).toHaveBeenCalledOnce();
+    });
+
     it('resumes playback when the native HLS source fails over to MP4 (#28)', async () => {
         Hls.supported = false;
         const video = fakeVideo({ nativeHls: true });
@@ -479,5 +507,96 @@ describe('MP4 fallback marking (#49)', () => {
         expect(video.__scvoOwnPlay).toBe(true);
         expect(isExpectedPlayback(video)).toBe(false);
         delete window.IntersectionObserver;
+    });
+});
+
+describe('data-vo-user-paused', () => {
+    // A real <video> (attributes), with playback stubbed like a browser's.
+    function videoElement() {
+        const video = document.createElement('video');
+        Object.defineProperty(video, 'paused', { value: true, writable: true, configurable: true });
+        video.play = vi.fn(() => {
+            video.paused = false;
+            video.dispatchEvent(new Event('play'));
+            return Promise.resolve();
+        });
+        video.pause = vi.fn(() => {
+            video.paused = true;
+            video.dispatchEvent(new Event('pause'));
+        });
+        video.canPlayType = () => '';
+        return video;
+    }
+
+    let observerCallback;
+    const setVisible = (visible) => observerCallback([{ isIntersecting: visible }]);
+
+    beforeEach(() => {
+        window.IntersectionObserver = class {
+            constructor(callback) {
+                observerCallback = callback;
+            }
+
+            observe() {}
+
+            disconnect() {}
+        };
+    });
+
+    afterEach(() => {
+        delete window.IntersectionObserver;
+    });
+
+    it('set by the theme before the source is attached, it blocks autoplay and the resume on scroll', async () => {
+        const video = videoElement();
+        // The theme's control paused before anything played: no pause event.
+        video.setAttribute('data-vo-user-paused', '');
+
+        await attachVideoSource(video, { hls: 'https://cdn/master.m3u8', mp4: 'https://cdn/720p.mp4' }, { autoplay: true });
+        Hls.instances[0].emit(Hls.Events.MANIFEST_PARSED);
+        autoplayWhileVisible(video);
+        setVisible(true);
+
+        expect(video.play).not.toHaveBeenCalled();
+    });
+
+    it('is set on a pause the plugin did not cause and removed when the video plays again', () => {
+        const video = videoElement();
+        autoplayWhileVisible(video);
+        setVisible(true);
+        expect(video.hasAttribute('data-vo-user-paused')).toBe(false);
+
+        // Scrolling away is the plugin's own pause.
+        setVisible(false);
+        expect(video.hasAttribute('data-vo-user-paused')).toBe(false);
+        setVisible(true);
+
+        // The theme's control pauses.
+        video.pause();
+        expect(video.hasAttribute('data-vo-user-paused')).toBe(true);
+        video.play.mockClear();
+        setVisible(false);
+        setVisible(true);
+        expect(video.play).not.toHaveBeenCalled();
+
+        // The visitor plays again: auto pause/resume on scroll applies again.
+        video.play();
+        expect(video.hasAttribute('data-vo-user-paused')).toBe(false);
+        setVisible(false);
+        setVisible(true);
+        expect(video.play).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the MP4 fallback from resuming a video the theme paused', async () => {
+        const video = videoElement();
+        await attachVideoSource(video, { hls: 'https://cdn/master.m3u8', mp4: 'https://cdn/720p.mp4' });
+        video.play();
+        // The theme pauses without a pause event reaching the plugin yet; hls.js fails right after.
+        video.setAttribute('data-vo-user-paused', '');
+        video.play.mockClear();
+
+        Hls.instances[0].emit(Hls.Events.ERROR, { fatal: true });
+
+        expect(video.play).not.toHaveBeenCalled();
     });
 });

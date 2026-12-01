@@ -213,3 +213,92 @@ describe('hero lifecycle (#34)', () => {
         expect(video.pause).not.toHaveBeenCalled();
     });
 });
+
+describe('hero pause toggle opt-out (data-vo-no-toggle)', () => {
+    it('leaves the button hidden when the video carries data-vo-no-toggle (plugin setting off)', async () => {
+        const { video, toggle } = setup();
+        video.setAttribute('data-vo-no-toggle', '');
+        new ScalecommerceVoHero(video);
+        await vi.waitFor(() => expect(video.__scvoHls).toBeTruthy());
+
+        expect(toggle.hasAttribute('hidden')).toBe(true);
+        toggle.click();
+        expect(video.play).not.toHaveBeenCalled();
+    });
+
+    it('leaves the button hidden when any ancestor carries data-vo-no-toggle', () => {
+        const { video, toggle } = setup();
+        document.body.setAttribute('data-vo-no-toggle', '');
+        try {
+            new ScalecommerceVoHero(video);
+
+            expect(toggle.hasAttribute('hidden')).toBe(true);
+        } finally {
+            document.body.removeAttribute('data-vo-no-toggle');
+        }
+    });
+
+    it('keeps a pause from the theme\'s own control when the hero scrolls out and back in', async () => {
+        const observers = [];
+        window.IntersectionObserver = class {
+            constructor(callback) {
+                this.callback = callback;
+                observers.push(this);
+            }
+
+            observe() {}
+
+            disconnect() {}
+        };
+        const { video } = setup();
+        video.setAttribute('data-vo-no-toggle', '');
+        new ScalecommerceVoHero(video);
+        await vi.waitFor(() => expect(observers).toHaveLength(1));
+        observers[0].callback([{ isIntersecting: true }]);
+        expect(video.paused).toBe(false);
+
+        // The theme's control pauses the video directly.
+        video.pause();
+        video.play.mockClear();
+        observers[0].callback([{ isIntersecting: false }]);
+        observers[0].callback([{ isIntersecting: true }]);
+
+        expect(video.play).not.toHaveBeenCalled();
+        expect(video.paused).toBe(true);
+    });
+
+    it('does not autoplay a hero the theme marked as paused by the visitor', async () => {
+        const observers = [];
+        window.IntersectionObserver = class {
+            constructor(callback) {
+                this.callback = callback;
+                observers.push(this);
+            }
+
+            observe() {}
+
+            disconnect() {}
+        };
+        const { video } = setup();
+        video.setAttribute('data-vo-user-paused', '');
+        new ScalecommerceVoHero(video);
+        await vi.waitFor(() => expect(observers).toHaveLength(1));
+
+        observers[0].callback([{ isIntersecting: true }]);
+
+        expect(video.play).not.toHaveBeenCalled();
+    });
+
+    it('a click on its button before the source is ready plays even after a pause by the theme', async () => {
+        const { video, toggle } = setup();
+        video.setAttribute('data-vo-user-paused', '');
+        new ScalecommerceVoHero(video);
+
+        toggle.click();
+        await vi.waitFor(() => expect(Hls.instances).toHaveLength(1));
+        Hls.instances[0].emit(Hls.Events.MANIFEST_PARSED);
+
+        expect(video.play).toHaveBeenCalled();
+        expect(video.hasAttribute('data-vo-user-paused')).toBe(false);
+    });
+});

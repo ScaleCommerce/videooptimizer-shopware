@@ -41,6 +41,14 @@
             <helpText>Adds a schema.org VideoObject (JSON-LD) for every video shown on a page, once per video, so search engines can index it. Switch off if your theme or SEO plugin already outputs it.</helpText>
             <helpText lang="de-DE">Gibt für jedes auf einer Seite gezeigte Video ein schema.org-VideoObject (JSON-LD) aus, einmal pro Video, damit Suchmaschinen es indexieren können. Ausschalten, wenn Theme oder SEO-Plugin es bereits ausgeben.</helpText>
         </input-field>
+        <input-field type="bool">
+            <name>playbackToggle</name>
+            <label>Pause/play button for moving videos</label>
+            <label lang="de-DE">Pause-/Play-Button für bewegte Videos</label>
+            <defaultValue>true</defaultValue>
+            <helpText>Shows a pause/play button on background and hero videos and on videos that play automatically without player controls. Switch off only if your theme brings its own control: then the theme must provide another way to pause moving content that plays longer than five seconds (WCAG 2.2.2). A single video or a section can also leave out the button with the HTML attribute data-vo-no-toggle.</helpText>
+            <helpText lang="de-DE">Zeigt einen Pause-/Play-Button auf Hintergrund- und Hero-Videos und auf Videos, die ohne Player-Bedienelemente automatisch abspielen. Nur ausschalten, wenn dein Theme eine eigene Steuerung mitbringt: Dann muss das Theme einen anderen Weg bieten, bewegte Inhalte anzuhalten, die länger als fünf Sekunden laufen (WCAG 2.2.2). Einzelne Videos oder Bereiche lassen den Button auch mit dem HTML-Attribut data-vo-no-toggle weg.</helpText>
+        </input-field>
         <input-field type="single-select">
             <name>productVideoPlayerMode</name>
             <label>Product video player</label>

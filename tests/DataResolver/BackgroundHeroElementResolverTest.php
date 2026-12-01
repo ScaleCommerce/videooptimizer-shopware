@@ -70,6 +70,20 @@ class BackgroundHeroElementResolverTest extends TestCase
         static::assertSame('Hero', json_decode($slot->getData()->getEmbed()['jsonLd'], true)['name']);
     }
 
+    public function testHeroMarksThePauseButtonAsSwitchedOffOnlyWhenTheSettingIsOff(): void
+    {
+        foreach ([[true, false], [false, true]] as [$enabled, $noToggle]) {
+            $client = $this->createStub(VideoOptimizerClient::class);
+            $client->method('getEmbed')->willReturn(['sources' => [['src' => 'https://cdn/master.m3u8', 'codec' => 'hls']]]);
+            $client->method('playbackToggleEnabled')->willReturn($enabled);
+
+            $slot = $this->slot(['video' => 'uuid-1']);
+            $this->resolver($client)->enrich($slot, $this->createStub(ResolverContext::class), new ElementDataCollection());
+
+            static::assertSame($noToggle, $slot->getData()->getEmbed()['noToggle']);
+        }
+    }
+
     public function testEnrichMarksTheConfiguredLibrary(): void
     {
         $client = $this->createMock(VideoOptimizerClient::class);

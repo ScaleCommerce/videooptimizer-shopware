@@ -37,6 +37,11 @@ async function api(path: string, method: string, body?: unknown, accessToken?: s
     return response.status === 204 ? null : response.json().catch(() => null);
 }
 
+/** Sets global plugin settings (system config, all sales channels); null removes a value (back to the default). */
+export async function setSystemConfig(values: Record<string, unknown>): Promise<void> {
+    await api('/_action/system-config', 'POST', values);
+}
+
 const player = { showControls: true, autoplay: false, muted: false, loop: false };
 
 function block(position: number, type: string, slot: string, values: Record<string, unknown>, prefix = '') {
@@ -77,6 +82,7 @@ export async function createContent(): Promise<void> {
             block(3, 'scalecommerce-vo-chapters', 'chapters', { videoUuid: V_ALPHA, headline: 'Chapters', sceneCount: 3, sceneTitles: 'One\nTwo\nThree', playerMode: 'native', ...player }),
             block(4, 'scalecommerce-vo-video', 'video', { videoUuid: V_ALPHA, playerMode: 'native', ...player }, 'plain-'),
             block(5, 'scalecommerce-vo-video-list', 'videoList', { libraryId: LIBRARY, headline: 'Video list', intro: '', pageSize: 3, tags: [], detailCategoryId: DETAIL_CATEGORY_ID }),
+            block(6, 'scalecommerce-vo-background-hero', 'backgroundHero', { video: V_ALPHA, headline: 'Background hero', overlay: 'dark', height: 'medium', priority: false }),
         ] }],
     }, accessToken);
     await api('/cms-page', 'POST', {

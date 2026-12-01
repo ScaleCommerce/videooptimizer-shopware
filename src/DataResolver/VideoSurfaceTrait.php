@@ -72,6 +72,8 @@ trait VideoSurfaceTrait
         }
 
         $embed['jsonLd'] = $this->buildJsonLd($client, $uuid, $embed);
+        // Plugin setting off: the surface carries data-vo-no-toggle, so the storefront adds no pause/play button.
+        $embed['noToggle'] = !$client->playbackToggleEnabled();
 
         return ['playerMode' => $playerMode, 'embedUrl' => $embedUrl, 'embed' => $embed, 'error' => false, 'layout' => $layout];
     }

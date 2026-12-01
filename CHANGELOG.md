@@ -2,6 +2,18 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [2.4.3] - 2026-12-01
+
+### Upgrade
+- The storefront bundle and the player templates changed: run `bin/console theme:compile` and clear the cache; themes overriding the background hero, single video or surface templates should adopt the `data-vo-no-toggle` marker ([#83](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/83)).
+
+### Added
+- Pause/play button opt-out: plugin setting `playbackToggle` (default on) and the HTML attribute `data-vo-no-toggle` on a video, its surface or any ancestor element; players built on click keep their native controls without the button ([#83](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/83)).
+- `data-vo-user-paused` on a `<video>` (set by a theme control or by the plugin on a pause it did not cause) keeps the plugin from starting it by itself ([#83](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/83)).
+
+### Fixed
+- An autoplaying video that was paused is no longer restarted when its source falls back to MP4 ([#83](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/83)).
+
 ## [2.4.2] - 2026-11-29
 
 ### Upgrade

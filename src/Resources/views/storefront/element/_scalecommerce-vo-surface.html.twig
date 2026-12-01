@@ -28,6 +28,8 @@
          data-vo-title="{{ videoTitle }}"
          {% if layout.cover ?? false %}data-vo-fit="cover"{% endif %}
          {% if opts.sound ?? false %}data-vo-sound="true"{% endif %}
+         {# Pause/play button switched off in the plugin config; a theme can set the attribute on any ancestor as well. #}
+         {% if embed.noToggle ?? false %}data-vo-no-toggle{% endif %}
          data-vo-native-options='{{ nativeOptions|json_encode }}'
          data-vo-label-close="{{ 'scalecommerce-vo.storefront.close'|trans }}">
         {% if presentation == 'direct' %}
