@@ -395,7 +395,7 @@ class VideoOptimizerClient implements ResetInterface
      */
     public function jsonLdEnabled(): bool
     {
-        return $this->switchOn('ScaleVideoOptimizer.config.jsonLd');
+        return ConfigSwitch::isOn($this->systemConfig->get('ScaleVideoOptimizer.config.jsonLd'));
     }
 
     /**
@@ -404,7 +404,7 @@ class VideoOptimizerClient implements ResetInterface
      */
     public function playbackToggleEnabled(): bool
     {
-        return $this->switchOn('ScaleVideoOptimizer.config.playbackToggle');
+        return ConfigSwitch::isOn($this->systemConfig->get('ScaleVideoOptimizer.config.playbackToggle'));
     }
 
     /**
@@ -1051,21 +1051,6 @@ class VideoOptimizerClient implements ResetInterface
     public function isOwnershipIndexDue(): bool
     {
         return $this->ownershipIndex !== null && $this->ownershipIndex->isDue($this->tokenScope());
-    }
-
-    /**
-     * A bool setting that defaults to on. The admin stores a real boolean, but `system:config:set <key> false` without
-     * `--json` stores the string "false": parse the value ("false", "0", "off", "no", 0 switch it off); unset or
-     * unparseable keeps the default.
-     */
-    private function switchOn(string $key): bool
-    {
-        $value = $this->systemConfig->get($key);
-        if ($value === null || $value === '') {
-            return true;
-        }
-
-        return filter_var($value, \FILTER_VALIDATE_BOOLEAN, \FILTER_NULL_ON_FAILURE) !== false;
     }
 
     /**

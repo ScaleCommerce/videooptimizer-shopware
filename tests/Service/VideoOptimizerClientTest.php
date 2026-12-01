@@ -998,7 +998,11 @@ class VideoOptimizerClientTest extends TestCase
         yield 'string "1"' => ['1', true];
         yield 'int 1' => [1, true];
         yield 'empty string' => ['', true];
+        yield 'blank string' => ['  ', true];
         yield 'unparseable string' => ['maybe', true];
+        yield 'float 0.0' => [0.0, false];
+        yield 'float 1.0' => [1.0, true];
+        yield 'array' => [['false'], true];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('storedFlagValues')]

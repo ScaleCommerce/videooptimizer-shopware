@@ -62,6 +62,10 @@ class GuardedHttpClientTest extends TestCase
         yield 'switch not stored yet (update from 1.2.1)' => [null];
         yield 'on' => [true];
         yield 'on as string' => ['1'];
+        // `system:config:set <key> ""` stores an empty string: a security switch keeps its default, not off.
+        yield 'empty string' => [''];
+        yield 'blank string' => [' '];
+        yield 'unparseable' => ['maybe'];
     }
 
     #[DataProvider('guardedByDefault')]
@@ -75,6 +79,8 @@ class GuardedHttpClientTest extends TestCase
     {
         static::assertTrue($this->reaches($this->client(false)));
         static::assertTrue($this->reaches($this->client('0')));
+        static::assertTrue($this->reaches($this->client('false')));
+        static::assertTrue($this->reaches($this->client(0)));
     }
 
     public function testPublicAddressesPass(): void
