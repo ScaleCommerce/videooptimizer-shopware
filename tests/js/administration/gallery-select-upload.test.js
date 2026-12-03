@@ -51,3 +51,10 @@ describe('gallery status badge (#85)', () => {
         expect(scss).toMatch(/&__status \{[^}]*\.scalecommerce-vo-gallery__status-label \{\s*margin: 0;/);
     });
 });
+
+describe('YouTube link hint in the URL import forms', () => {
+    it('uses the info variant, not the warning one, in both forms', () => {
+        expect(twig.match(/<mt-banner v-if="ingestUrlIsPlatform" variant="info"/g)).toHaveLength(2);
+        expect(twig).not.toContain('variant="attention"');
+    });
+});
