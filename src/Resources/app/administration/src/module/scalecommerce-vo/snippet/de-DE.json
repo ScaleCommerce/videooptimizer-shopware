@@ -206,7 +206,7 @@
             "uploadCancelled": "Upload abgebrochen.",
             "loadMore": "Weitere Videos laden",
             "ingestUrlHelp": "Öffentlicher https-Link direkt zur Videodatei, z. B. https://example.com/video.mp4.",
-            "ingestPlatform": "Links zu Videoseiten wie YouTube können nicht importiert werden. Bitte einen Link direkt zur Videodatei angeben.",
+            "ingestPlatform": "YouTube-Links verweisen auf eine Webseite, nicht auf die Videodatei. VideoOptimizer braucht die Datei selbst, um sie umzuwandeln und auszuliefern. Lade das Video als Datei hoch – eigene YouTube-Videos kannst du in YouTube Studio herunterladen.",
             "selectedMissing": "Das ausgewählte Video existiert in VideoOptimizer nicht mehr. Wähle ein anderes Video, um es zu ersetzen."
         },
         "detail": {

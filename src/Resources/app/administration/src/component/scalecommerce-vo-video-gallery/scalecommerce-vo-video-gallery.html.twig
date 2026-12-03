@@ -44,7 +44,7 @@
                         :help-text="$tc('scalecommerce-vo.gallery.ingestUrlHelp')"
                         placeholder="https://…" />
                     <mt-text-field v-model="ingestTitle" :label="$tc('scalecommerce-vo.gallery.uploadTitle')" />
-                    <mt-banner v-if="ingestUrlIsPlatform" variant="attention" class="scalecommerce-vo-gallery__ingest-hint">
+                    <mt-banner v-if="ingestUrlIsPlatform" variant="info" class="scalecommerce-vo-gallery__ingest-hint">
                         {{ $tc('scalecommerce-vo.gallery.ingestPlatform') }}
                     </mt-banner>
                     <div class="scalecommerce-vo-gallery__upload-actions">
@@ -207,7 +207,7 @@
                     placeholder="https://…"
                     size="small" />
                 <mt-text-field v-model="ingestTitle" :label="$tc('scalecommerce-vo.gallery.uploadTitle')" size="small" />
-                <mt-banner v-if="ingestUrlIsPlatform" variant="attention" class="scalecommerce-vo-gallery__ingest-hint">
+                <mt-banner v-if="ingestUrlIsPlatform" variant="info" class="scalecommerce-vo-gallery__ingest-hint">
                     {{ $tc('scalecommerce-vo.gallery.ingestPlatform') }}
                 </mt-banner>
                 <div class="scalecommerce-vo-gallery__upload-actions">

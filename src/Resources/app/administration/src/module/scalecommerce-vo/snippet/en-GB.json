@@ -206,7 +206,7 @@
             "uploadCancelled": "Upload cancelled.",
             "loadMore": "Load more videos",
             "ingestUrlHelp": "Public https link to the video file itself, e.g. https://example.com/video.mp4.",
-            "ingestPlatform": "Links to video pages such as YouTube cannot be imported. Please use a link to the video file itself.",
+            "ingestPlatform": "YouTube links point to a web page, not to the video file. VideoOptimizer needs the file itself to convert and deliver it. Upload the video as a file instead – you can download your own YouTube videos in YouTube Studio.",
             "selectedMissing": "The selected video no longer exists in VideoOptimizer. Choose another video to replace it."
         },
         "detail": {
