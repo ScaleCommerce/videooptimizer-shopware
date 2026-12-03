@@ -223,6 +223,16 @@ Component.register('scalecommerce-vo-video-detail', {
                             useMp4();
                         }
                     });
+                    // The admin player is where a poster frame is taken: load the top rendition from the start
+                    // (and keep it) instead of letting the bandwidth estimate start low. A paused frame is then
+                    // already sharp; bandwidth is no concern in the administration.
+                    this._hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                        const top = this._topLevel();
+                        if (this._hls && top) {
+                            this._hls.startLevel = top.index;
+                            this._hls.loadLevel = top.index;
+                        }
+                    });
                     this._hls.loadSource(hls);
                     this._hls.attachMedia(el);
                     return;
@@ -272,6 +282,8 @@ Component.register('scalecommerce-vo-video-detail', {
             }
             // An immediate switch: the buffered low-quality data is dropped and refetched at this position.
             this._hls.currentLevel = top.index;
+            // A paused player does not refetch by itself; a seek to the same position makes it load the new rendition.
+            el.currentTime = el.currentTime;
             return new Promise((resolve) => {
                 const events = ['resize', 'seeked', 'loadeddata', 'canplay'];
                 let timer = null;

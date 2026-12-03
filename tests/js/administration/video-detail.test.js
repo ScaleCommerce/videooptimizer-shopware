@@ -215,6 +215,23 @@ describe('current player frame as poster', () => {
             expect(ctx.createNotificationInfo).not.toHaveBeenCalled();
         });
 
+        it('seeks to the same position after the switch, because a paused player does not refetch by itself', async () => {
+            const el = player({ videoWidth: 640, videoHeight: 360 });
+            const seeks = [];
+            let position = 42.5;
+            Object.defineProperty(el, 'currentTime', { get: () => position, set: (value) => { seeks.push(value); position = value; } });
+            canvas();
+            const ctx = ctxFor(el, { _hls: { levels, currentLevel: -1 } });
+
+            const run = ctx.onCaptureFrame();
+            await Promise.resolve();
+            expect(seeks).toEqual([42.5]);
+
+            el.videoWidth = 1920;
+            el.dispatchEvent(new Event('resize'));
+            await run;
+        });
+
         it('captures anyway after the timeout and says that the quality was not reached', async () => {
             vi.useFakeTimers();
             try {
@@ -244,5 +261,27 @@ describe('current player frame as poster', () => {
             await ctx.onCaptureFrame();
             expect(ctx._uploadPoster).toHaveBeenCalledOnce();
         });
+    });
+});
+
+describe('admin player starts at the top rendition', () => {
+    it('sets the start and load level to the widest rendition once the manifest is parsed', async () => {
+        const { default: Hls } = await import('hls.js/dist/hls.light.mjs');
+        Hls.reset();
+        const el = new EventTarget();
+        const ctx = detail.context({ $refs: { player: el }, playback: { hls: 'https://cdn/x/master.m3u8', mp4: null } });
+
+        await ctx._attachPlayer();
+        const hls = Hls.instances[0];
+        hls.levels = [
+            { width: 640, height: 360, bitrate: 800000 },
+            { width: 1920, height: 1080, bitrate: 5000000 },
+            { width: 1280, height: 720, bitrate: 2500000 },
+        ];
+        hls.emit(Hls.Events.MANIFEST_PARSED);
+
+        expect(hls.startLevel).toBe(1);
+        expect(hls.loadLevel).toBe(1);
+        expect(hls.calls.map(([name]) => name)).toEqual(['loadSource', 'attachMedia']);
     });
 });
