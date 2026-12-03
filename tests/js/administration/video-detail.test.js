@@ -246,3 +246,37 @@ describe('current player frame as poster', () => {
         });
     });
 });
+
+describe('poster frame loading state', () => {
+    it('is loading until the image arrived, then neither loading nor failed', async () => {
+        vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:frame'), revokeObjectURL: vi.fn() }));
+        const ctx = detail.context({ scalecommerceVoApiService: { getThumbnailImage: vi.fn(() => Promise.resolve(new Blob(['x']))) } });
+
+        expect(ctx.isFrameLoading(2)).toBe(true);
+        await ctx._loadFrame(2);
+
+        expect(ctx.frameSrcById[2]).toBe('blob:frame');
+        expect(ctx.isFrameLoading(2)).toBe(false);
+        expect(ctx.frameFailedById[2]).toBeUndefined();
+    });
+
+    it('marks a frame whose image could not be loaded as failed, not as loading, without touching the others', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const ctx = detail.context({ scalecommerceVoApiService: { getThumbnailImage: vi.fn(() => Promise.reject(new Error('404'))) }, frameFailedById: { 0: true } });
+
+        await ctx._loadFrame(3);
+
+        expect(ctx.frameFailedById).toEqual({ 0: true, 3: true });
+        expect(ctx.isFrameLoading(3)).toBe(false);
+        expect(ctx.isFrameLoading(4)).toBe(true);
+    });
+
+    it('does not record a failure after the dialog was closed', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const ctx = detail.context({ _unmounted: true, scalecommerceVoApiService: { getThumbnailImage: vi.fn(() => Promise.reject(new Error('x'))) } });
+
+        await ctx._loadFrame(1);
+
+        expect(ctx.frameFailedById).toEqual({});
+    });
+});

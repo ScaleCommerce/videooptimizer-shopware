@@ -58,3 +58,45 @@ describe('YouTube link hint in the URL import forms', () => {
         expect(twig).not.toContain('variant="attention"');
     });
 });
+
+describe('gallery tile menu: change preview image', () => {
+    const manageMode = twig.slice(twig.indexOf('scalecommerce_vo_video_gallery_manage'), twig.indexOf('scalecommerce_vo_video_gallery_select'));
+    const actions = manageMode.slice(manageMode.indexOf('scalecommerce-vo-gallery__tile-actions'));
+    const menu = actions.slice(0, actions.indexOf('</sw-context-button>'));
+
+    it('sits in the tile menu, inside the wrapper that stops clicks from selecting the tile', () => {
+        expect(actions).toMatch(/^scalecommerce-vo-gallery__tile-actions" @click\.stop @keydown\.stop>/);
+        expect(menu).toContain('@click="onChangePoster(video)"');
+    });
+
+    it('is offered only with the update permission and only for ready videos', () => {
+        const item = menu.match(/<sw-context-menu-item[^>]*onChangePoster[^>]*>/)[0];
+
+        expect(item).toContain(`v-if="canUpdate && video.status === 'ready'"`);
+    });
+
+    it('is not part of the selection mode', () => {
+        expect(twig.slice(twig.indexOf('scalecommerce_vo_video_gallery_select'))).not.toContain('onChangePoster');
+    });
+
+    it('keeps the menu button for a user who may only update', () => {
+        expect(menu).toContain('<sw-context-button v-if="(canUpdate || canDelete) && video.uuid !== deletingUuid">');
+    });
+});
+
+describe('detail overlay: frame loading state', () => {
+    const detail = readFileSync(fileURLToPath(new URL('../../../src/Resources/app/administration/src/component/scalecommerce-vo-video-detail/scalecommerce-vo-video-detail.html.twig', import.meta.url)), 'utf8');
+    const button = detail.slice(detail.indexOf('class="scalecommerce-vo-detail__frame"'), detail.indexOf('</button>'));
+
+    it('keeps the selectors and marks a frame that is still loading as busy', () => {
+        expect(button).toContain('class="scalecommerce-vo-detail__frame"');
+        expect(button).toContain(':aria-busy="String(isFrameLoading(thumb.index))"');
+        expect(button).toContain('scalecommerce-vo-detail__frame-loading');
+        expect(button).toContain('<sw-loader');
+    });
+
+    it('shows a failed frame with its own state', () => {
+        expect(button).toContain('v-else-if="frameFailedById[thumb.index]"');
+        expect(button).toContain('scalecommerce-vo.detail.frameFailed');
+    });
+});

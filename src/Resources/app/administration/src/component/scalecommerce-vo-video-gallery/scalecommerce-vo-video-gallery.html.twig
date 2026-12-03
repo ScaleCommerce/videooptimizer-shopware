@@ -92,6 +92,10 @@
                         <!-- Shopware 6.6 renders the context menu inside the tile: its clicks must not select the video. -->
                         <div class="scalecommerce-vo-gallery__tile-actions" @click.stop @keydown.stop>
                             <sw-context-button v-if="(canUpdate || canDelete) && video.uuid !== deletingUuid">
+                                <!-- Same overlay as a click on the tile; the menu entry makes the poster selection discoverable. -->
+                                <sw-context-menu-item v-if="canUpdate && video.status === 'ready'" class="scalecommerce-vo-gallery__change-poster" @click="onChangePoster(video)">
+                                    {{ $tc('scalecommerce-vo.gallery.changePoster') }}
+                                </sw-context-menu-item>
                                 <sw-context-menu-item v-if="canUpdate" @click="onRename(video)">
                                     {{ $tc('scalecommerce-vo.gallery.rename') }}
                                 </sw-context-menu-item>

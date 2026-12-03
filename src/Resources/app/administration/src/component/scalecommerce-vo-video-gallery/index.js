@@ -617,6 +617,18 @@ Component.register('scalecommerce-vo-video-gallery', {
             return false;
         },
 
+        // Opens the detail overlay, where the preview image is chosen (the same as a click on the tile).
+        onChangePoster(video) {
+            if (
+                this.mode !== 'manage' ||
+                !this.canUpdate ||
+                video.status !== 'ready'
+            ) {
+                return;
+            }
+            this.detailUuid = video.uuid;
+        },
+
         onRename(video) {
             this.renameVideo = video;
             this.renameTitle = video.title || '';
