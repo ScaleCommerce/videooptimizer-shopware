@@ -496,14 +496,19 @@ Component.register('scalecommerce-vo-video-gallery', {
                 this._watchProcessing(video.uuid, context);
             } catch (error) {
                 const code = error?.response?.data?.errors?.[0]?.code;
-                this.createNotificationError({
-                    message:
-                        code === 'SCALECOMMERCE_VO__SOURCE_URL_VIDEO_PLATFORM'
-                            ? this.$tc(
-                                  'scalecommerce-vo.gallery.ingestPlatform'
-                              )
-                            : this._errorText(error),
-                });
+                // A platform page link is a pointer to the right input, not a failed import: same
+                // neutral wording as the banner under the URL field, not an error notification.
+                if (code === 'SCALECOMMERCE_VO__SOURCE_URL_VIDEO_PLATFORM') {
+                    this.createNotificationInfo({
+                        message: this.$tc(
+                            'scalecommerce-vo.gallery.ingestPlatform'
+                        ),
+                    });
+                } else {
+                    this.createNotificationError({
+                        message: this._errorText(error),
+                    });
+                }
             } finally {
                 this.isIngesting = false;
             }
