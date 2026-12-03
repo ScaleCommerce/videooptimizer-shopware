@@ -211,6 +211,9 @@
         },
         "detail": {
             "previewImage": "Preview image",
+            "useCurrentFrame": "Use current frame as preview image",
+            "captureFailed": "The current frame could not be captured.",
+            "captureLowQuality": "The video only reached {width} × {height} px, so the preview image may be less sharp than the original.",
             "uploadCustom": "Upload your own image",
             "fromMedia": "From media library",
             "removeCustom": "Remove custom",

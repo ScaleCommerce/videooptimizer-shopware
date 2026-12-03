@@ -211,6 +211,9 @@
         },
         "detail": {
             "previewImage": "Vorschaubild",
+            "useCurrentFrame": "Aktuelles Bild als Vorschaubild übernehmen",
+            "captureFailed": "Das aktuelle Bild konnte nicht übernommen werden.",
+            "captureLowQuality": "Das Video hat nur {width} × {height} px erreicht, das Vorschaubild ist daher evtl. weniger scharf als das Original.",
             "uploadCustom": "Eigenes Bild hochladen",
             "fromMedia": "Aus Mediathek",
             "removeCustom": "Eigenes entfernen",
