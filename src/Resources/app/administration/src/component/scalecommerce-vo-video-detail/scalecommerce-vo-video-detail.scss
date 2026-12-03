@@ -52,6 +52,8 @@
         background: #f0f2f5;
         cursor: pointer;
         padding: 0;
+        // The loader of a frame that is still loading fills the button.
+        position: relative;
 
         &:hover:not(:disabled) {
             border-color: #189eff;
@@ -70,6 +72,24 @@
             height: 100%;
             object-fit: cover;
         }
+    }
+
+    &__frame-loading {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+
+    &__frame-failed {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        padding: 4px;
+        font-size: 12px;
+        text-align: center;
+        color: #52667a;
     }
 
     &__custom {
