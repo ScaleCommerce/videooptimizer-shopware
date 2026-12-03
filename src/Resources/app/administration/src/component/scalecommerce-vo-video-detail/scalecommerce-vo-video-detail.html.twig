@@ -13,11 +13,26 @@
                 playsinline
                 preload="metadata"
                 :poster="posterSrc"
-                :aria-label="video.title"></video>
+                :aria-label="video.title"
+                @loadeddata="onPlayerFrameState"
+                @canplay="onPlayerFrameState"
+                @seeking="onPlayerFrameState"
+                @seeked="onPlayerFrameState"
+                @emptied="onPlayerFrameState"></video>
             <img v-else-if="posterSrc" :src="posterSrc" :alt="video.title" />
             <p v-if="playerError" class="scalecommerce-vo-detail__player-error" role="status">
                 {{ $tc('scalecommerce-vo.detail.playerUnavailable') }}
             </p>
+        </div>
+        <div v-if="canCaptureFrame" class="scalecommerce-vo-detail__capture">
+            <mt-button
+                size="small"
+                variant="secondary"
+                :is-loading="capturing"
+                :disabled="!canCaptureNow"
+                @click="onCaptureFrame">
+                {{ $tc('scalecommerce-vo.detail.useCurrentFrame') }}
+            </mt-button>
         </div>
         <p class="scalecommerce-vo-detail__meta">{{ metaLine }}</p>
 
