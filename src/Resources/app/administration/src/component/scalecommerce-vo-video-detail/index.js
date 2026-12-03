@@ -35,6 +35,8 @@ Component.register('scalecommerce-vo-video-detail', {
             video: null,
             thumbnails: [],
             frameSrcById: {},
+            // Frames whose image could not be loaded; without it a failed frame would look like a slow one.
+            frameFailedById: {},
             busy: false,
             fileInputKey: 0,
             statusText: '',
@@ -242,7 +244,13 @@ Component.register('scalecommerce-vo-video-detail', {
                 }
                 this.frameSrcById = { ...this.frameSrcById, [index]: url };
             } catch (error) {
-                // A single frame failing is non-fatal; leave a placeholder.
+                // A single frame failing is non-fatal; the button shows that it failed.
+                if (!this._unmounted) {
+                    this.frameFailedById = {
+                        ...this.frameFailedById,
+                        [index]: true,
+                    };
+                }
                 console.warn(
                     '[VideoOptimizer] failed to load thumbnail frame',
                     index,
@@ -314,6 +322,10 @@ Component.register('scalecommerce-vo-video-detail', {
                 this.video.thumbnail_url || ''
             );
             return match ? Number(match[1]) : null;
+        },
+
+        isFrameLoading(index) {
+            return !this.frameSrcById[index] && !this.frameFailedById[index];
         },
 
         isActiveFrame(index) {
