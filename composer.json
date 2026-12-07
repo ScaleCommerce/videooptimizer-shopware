@@ -15,6 +15,9 @@
     "autoload-dev": {
         "psr-4": { "ScaleCommerce\\VideoOptimizer\\Tests\\": "tests/" }
     },
+    "config": {
+        "allow-plugins": { "symfony/runtime": true }
+    },
     "extra": {
         "shopware-plugin-class": "ScaleCommerce\\VideoOptimizer\\ScaleVideoOptimizer",
         "plugin-icon": "src/Resources/config/logo.png",
