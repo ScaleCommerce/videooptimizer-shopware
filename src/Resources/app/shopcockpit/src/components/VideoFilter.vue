@@ -13,6 +13,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 import type { VoTag } from '../api';
 import { useVideoOptimizer } from '../context';
+import { createLatestRequest } from '../latestRequest';
 import {
     isFilterActive,
     METADATA_FILTER_DELAY_MS,
@@ -49,10 +50,14 @@ const tagOptions = computed(() => {
     );
 });
 
+// Every save in the video detail reloads the list; an older answer must not drop a new tag.
+const tagRequests = createLatestRequest();
+
 async function loadTags(): Promise<void> {
+    const request = tagRequests.next();
     try {
         const result = await api.getTags();
-        if (!unmounted) {
+        if (!unmounted && tagRequests.isLatest(request)) {
             available.value = Array.isArray(result) ? result : [];
         }
     } catch {

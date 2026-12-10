@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 // `vue` resolves to tests/js/stubs/vue.js (vitest.config.js).
 import { unmount } from 'vue';
-import { MAX_SUGGESTIONS, useVideoTags } from '../../../src/Resources/app/shopcockpit/src/useVideoTags.ts';
+import { applyPatch, MAX_SUGGESTIONS, useVideoTags } from '../../../src/Resources/app/shopcockpit/src/useVideoTags.ts';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -148,8 +148,9 @@ describe('useVideoTags', () => {
         expect(form.isSaving.value).toBe(false);
     });
 
-    it('stays silent when the dialog closes during the save', async () => {
+    it('still reports a save that ends after the dialog closed', async () => {
         const { form, api, ctx, hooks } = setup();
+        await settle();
         api.updateVideo.mockImplementation(async () => {
             unmount();
             return { uuid: 'v-1' };
@@ -158,7 +159,50 @@ describe('useVideoTags', () => {
         form.pickTag('Sale');
         await form.save();
 
-        expect(ctx.notify.success).not.toHaveBeenCalled();
-        expect(hooks.saved).not.toHaveBeenCalled();
+        expect(ctx.notify.success).toHaveBeenCalledWith('scalecommerce-vo.tags.saved');
+        expect(hooks.saved).toHaveBeenCalledWith({ uuid: 'v-1' });
+        expect(api.getTags).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows a failed save even after the dialog closed', async () => {
+        const { form, api, ctx } = setup();
+        api.updateVideo.mockImplementation(async () => {
+            unmount();
+            throw new TypeError('Failed to fetch');
+        });
+
+        form.pickTag('Sale');
+        await form.save();
+
+        expect(ctx.notify.error).toHaveBeenCalledWith('scalecommerce-vo.gallery.networkError');
+    });
+
+    it('measures changes against its last save, not against a record a late poster poll put back', async () => {
+        const video = { value: { uuid: 'v-1', status: 'ready', tags: [], metadata: {} } };
+        const ctx = { i18n: { t: (key) => key }, acl: { can: () => true }, notify: { success: vi.fn(), error: vi.fn() } };
+        const api = { getTags: vi.fn(async () => []), updateVideo: vi.fn(async () => ({ uuid: 'v-1' })) };
+        const form = useVideoTags(ctx, api, video, { saved: vi.fn() });
+
+        form.addRow();
+        form.rows.value[0].key = 'cms.id';
+        form.rows.value[0].value = '42';
+        await form.save();
+        // A poster poll that went out before the save answers the old record.
+        video.value = { uuid: 'v-1', status: 'ready', tags: [], metadata: {} };
+        form.removeRow(0);
+
+        expect(form.canSave.value).toBe(true);
+        await form.save();
+        expect(api.updateVideo).toHaveBeenLastCalledWith('v-1', { metadata: { 'cms.id': null } });
+    });
+});
+
+describe('applyPatch', () => {
+    it('replaces the tags and merges the metadata, dropping removed keys', () => {
+        expect(applyPatch({ tags: ['A'], metadata: { a: '1', b: '2' } }, { tags: ['B'], metadata: { a: null, c: '3' } })).toEqual({
+            tags: ['B'],
+            metadata: { b: '2', c: '3' },
+        });
+        expect(applyPatch({ tags: ['A'], metadata: {} }, { metadata: { x: '1' } })).toEqual({ tags: ['A'], metadata: { x: '1' } });
     });
 });

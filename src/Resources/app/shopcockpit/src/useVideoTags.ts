@@ -24,6 +24,25 @@ export interface MetadataRow {
 /** The helper's diff (plain JS): a key to its new value, or to null to remove it. */
 type MetadataPatch = Record<string, string | null> | null;
 
+/** What the server holds as far as the form knows: what a change is measured against. */
+interface Baseline {
+    tags: string[];
+    metadata: Record<string, string>;
+}
+
+/** The baseline after a successful `PATCH`: the tags replaced, the metadata merged. */
+export function applyPatch(base: Baseline, payload: VoVideoPatch): Baseline {
+    const metadata = { ...base.metadata };
+    Object.entries(payload.metadata ?? {}).forEach(([key, value]) => {
+        if (value === null) {
+            delete metadata[key];
+        } else {
+            metadata[key] = value;
+        }
+    });
+    return { tags: payload.tags ?? base.tags, metadata };
+}
+
 export interface TagsHooks {
     /** The video as the API answered the save; the dialog and the gallery take it over. */
     saved(video: Partial<VoVideo>): void;
@@ -32,8 +51,10 @@ export interface TagsHooks {
 /**
  * Tags and metadata of one video, as the administration's `scalecommerce-vo-video-tags` keeps
  * them: the rules and the PATCH diff come from its `helper/video-tags.js`, so both stay alike.
- * The form follows the video's record and starts afresh only for another video, so a poster
- * change in the same dialog does not throw away what is being typed.
+ * The form starts afresh only for another video, so a poster change in the same dialog does
+ * not throw away what is being typed. What a change is measured against is the form's own
+ * `baseline` (the record when it started, then the last save), not the dialog's record: a poster
+ * poll that went out before a save may put the old tags back there.
  */
 export function useVideoTags(
     ctx: ExtensionContext,
@@ -47,15 +68,17 @@ export function useVideoTags(
     const rows = ref<MetadataRow[]>([]);
     const available = ref<VoTag[]>([]);
     const isSaving = ref(false);
+    const baseline = ref<Baseline>({ tags: [], metadata: {} });
     let unmounted = false;
 
     const canUpdate = computed(() => ctx.acl.can(PRIVILEGE.editor));
     const problem = computed<string | null>(() => metadataProblem(rows.value));
     const patch = computed(
-        () => metadataPatch(video.value.metadata, rows.value) as MetadataPatch
+        () =>
+            metadataPatch(baseline.value.metadata, rows.value) as MetadataPatch
     );
     const tagsChanged = computed(
-        () => !sameTags(tags.value, video.value.tags ?? [])
+        () => !sameTags(tags.value, baseline.value.tags)
     );
     const canSave = computed(
         () =>
@@ -73,8 +96,12 @@ export function useVideoTags(
     });
 
     function reset(): void {
-        tags.value = [...(video.value.tags ?? [])];
-        rows.value = metadataRows(video.value.metadata);
+        baseline.value = {
+            tags: [...(video.value.tags ?? [])],
+            metadata: { ...(video.value.metadata ?? {}) },
+        };
+        tags.value = [...baseline.value.tags];
+        rows.value = metadataRows(baseline.value.metadata);
     }
 
     async function loadTags(): Promise<void> {
@@ -129,21 +156,22 @@ export function useVideoTags(
         isSaving.value = true;
         try {
             const saved = await api.updateVideo(video.value.uuid, payload);
-            if (unmounted) {
-                return;
-            }
+            baseline.value = applyPatch(baseline.value, payload);
+            // Also after the dialog was closed meanwhile: the save went through, and the
+            // gallery refreshes the tile and its tag filter.
             ctx.notify.success(t('scalecommerce-vo.tags.saved'));
             hooks.saved(saved ?? {});
-            void loadTags();
-        } catch (error) {
             if (!unmounted) {
-                ctx.notify.error(
-                    galleryErrorText(error, {
-                        network: t('scalecommerce-vo.gallery.networkError'),
-                        generic: t('scalecommerce-vo.detail.genericError'),
-                    })
-                );
+                void loadTags();
             }
+        } catch (error) {
+            // Shown even when the dialog is closed: the user must learn that nothing was saved.
+            ctx.notify.error(
+                galleryErrorText(error, {
+                    network: t('scalecommerce-vo.gallery.networkError'),
+                    generic: t('scalecommerce-vo.detail.genericError'),
+                })
+            );
         } finally {
             isSaving.value = false;
         }

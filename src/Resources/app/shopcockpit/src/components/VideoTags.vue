@@ -18,14 +18,20 @@ import type { VoVideo } from '../api';
 import { useVideoOptimizer } from '../context';
 import { useVideoTags } from '../useVideoTags';
 
-const props = defineProps<{ video: VoVideo }>();
-const emit = defineEmits<{ saved: [video: Partial<VoVideo>] }>();
+const props = defineProps<{
+    video: VoVideo;
+    /**
+     * A function, not an event: a save that ends after the dialog closed must still reach the
+     * gallery, and Vue drops events of an unmounted component.
+     */
+    onSaved: (video: Partial<VoVideo>) => void;
+}>();
 
 const { ctx, api } = useVideoOptimizer();
 const t = (key: string) => ctx.i18n.t(`scalecommerce-vo.${key}`);
 
 const form = useVideoTags(ctx, api, toRef(props, 'video'), {
-    saved: (video) => emit('saved', video),
+    saved: (video) => props.onSaved(video),
 });
 const {
     tags,

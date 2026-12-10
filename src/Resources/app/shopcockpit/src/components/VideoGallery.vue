@@ -165,12 +165,11 @@ async function confirmDelete(): Promise<void> {
     }
 }
 
-function onDetailUpdated(): void {
-    if (detailUuid.value) {
-        // A tag created in the dialog is offered by the filter right away.
-        void filterRef.value?.loadTags();
-        void gallery.refreshVideo(detailUuid.value);
-    }
+// Named by the dialog, as it may report after it closed (a save that ended later).
+function onDetailUpdated(uuid: string): void {
+    // A tag created in the dialog is offered by the filter right away.
+    void filterRef.value?.loadTags();
+    void gallery.refreshVideo(uuid);
 }
 
 onMounted(gallery.loadVideos);
@@ -310,8 +309,8 @@ onMounted(gallery.loadVideos);
             <VideoDetail
                 v-if="detailUuid"
                 :uuid="detailUuid"
+                :on-updated="onDetailUpdated"
                 @close="detailUuid = null"
-                @updated="onDetailUpdated"
             />
         </component>
     </div>
