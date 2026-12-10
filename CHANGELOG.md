@@ -15,6 +15,7 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 - ShopCockpit: a ready video opens in a dialog with the player (hls.js loaded on demand, native HLS, MP4), the preview image picked from its frames, and an own poster from a file or the media library, which can be removed again ([#99](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/99))
 - ShopCockpit: edit a video's tags (with suggestions from the existing ones) and metadata in its detail dialog, with the administration's rules; the tag filter offers a new tag right away ([#101](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/101))
 - ShopCockpit: the Subtitles tab lists, adds and deletes the organization's subtitle languages, with the number of videos that still use a language the API refuses to delete ([#103](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/103))
+- ShopCockpit: the video detail lists a video's subtitles and downloads, uploads (.vtt or .srt, at most 2 MB) and deletes them ([#105](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/105))
 
 ## [2.4.5] - 2026-12-01
 
