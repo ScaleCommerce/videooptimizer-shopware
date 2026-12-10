@@ -225,7 +225,7 @@ plugin configuration instead of the tabs.
 ### ShopCockpit
 
 The plugin brings the same module to [ShopCockpit](https://docs.shopcockpit.eu) (Shopware 6.7, ShopCockpit
-with extension SDK 1.41 or later): **Content → VideoOptimizer**, with the same page, tabs and permissions. The
+with extension SDK 1.42 or later): **Content → VideoOptimizer**, with the same page, tabs and permissions. The
 four roles appear in ShopCockpit's role editor under **VideoOptimizer**; ShopCockpit renders the plugin
 configuration itself under **Settings → Extensions**.
 

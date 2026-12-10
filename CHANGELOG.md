@@ -5,7 +5,7 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Upgrade
-- The plugin ships a ShopCockpit extension: run `bin/console assets:install`. It needs a ShopCockpit that serves extension SDK 1.41 or later; an older one reports it as incompatible and leaves it out ([#91](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/91))
+- The plugin ships a ShopCockpit extension: run `bin/console assets:install`. It needs a ShopCockpit that serves extension SDK 1.42 or later; an older one reports it as incompatible and leaves it out ([#91](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/91))
 
 ### Added
 - ShopCockpit: **Content → VideoOptimizer** with the library selector and the tabs of the administration module, the four VideoOptimizer roles in ShopCockpit's role editor, and the notice for a missing or rejected token, an invalid API URL, a missing permission or an unavailable API ([#91](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/91))
