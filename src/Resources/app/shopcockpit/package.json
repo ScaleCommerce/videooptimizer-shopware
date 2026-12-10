@@ -1,0 +1,21 @@
+{
+    "name": "scalecommerce-videooptimizer-shopcockpit",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "description": "The VideoOptimizer module for ShopCockpit. Built into ../../public/shopcockpit, which is committed.",
+    "scripts": {
+        "build": "vite build",
+        "type-check": "vue-tsc --noEmit"
+    },
+    "devDependencies": {
+        "@scalecommerce/shopcockpit-extension-sdk": "^1.41.0",
+        "@vitejs/plugin-vue": "^6.0.1",
+        "naive-ui": "^2.42.0",
+        "typescript": "^5.9.2",
+        "vite": "^7.1.5",
+        "vue": "^3.5.21",
+        "vue-router": "^4.5.1",
+        "vue-tsc": "^3.0.7"
+    }
+}

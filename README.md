@@ -222,6 +222,13 @@ plugin configuration instead of the tabs.
 
 </div>
 
+### ShopCockpit
+
+The plugin brings the same module to [ShopCockpit](https://docs.shopcockpit.eu) (Shopware 6.7, ShopCockpit
+with extension SDK 1.41 or later): **Content → VideoOptimizer**, with the same page, tabs and permissions. The
+four roles appear in ShopCockpit's role editor under **VideoOptimizer**; ShopCockpit renders the plugin
+configuration itself under **Settings → Extensions**.
+
 ### Webhooks
 VideoOptimizer can report finished and failed videos, so cached embeds and pages refresh at once. In VideoOptimizer
 create a webhook (Integrations, Webhooks) with the URL shown in the module's *Webhook* card
@@ -462,6 +469,21 @@ Rebuild the compiled assets after changing admin or storefront source (and commi
 bin/build-administration.sh
 bin/build-storefront.sh
 ```
+
+**ShopCockpit extension.** The sources are in `src/Resources/app/shopcockpit/` (Vue 3, TypeScript), the
+build in `src/Resources/public/shopcockpit/`, versioned like the administration bundle. It reuses the
+administration's helpers (`administration/src/helper/`) and snippets, so a rule or a text changed there
+changes in ShopCockpit too; rebuild both. The ShopCockpit extension SDK is a private npm package, so building
+needs a registry token with `read_package_registry`:
+
+```bash
+cd src/Resources/app/shopcockpit
+export SCALE_NPM_TOKEN='<token>'
+npm ci && npm run type-check && npm run build
+bin/console assets:install
+```
+
+Its logic is tested with the other JavaScript tests (`tests/js/shopcockpit`), which need no token.
 
 The plugin targets **both Shopware 6.6 and 6.7** from a single codebase; the administration bundle is
 built for each (webpack for 6.6, Vite for 6.7). Smoke-test the 6.6 build against a
