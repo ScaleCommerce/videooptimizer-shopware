@@ -31,7 +31,7 @@ const PLAYBACK_RETRY_DELAY_MS = 5000;
 class DetailError extends Error {}
 
 export interface DetailHooks {
-    /** The poster changed: the gallery refreshes this video's tile. */
+    /** The poster, the tags or the metadata changed: the gallery refreshes this video's tile. */
     updated(): void;
 }
 
@@ -329,9 +329,18 @@ export function useVideoDetail(
         );
     });
 
+    /** Tags and metadata were saved: keep the record current and let the gallery refresh. */
+    function applySaved(saved: Partial<VoVideo>): void {
+        if (video.value) {
+            video.value = { ...video.value, ...saved };
+        }
+        hooks.updated();
+    }
+
     void load();
 
     return {
+        applySaved,
         video,
         thumbnails,
         frameSrc,

@@ -167,16 +167,13 @@ async function confirmDelete(): Promise<void> {
 
 function onDetailUpdated(): void {
     if (detailUuid.value) {
+        // A tag created in the dialog is offered by the filter right away.
+        void filterRef.value?.loadTags();
         void gallery.refreshVideo(detailUuid.value);
     }
 }
 
 onMounted(gallery.loadVideos);
-
-// The video detail changes tags; the filter offers new ones right away.
-defineExpose({
-    reloadTags: () => filterRef.value?.loadTags(),
-});
 </script>
 
 <template>

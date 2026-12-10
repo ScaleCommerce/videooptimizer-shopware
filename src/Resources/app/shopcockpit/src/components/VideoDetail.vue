@@ -16,6 +16,7 @@ import { computed, ref } from 'vue';
 import { useVideoOptimizer } from '../context';
 import { POSTER_CONTENT_TYPES } from '../poster';
 import { useVideoDetail } from '../useVideoDetail';
+import VideoTags from './VideoTags.vue';
 
 const props = defineProps<{ uuid: string }>();
 const emit = defineEmits<{ close: []; updated: [] }>();
@@ -171,6 +172,8 @@ function onMediaSelect(media: SdkPickedMedia | null): void {
             >
                 {{ statusText }}
             </p>
+
+            <VideoTags :video="video" @saved="detail.applySaved" />
         </div>
     </SdkModal>
 </template>
