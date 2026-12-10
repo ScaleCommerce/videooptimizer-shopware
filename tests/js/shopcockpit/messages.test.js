@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { messages } from '../../../src/Resources/app/shopcockpit/src/messages.ts';
-import { fill, flattenSnippets } from '../../../src/Resources/app/shopcockpit/src/snippets.ts';
+import { fill, flattenSnippets, plural } from '../../../src/Resources/app/shopcockpit/src/snippets.ts';
 import deDE from '../../../src/Resources/app/administration/src/module/scalecommerce-vo/snippet/de-DE.json';
 import enGB from '../../../src/Resources/app/administration/src/module/scalecommerce-vo/snippet/en-GB.json';
 
@@ -25,6 +25,28 @@ describe('fill', () => {
     it('leaves a placeholder without a value visible', () => {
         expect(fill('{name} and {other}', { name: 'Shop' })).toBe('Shop and {other}');
         expect(fill('{constructor}', {})).toBe('{constructor}');
+    });
+});
+
+describe('plural', () => {
+    it('takes the singular for 1 and the plural otherwise, as vue-i18n does with two forms', () => {
+        const text = messages.de['scalecommerce-vo.subtitleLanguages.videoCount'];
+
+        expect(plural(text, 1)).toBe('1 Video');
+        expect(plural(text, 3)).toBe('3 Videos');
+        expect(plural(text, 0)).toBe('0 Videos');
+    });
+
+    it('fills the other placeholders and copes with forms without spaces around the bar', () => {
+        expect(plural(messages.de['scalecommerce-vo.subtitleLanguages.inUse'], 2, { language: 'de' })).toBe(
+            '2 Videos haben noch einen Untertitel in de. Lösche diese Untertitel zuerst.'
+        );
+        expect(plural('{count} Video|{count} Videos', 1)).toBe('1 Video');
+    });
+
+    it('takes zero, one and many with three forms, and a text without forms as it is', () => {
+        expect([0, 1, 5].map((count) => plural('none | one | {count} many', count))).toEqual(['none', 'one', '5 many']);
+        expect(plural('{count} items', 4)).toBe('4 items');
     });
 });
 

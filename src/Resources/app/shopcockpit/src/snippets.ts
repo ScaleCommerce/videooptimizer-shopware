@@ -38,3 +38,25 @@ export function fill(
         Object.hasOwn(params, name) ? String(params[name]) : placeholder
     );
 }
+
+/**
+ * Picks the plural form of an administration snippet such as `{count} video | {count} videos`
+ * and fills it, as the administration's `$tc(key, count, params)` does with vue-i18n's default
+ * rule: two forms are singular for 1 and plural otherwise (0 included), three forms are zero,
+ * one and many. `count` is available as `{count}`.
+ */
+export function plural(
+    text: string,
+    count: number,
+    params: Record<string, string | number> = {}
+): string {
+    const forms = text.split('|').map((form) => form.trim());
+    const amount = Math.abs(count);
+    let index = 0;
+    if (forms.length === 2) {
+        index = amount === 1 ? 0 : 1;
+    } else if (forms.length > 2) {
+        index = Math.min(amount, 2);
+    }
+    return fill(forms[index] ?? text, { count, ...params });
+}
