@@ -28,8 +28,44 @@ export interface VoLibrary {
     media_managed?: boolean;
 }
 
+/** One rung of the encoding catalogue (`GET encodings`). */
+export interface VoEncodingOption {
+    key: string;
+    label: string;
+    /** `addon` for an option the organisation books separately. */
+    access?: string;
+    /** False when the organisation cannot use the option. */
+    available?: boolean;
+}
+
+export interface VoEncodings {
+    codecs: VoEncodingOption[];
+    resolutions: VoEncodingOption[];
+}
+
+/** The fields the proxy forwards for a library (`LIBRARY_PAYLOAD_KEYS`). */
+export interface VoLibraryPayload {
+    name: string;
+    description?: string;
+    codec?: string;
+    resolutions?: string;
+    encoding_quality?: string;
+}
+
+export interface VoReprocessResult {
+    queued?: number;
+}
+
 export interface VoApi {
     getLibraries(): Promise<VoLibrary[]>;
+    getEncodings(): Promise<Partial<VoEncodings>>;
+    createLibrary(payload: VoLibraryPayload): Promise<VoLibrary>;
+    updateLibrary(id: string, payload: VoLibraryPayload): Promise<VoLibrary>;
+    deleteLibrary(id: string): Promise<unknown>;
+    reprocessLibrary(
+        id: string,
+        options: { force: boolean }
+    ): Promise<VoReprocessResult>;
 }
 
 export function createVoApi(shopware: ExtensionShopware): VoApi {
@@ -38,16 +74,36 @@ export function createVoApi(shopware: ExtensionShopware): VoApi {
         body?: unknown,
         options?: ExtensionActionOptions
     ): Promise<T> {
-        const response = await shopware.action<{ data: T }>(
+        // A 204 (e.g. a deleted library) arrives as `undefined`.
+        const response = await shopware.action<{ data: T } | undefined>(
             `${BASE_PATH}/${path}`,
             body,
             options
         );
-        return response.data;
+        return response?.data as T;
     }
+
+    const library = (id: string) => `libraries/${encodeURIComponent(id)}`;
 
     return {
         getLibraries: () =>
             request<VoLibrary[]>('libraries', undefined, { method: 'GET' }),
+        getEncodings: () =>
+            request<Partial<VoEncodings>>('encodings', undefined, {
+                method: 'GET',
+            }),
+        createLibrary: (payload) =>
+            request<VoLibrary>('libraries', payload, { method: 'POST' }),
+        updateLibrary: (id, payload) =>
+            request<VoLibrary>(library(id), payload, { method: 'PATCH' }),
+        deleteLibrary: (id) =>
+            request<unknown>(library(id), undefined, { method: 'DELETE' }),
+        // force: re-encode finished renditions too (needed after changing encoding_quality).
+        reprocessLibrary: (id, { force }) =>
+            request<VoReprocessResult>(
+                `${library(id)}/reprocess`,
+                force ? { force: true } : {},
+                { method: 'POST' }
+            ),
     };
 }

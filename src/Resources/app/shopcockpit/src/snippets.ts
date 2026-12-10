@@ -25,3 +25,16 @@ export function flattenSnippets(
 
     return flat;
 }
+
+/**
+ * Fills `{name}` placeholders the way the administration's `$t(key, params)` does; ShopCockpit's
+ * `ctx.i18n.t` leaves them as they are. A placeholder without a value stays visible.
+ */
+export function fill(
+    text: string,
+    params: Record<string, string | number>
+): string {
+    return text.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
+        Object.hasOwn(params, name) ? String(params[name]) : placeholder
+    );
+}

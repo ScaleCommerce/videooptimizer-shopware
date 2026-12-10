@@ -46,6 +46,15 @@ export function toAdminError(error: unknown): AdminStyleError {
     return { message, response: { status: statusCode, data: body } };
 }
 
+type ApiErrorBody = { errors?: Array<{ detail?: unknown }> } | null | undefined;
+
+/** The API's own reason (`errors[0].detail`), or null when it gave none. */
+export function apiErrorDetail(error: unknown): string | null {
+    const body = toAdminError(error).response?.data as ApiErrorBody;
+    const detail = body?.errors?.[0]?.detail;
+    return typeof detail === 'string' && detail !== '' ? detail : null;
+}
+
 /** Why a proxy call failed, for the configuration notice; see `apiErrorKind`. */
 export function classifyApiError(error: unknown): {
     kind: ApiErrorKind;

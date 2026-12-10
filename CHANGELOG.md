@@ -9,6 +9,7 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 - ShopCockpit: **Content → VideoOptimizer** with the library selector and the tabs of the administration module, the four VideoOptimizer roles in ShopCockpit's role editor, and the notice for a missing or rejected token, an invalid API URL, a missing permission or an unavailable API ([#91](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/91))
+- ShopCockpit: create, edit and delete libraries (name, description, encoding ladder, quality level) and reprocess a library's videos, with the same rules as the administration: add-ons and the library's allowlist, delivery-only libraries, the hints after a ladder or quality change ([#93](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/93))
 
 ## [2.4.5] - 2026-12-01
 
