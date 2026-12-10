@@ -56,6 +56,42 @@ export interface VoReprocessResult {
     queued?: number;
 }
 
+export interface VoVideo {
+    uuid: string;
+    title?: string | null;
+    /** `ready`, `processing`, `pending`, `queued`, `uploading` or `failed`. */
+    status: string;
+    /** `1920x1080` */
+    resolution?: string | null;
+    /** Seconds. */
+    duration?: number | null;
+    poster_url?: string | null;
+    thumbnail_url?: string | null;
+    tags?: string[] | null;
+    metadata?: Record<string, string> | null;
+    error?: string | null;
+}
+
+/** One page of a library's videos (`?limit`, `?cursor`). */
+export interface VoVideoPage {
+    data: VoVideo[];
+    meta?: { has_more?: boolean; next_cursor?: string | null };
+}
+
+/** The query parameters of a video page, see `videoQuery` in `gallery.ts`. */
+export type VoVideoQuery = Record<string, string | number>;
+
+export interface VoTag {
+    name: string;
+    video_count?: number;
+}
+
+export interface VoVideoPatch {
+    title?: string;
+    tags?: string[];
+    metadata?: Record<string, string | null>;
+}
+
 export interface VoApi {
     getLibraries(): Promise<VoLibrary[]>;
     getEncodings(): Promise<Partial<VoEncodings>>;
@@ -66,6 +102,11 @@ export interface VoApi {
         id: string,
         options: { force: boolean }
     ): Promise<VoReprocessResult>;
+    getVideosPage(libraryId: string, query: VoVideoQuery): Promise<VoVideoPage>;
+    getVideo(uuid: string): Promise<VoVideo>;
+    getTags(): Promise<VoTag[]>;
+    updateVideo(uuid: string, payload: VoVideoPatch): Promise<VoVideo>;
+    deleteVideo(uuid: string): Promise<unknown>;
 }
 
 export function createVoApi(shopware: ExtensionShopware): VoApi {
@@ -84,6 +125,7 @@ export function createVoApi(shopware: ExtensionShopware): VoApi {
     }
 
     const library = (id: string) => `libraries/${encodeURIComponent(id)}`;
+    const video = (uuid: string) => `videos/${encodeURIComponent(uuid)}`;
 
     return {
         getLibraries: () =>
@@ -105,5 +147,19 @@ export function createVoApi(shopware: ExtensionShopware): VoApi {
                 force ? { force: true } : {},
                 { method: 'POST' }
             ),
+        // The page answers `{ data, meta }`; the meta carries the cursor, so the whole body is kept.
+        getVideosPage: async (libraryId, query) =>
+            (await shopware.action<VoVideoPage>(
+                `${BASE_PATH}/${library(libraryId)}/videos`,
+                undefined,
+                { method: 'GET', query }
+            )) ?? { data: [] },
+        getVideo: (uuid) =>
+            request<VoVideo>(video(uuid), undefined, { method: 'GET' }),
+        getTags: () => request<VoTag[]>('tags', undefined, { method: 'GET' }),
+        updateVideo: (uuid, payload) =>
+            request<VoVideo>(video(uuid), payload, { method: 'PATCH' }),
+        deleteVideo: (uuid) =>
+            request<unknown>(video(uuid), undefined, { method: 'DELETE' }),
     };
 }

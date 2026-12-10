@@ -1,0 +1,251 @@
+import type { ExtensionContext } from '@scalecommerce/shopcockpit-extension-sdk';
+import { isNotFound } from '../../administration/src/helper/api-error.js';
+import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue';
+
+import type { VoApi, VoVideo } from './api';
+import { toAdminError } from './apiError';
+import {
+    emptyFilter,
+    galleryErrorText,
+    mergePage,
+    nextCursor as nextCursorOf,
+    videoQuery,
+    type VideoFilter,
+} from './gallery';
+import { createLatestRequest } from './latestRequest';
+import { PRIVILEGE } from './privileges';
+
+export type GalleryMode = 'manage' | 'select';
+
+export interface GallerySource {
+    libraryId: Ref<string | null>;
+    selectedUuid: Ref<string | null>;
+    mode: Ref<GalleryMode>;
+}
+
+/**
+ * The video list of one library, as the administration's `scalecommerce-vo-video-gallery` keeps
+ * it: paged by cursor, filtered, with rename and delete, and in select mode the chosen video
+ * even when it is on a page not loaded yet.
+ */
+export function useVideoGallery(
+    ctx: ExtensionContext,
+    api: VoApi,
+    { libraryId, selectedUuid, mode }: GallerySource
+) {
+    const t = (key: string) => ctx.i18n.t(key);
+
+    const videos = ref<VoVideo[]>([]);
+    const isLoading = ref(false);
+    const isLoadingMore = ref(false);
+    const cursor = ref<string | null>(null);
+    const filter = ref<VideoFilter>(emptyFilter());
+    const brokenPosters = ref<Record<string, true>>({});
+    const posterBust = ref<Record<string, number>>({});
+    const deletingUuid = ref<string | null>(null);
+    const selectedRecord = ref<VoVideo | null>(null);
+    // The chosen video no longer exists in VideoOptimizer.
+    const selectedMissing = ref(false);
+
+    const pages = createLatestRequest();
+    let unmounted = false;
+
+    const canUpdate = computed(() => ctx.acl.can(PRIVILEGE.editor));
+    const canDelete = computed(() => ctx.acl.can(PRIVILEGE.deleter));
+
+    const selectedVideo = computed<VoVideo | null>(() => {
+        const uuid = selectedUuid.value;
+        if (!uuid) {
+            return null;
+        }
+        return (
+            videos.value.find((video) => video.uuid === uuid) ??
+            (selectedRecord.value?.uuid === uuid ? selectedRecord.value : null)
+        );
+    });
+
+    function errorText(error: unknown): string {
+        return galleryErrorText(error, {
+            network: t('scalecommerce-vo.gallery.networkError'),
+            generic: t('scalecommerce-vo.gallery.genericError'),
+        });
+    }
+
+    async function loadPage(from: string | null): Promise<void> {
+        const library = libraryId.value;
+        const request = pages.next();
+        if (from) {
+            isLoadingMore.value = true;
+        } else {
+            isLoading.value = true;
+        }
+        try {
+            const page = await api.getVideosPage(
+                library as string,
+                videoQuery(filter.value, from)
+            );
+            if (!pages.isLatest(request) || library !== libraryId.value) {
+                return;
+            }
+            videos.value = mergePage(videos.value, page.data ?? [], !!from);
+            cursor.value = nextCursorOf(page, from);
+            void ensureSelectedVideo();
+        } catch (error) {
+            if (pages.isLatest(request)) {
+                ctx.notify.error(errorText(error));
+            }
+        } finally {
+            if (pages.isLatest(request)) {
+                isLoading.value = false;
+                isLoadingMore.value = false;
+            }
+        }
+    }
+
+    /** The first page of the library; more via `loadMore()`. */
+    async function loadVideos(): Promise<void> {
+        cursor.value = null;
+        if (!libraryId.value) {
+            pages.cancel();
+            videos.value = [];
+            isLoading.value = false;
+            isLoadingMore.value = false;
+            void ensureSelectedVideo();
+            return;
+        }
+        await loadPage(null);
+    }
+
+    async function loadMore(): Promise<void> {
+        if (!cursor.value || isLoadingMore.value) {
+            return;
+        }
+        await loadPage(cursor.value);
+    }
+
+    function setFilter(next: VideoFilter): void {
+        filter.value = next;
+        videos.value = [];
+        void loadVideos();
+    }
+
+    /**
+     * Fetches the chosen video on its own when it is not on a loaded page, so the selection line
+     * still shows it; a deleted one is flagged so the editor can replace it.
+     */
+    async function ensureSelectedVideo(): Promise<void> {
+        const uuid = selectedUuid.value;
+        if (
+            mode.value !== 'select' ||
+            !uuid ||
+            videos.value.some((video) => video.uuid === uuid) ||
+            selectedRecord.value?.uuid === uuid
+        ) {
+            return;
+        }
+        try {
+            const video = await api.getVideo(uuid);
+            if (!unmounted && selectedUuid.value === uuid) {
+                selectedRecord.value = video;
+            }
+        } catch (error) {
+            // Only the selection line is affected; the selection itself stays.
+            if (
+                !unmounted &&
+                selectedUuid.value === uuid &&
+                isNotFound(toAdminError(error))
+            ) {
+                selectedMissing.value = true;
+            }
+        }
+    }
+
+    function markPosterBroken(uuid: string): void {
+        brokenPosters.value = { ...brokenPosters.value, [uuid]: true };
+    }
+
+    /** `PATCH {title}`; the tile shows the new title right away. Returns whether it was saved. */
+    async function rename(video: VoVideo, title: string): Promise<boolean> {
+        const trimmed = title.trim();
+        if (!trimmed) {
+            return false;
+        }
+        try {
+            await api.updateVideo(video.uuid, { title: trimmed });
+            if (!unmounted) {
+                videos.value = videos.value.map((entry) =>
+                    entry.uuid === video.uuid
+                        ? { ...entry, title: trimmed }
+                        : entry
+                );
+            }
+            return true;
+        } catch (error) {
+            ctx.notify.error(errorText(error));
+            return false;
+        }
+    }
+
+    /** Deletes the video; its tile is locked meanwhile. Returns whether it was deleted. */
+    async function remove(video: VoVideo): Promise<boolean> {
+        deletingUuid.value = video.uuid;
+        try {
+            await api.deleteVideo(video.uuid);
+            if (!unmounted) {
+                videos.value = videos.value.filter(
+                    (entry) => entry.uuid !== video.uuid
+                );
+                if (selectedRecord.value?.uuid === video.uuid) {
+                    selectedRecord.value = null;
+                }
+            }
+            return true;
+        } catch (error) {
+            ctx.notify.error(errorText(error));
+            return false;
+        } finally {
+            if (deletingUuid.value === video.uuid) {
+                deletingUuid.value = null;
+            }
+        }
+    }
+
+    watch(libraryId, () => {
+        // The filter belongs to the list that was shown, and the previous library's videos must
+        // not stay visible and clickable while the new ones load.
+        filter.value = emptyFilter();
+        videos.value = [];
+        void loadVideos();
+    });
+
+    watch(selectedUuid, () => {
+        selectedMissing.value = false;
+        void ensureSelectedVideo();
+    });
+
+    onBeforeUnmount(() => {
+        unmounted = true;
+        pages.cancel();
+    });
+
+    return {
+        videos,
+        isLoading,
+        isLoadingMore,
+        cursor,
+        filter,
+        brokenPosters,
+        posterBust,
+        deletingUuid,
+        selectedVideo,
+        selectedMissing,
+        canUpdate,
+        canDelete,
+        loadVideos,
+        loadMore,
+        setFilter,
+        markPosterBroken,
+        rename,
+        remove,
+    };
+}

@@ -18,6 +18,7 @@ import { computed, onMounted, watch } from 'vue';
 import ApiNotice from '../components/ApiNotice.vue';
 import LibraryActions from '../components/LibraryActions.vue';
 import LibraryForm from '../components/LibraryForm.vue';
+import VideoGallery from '../components/VideoGallery.vue';
 import { useVideoOptimizer } from '../context';
 import { isMediaManaged } from '../ladder';
 import { libraryMeta } from '../libraryForm';
@@ -220,6 +221,12 @@ onMounted(editor.init);
                         query-key="tab"
                         test-id="scalecommerce-vo-tabs"
                     >
+                        <template #videos>
+                            <VideoGallery
+                                :library-id="selectedId"
+                                mode="manage"
+                            />
+                        </template>
                         <template #library>
                             <LibraryForm
                                 v-model="form"
