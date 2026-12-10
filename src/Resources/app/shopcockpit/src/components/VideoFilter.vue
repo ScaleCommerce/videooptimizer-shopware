@@ -116,16 +116,19 @@ defineExpose({ loadTags });
             test-id="scalecommerce-vo-filter-tags"
             @update:model-value="onTagsChange"
         />
+        <!-- The administration's limits; the proxy rejects a longer value with a 400. -->
         <div class="scalecommerce-vo-filter__metadata">
             <SdkTextField
                 :label="t('metadataKey')"
                 :model-value="metadataKey"
+                maxlength="40"
                 test-id="scalecommerce-vo-filter-key"
                 @update:model-value="onKeyInput"
             />
             <SdkTextField
                 :label="t('metadataValue')"
                 :model-value="metadataValue"
+                maxlength="64"
                 test-id="scalecommerce-vo-filter-value"
                 @update:model-value="onValueInput"
             />
