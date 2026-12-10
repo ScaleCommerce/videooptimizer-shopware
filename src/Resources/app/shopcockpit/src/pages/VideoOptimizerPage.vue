@@ -213,12 +213,15 @@ onMounted(editor.init);
                         :readonly="!editor.canEditForm.value"
                     />
 
+                    <!-- keep-visited: a running upload lives in the Videos panel and must survive a
+                         look at another tab, as in the administration (v-show there). -->
                     <SdkTabs
                         v-if="showTabs"
                         v-model="activeTab"
                         :tabs="tabs"
                         :label="t('scalecommerce-vo.list.pageTitle')"
                         query-key="tab"
+                        keep-visited
                         test-id="scalecommerce-vo-tabs"
                     >
                         <template #videos>

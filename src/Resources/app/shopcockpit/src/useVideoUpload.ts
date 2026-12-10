@@ -26,6 +26,10 @@ export interface UploadHooks {
 
 type ErrorBody = { errors?: Array<{ code?: unknown }> } | null | undefined;
 
+function isAbortError(error: unknown): boolean {
+    return (error as { name?: unknown } | null)?.name === 'AbortError';
+}
+
 function apiErrorCode(error: unknown): unknown {
     const body = toAdminError(error).response?.data as ErrorBody;
     return body?.errors?.[0]?.code;
@@ -76,16 +80,25 @@ export function useVideoUpload(
         );
     }
 
-    /**
-     * Reloads the list now and once more when processing ends; a ready video goes to `ready`
-     * unless the user picked another video or library meanwhile, which must not be overwritten
-     * minutes later.
-     */
-    async function followProcessing(uuid: string | undefined): Promise<void> {
-        const started = {
+    type Context = { libraryId: string | null; selectedUuid: string | null };
+
+    /** Library and selection when the user clicked, as the administration takes them. */
+    function currentContext(): Context {
+        return {
             libraryId: libraryId.value,
             selectedUuid: selectedUuid.value,
         };
+    }
+
+    /**
+     * Reloads the list now and once more when processing ends; a ready video goes to `ready`
+     * unless the user picked another video or library since the click (`started`), which must
+     * not be overwritten minutes later.
+     */
+    async function followProcessing(
+        uuid: string | undefined,
+        started: Context
+    ): Promise<void> {
         await hooks.reloadList();
         if (!uuid || unmounted) {
             return;
@@ -122,6 +135,7 @@ export function useVideoUpload(
         if (!library || isUploading.value || !canCreate.value) {
             return false;
         }
+        const started = currentContext();
         const abort = new AbortController();
         uploadAbort = abort;
         isUploading.value = true;
@@ -139,7 +153,9 @@ export function useVideoUpload(
                 }
             );
         } catch (error) {
-            if (abort.signal.aborted) {
+            // The final `complete` request cannot be cancelled: a click during it must not hide
+            // its real error behind "cancelled".
+            if (abort.signal.aborted && isAbortError(error)) {
                 ctx.notify.info(t('uploadCancelled'));
             } else {
                 ctx.notify.error(errorText(error));
@@ -156,7 +172,7 @@ export function useVideoUpload(
             return false;
         }
         ctx.notify.success(t('uploadStarted'));
-        void followProcessing(uuid);
+        void followProcessing(uuid, started);
         return true;
     }
 
@@ -170,6 +186,7 @@ export function useVideoUpload(
         if (!library || !canIngest(url) || !canCreate.value) {
             return false;
         }
+        const started = currentContext();
         isIngesting.value = true;
         try {
             const trimmed = title.trim();
@@ -179,7 +196,7 @@ export function useVideoUpload(
                 ...(trimmed ? { title: trimmed } : {}),
             });
             ctx.notify.success(t('ingestStarted'));
-            void followProcessing(video?.uuid);
+            void followProcessing(video?.uuid, started);
             return true;
         } catch (error) {
             ctx.notify.error(

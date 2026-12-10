@@ -94,6 +94,7 @@ async function onIngest(): Promise<void> {
             <SdkTextField
                 v-model="uploadTitle"
                 :label="t('uploadTitle')"
+                :disabled="isUploading"
                 test-id="scalecommerce-vo-upload-title"
             />
             <div class="scalecommerce-vo-add__actions">
@@ -133,6 +134,7 @@ async function onIngest(): Promise<void> {
             <SdkTextField
                 v-model="ingestUrl"
                 :label="t('ingestUrl')"
+                :disabled="isIngesting"
                 :hint="t('ingestUrlHelp')"
                 placeholder="https://…"
                 test-id="scalecommerce-vo-ingest-url"
@@ -140,6 +142,7 @@ async function onIngest(): Promise<void> {
             <SdkTextField
                 v-model="ingestTitle"
                 :label="t('uploadTitle')"
+                :disabled="isIngesting"
                 test-id="scalecommerce-vo-ingest-title"
             />
             <SdkAlert
