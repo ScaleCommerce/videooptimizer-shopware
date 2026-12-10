@@ -21,6 +21,8 @@ export default defineConfig({
         alias: {
             // Controllable stand-in for hls.js (the helper imports the light build on demand).
             'hls.js/dist/hls.light.mjs': here('./stubs/hls.js'),
+            // The ShopCockpit extension's composables, tested without mounting a component.
+            vue: here('./stubs/vue.js'),
         },
     },
     test: {

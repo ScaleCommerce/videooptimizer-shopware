@@ -92,6 +92,49 @@ export interface VoVideoPatch {
     metadata?: Record<string, string | null>;
 }
 
+/** `POST videos/upload/initiate`: the file as the proxy forwards it. */
+export interface VoUploadRequest {
+    libraryId: string;
+    filename: string;
+    contentType: string;
+    fileSize: number;
+}
+
+/** One part of a multipart upload, with its presigned storage URL. */
+export interface VoUploadPart {
+    partNumber: number;
+    url: string;
+}
+
+export interface VoUploadInit {
+    uuid: string;
+    key: string;
+    uploadId: string;
+    /** Bytes per part; the last one may be shorter. */
+    partSize: number;
+    parts: VoUploadPart[];
+}
+
+export interface VoUploadedPart {
+    partNumber: number;
+    etag: string;
+}
+
+export interface VoUploadComplete {
+    libraryId: string;
+    uuid: string;
+    key: string;
+    uploadId: string;
+    parts: VoUploadedPart[];
+    title?: string;
+}
+
+export interface VoIngestRequest {
+    library_id: string;
+    source_url: string;
+    title?: string;
+}
+
 export interface VoApi {
     getLibraries(): Promise<VoLibrary[]>;
     getEncodings(): Promise<Partial<VoEncodings>>;
@@ -107,6 +150,9 @@ export interface VoApi {
     getTags(): Promise<VoTag[]>;
     updateVideo(uuid: string, payload: VoVideoPatch): Promise<VoVideo>;
     deleteVideo(uuid: string): Promise<unknown>;
+    initiateUpload(payload: VoUploadRequest): Promise<VoUploadInit>;
+    completeUpload(payload: VoUploadComplete): Promise<Partial<VoVideo>>;
+    ingestVideo(payload: VoIngestRequest): Promise<VoVideo>;
 }
 
 export function createVoApi(shopware: ExtensionShopware): VoApi {
@@ -161,5 +207,16 @@ export function createVoApi(shopware: ExtensionShopware): VoApi {
             request<VoVideo>(video(uuid), payload, { method: 'PATCH' }),
         deleteVideo: (uuid) =>
             request<unknown>(video(uuid), undefined, { method: 'DELETE' }),
+        // Only the two bookends of an upload go through the proxy; the parts go to storage.
+        initiateUpload: (payload) =>
+            request<VoUploadInit>('videos/upload/initiate', payload, {
+                method: 'POST',
+            }),
+        completeUpload: (payload) =>
+            request<Partial<VoVideo>>('videos/upload/complete', payload, {
+                method: 'POST',
+            }),
+        ingestVideo: (payload) =>
+            request<VoVideo>('videos/ingest', payload, { method: 'POST' }),
     };
 }

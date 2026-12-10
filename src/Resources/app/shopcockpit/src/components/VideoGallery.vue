@@ -5,6 +5,9 @@
  * `manage` (the Videos tab): a ready tile opens the video (`open`), the context menu renames and
  * deletes. `select` (choosing a video for a product or a content element): a ready tile is
  * chosen (`select`), the chosen one is marked and named below the tiles.
+ *
+ * In both modes a creator can add videos (`VideoAdd`): in `manage` as its own card above the
+ * tiles, in `select` below them. A new video that becomes ready is announced as `uploaded`.
  */
 import {
     SdkAlert,
@@ -31,6 +34,8 @@ import {
 } from '../gallery';
 import { fill } from '../snippets';
 import { useVideoGallery, type GalleryMode } from '../useVideoGallery';
+import { useVideoUpload } from '../useVideoUpload';
+import VideoAdd from './VideoAdd.vue';
 import VideoFilter from './VideoFilter.vue';
 import VideoTile from './VideoTile.vue';
 
@@ -49,6 +54,7 @@ const emit = defineEmits<{
     open: [uuid: string];
     renamed: [uuid: string];
     deleted: [uuid: string];
+    uploaded: [uuid: string];
 }>();
 
 const { ctx, api } = useVideoOptimizer();
@@ -61,6 +67,20 @@ const gallery = useVideoGallery(ctx, api, {
     mode: toRef(props, 'mode'),
 });
 const { videos, isLoading, isLoadingMore, cursor, deletingUuids } = gallery;
+
+const upload = useVideoUpload(
+    ctx,
+    api,
+    {
+        libraryId: toRef(props, 'libraryId'),
+        selectedUuid: toRef(props, 'selectedUuid'),
+        readonly: toRef(props, 'readonly'),
+    },
+    {
+        reloadList: gallery.loadVideos,
+        ready: (uuid) => emit('uploaded', uuid),
+    }
+);
 
 const filterRef = ref<InstanceType<typeof VideoFilter> | null>(null);
 const renameTarget = ref<VoVideo | null>(null);
@@ -153,124 +173,152 @@ defineExpose({
 </script>
 
 <template>
-    <component
-        :is="manage ? SdkCard : 'div'"
-        v-bind="
-            manage
-                ? { title: translate('scalecommerce-vo.list.videosTitle') }
-                : {}
-        "
-        class="scalecommerce-vo-gallery"
-        data-testid="scalecommerce-vo-gallery"
-    >
-        <VideoFilter
-            :key="libraryId ?? ''"
-            ref="filterRef"
-            @change="gallery.setFilter"
-        />
-
-        <NSpin :show="isLoading">
-            <div class="scalecommerce-vo-gallery__grid">
-                <VideoTile
-                    v-for="video in videos"
-                    :key="video.uuid"
-                    :video="video"
-                    :poster="posterFor(video)"
-                    :actionable="actionable(video)"
-                    :selected="!manage && video.uuid === selectedUuid"
-                    :busy="deletingUuids.has(video.uuid)"
-                    :show-tags="manage"
-                    :can-update="manage && gallery.canUpdate.value"
-                    :can-delete="manage && gallery.canDelete.value"
-                    @activate="onActivate(video)"
-                    @rename="onRename(video)"
-                    @delete="deleteTarget = video"
-                    @poster-error="gallery.markPosterBroken(video.uuid)"
-                />
-            </div>
-
-            <SdkEmptyState
-                v-if="!isLoading && !videos.length"
-                :title="emptyTitle"
-                compact
-            />
-        </NSpin>
-
-        <template v-if="!manage">
-            <SdkAlert
-                v-if="gallery.selectedMissing.value"
-                type="error"
-                class="scalecommerce-vo-gallery__missing"
-                data-testid="scalecommerce-vo-gallery-missing"
-            >
-                {{ t('selectedMissing') }}
-            </SdkAlert>
-            <div
-                v-if="selectedVideo"
-                class="scalecommerce-vo-gallery__selection"
-                data-testid="scalecommerce-vo-gallery-selection"
-            >
-                <strong>{{ videoLabel(selectedVideo) }}</strong>
-                <span
-                    v-if="selectedMeta"
-                    class="scalecommerce-vo-gallery__info"
-                    >{{ selectedMeta }}</span
-                >
-                <SdkBadge :variant="statusVariant(selectedVideo.status)">
-                    {{ selectedStatus }}
-                </SdkBadge>
-            </div>
-        </template>
-
-        <div v-if="cursor" class="scalecommerce-vo-gallery__more">
-            <SdkButton
-                variant="secondary"
-                :loading="isLoadingMore"
-                test-id="scalecommerce-vo-gallery-more"
-                @click="gallery.loadMore"
-            >
-                {{ t('loadMore') }}
-            </SdkButton>
-        </div>
-
-        <SdkModal
-            :show="!!renameTarget"
-            :title="t('rename')"
-            :submit-label="t('rename')"
-            :cancel-label="t('cancel')"
-            :submit-disabled="!renameTitle.trim()"
-            size="sm"
-            test-id="scalecommerce-vo-rename-dialog"
-            @update:show="(open: boolean) => !open && closeRename()"
-            @opened="focusRenameField"
-            @submit="confirmRename"
+    <div class="scalecommerce-vo-gallery-wrap">
+        <SdkCard
+            v-if="manage && upload.canCreate.value"
+            :title="t('addHeading')"
+            data-testid="scalecommerce-vo-gallery-add"
         >
-            <SdkTextField
-                v-model="renameTitle"
-                :label="t('renamePrompt')"
-                test-id="scalecommerce-vo-rename-title"
-            />
-        </SdkModal>
+            <VideoAdd :upload="upload" :library-id="libraryId" />
+        </SdkCard>
 
-        <SdkConfirm
-            :show="!!deleteTarget"
-            :title="t('confirmDeleteTitle')"
-            :message="
-                fill(t('confirmDeleteText'), {
-                    title: deleteTarget ? videoLabel(deleteTarget) : '',
-                })
+        <component
+            :is="manage ? SdkCard : 'div'"
+            v-bind="
+                manage
+                    ? { title: translate('scalecommerce-vo.list.videosTitle') }
+                    : {}
             "
-            :confirm-label="t('delete')"
-            :cancel-label="t('cancel')"
-            variant="danger"
-            test-id="scalecommerce-vo-video-delete-dialog"
-            @update:show="(open: boolean) => !open && (deleteTarget = null)"
-            @confirm="confirmDelete"
-        />
-    </component>
+            class="scalecommerce-vo-gallery"
+            data-testid="scalecommerce-vo-gallery"
+        >
+            <VideoFilter
+                :key="libraryId ?? ''"
+                ref="filterRef"
+                @change="gallery.setFilter"
+            />
+
+            <NSpin :show="isLoading">
+                <div class="scalecommerce-vo-gallery__grid">
+                    <VideoTile
+                        v-for="video in videos"
+                        :key="video.uuid"
+                        :video="video"
+                        :poster="posterFor(video)"
+                        :actionable="actionable(video)"
+                        :selected="!manage && video.uuid === selectedUuid"
+                        :busy="deletingUuids.has(video.uuid)"
+                        :show-tags="manage"
+                        :can-update="manage && gallery.canUpdate.value"
+                        :can-delete="manage && gallery.canDelete.value"
+                        @activate="onActivate(video)"
+                        @rename="onRename(video)"
+                        @delete="deleteTarget = video"
+                        @poster-error="gallery.markPosterBroken(video.uuid)"
+                    />
+                </div>
+
+                <SdkEmptyState
+                    v-if="!isLoading && !videos.length"
+                    :title="emptyTitle"
+                    compact
+                />
+            </NSpin>
+
+            <template v-if="!manage">
+                <VideoAdd
+                    v-if="upload.canCreate.value"
+                    class="scalecommerce-vo-gallery__add-panel"
+                    :upload="upload"
+                    :library-id="libraryId"
+                />
+                <SdkAlert
+                    v-if="gallery.selectedMissing.value"
+                    type="error"
+                    class="scalecommerce-vo-gallery__missing"
+                    data-testid="scalecommerce-vo-gallery-missing"
+                >
+                    {{ t('selectedMissing') }}
+                </SdkAlert>
+                <div
+                    v-if="selectedVideo"
+                    class="scalecommerce-vo-gallery__selection"
+                    data-testid="scalecommerce-vo-gallery-selection"
+                >
+                    <strong>{{ videoLabel(selectedVideo) }}</strong>
+                    <span
+                        v-if="selectedMeta"
+                        class="scalecommerce-vo-gallery__info"
+                        >{{ selectedMeta }}</span
+                    >
+                    <SdkBadge :variant="statusVariant(selectedVideo.status)">
+                        {{ selectedStatus }}
+                    </SdkBadge>
+                </div>
+            </template>
+
+            <div v-if="cursor" class="scalecommerce-vo-gallery__more">
+                <SdkButton
+                    variant="secondary"
+                    :loading="isLoadingMore"
+                    test-id="scalecommerce-vo-gallery-more"
+                    @click="gallery.loadMore"
+                >
+                    {{ t('loadMore') }}
+                </SdkButton>
+            </div>
+
+            <SdkModal
+                :show="!!renameTarget"
+                :title="t('rename')"
+                :submit-label="t('rename')"
+                :cancel-label="t('cancel')"
+                :submit-disabled="!renameTitle.trim()"
+                size="sm"
+                test-id="scalecommerce-vo-rename-dialog"
+                @update:show="(open: boolean) => !open && closeRename()"
+                @opened="focusRenameField"
+                @submit="confirmRename"
+            >
+                <SdkTextField
+                    v-model="renameTitle"
+                    :label="t('renamePrompt')"
+                    test-id="scalecommerce-vo-rename-title"
+                />
+            </SdkModal>
+
+            <SdkConfirm
+                :show="!!deleteTarget"
+                :title="t('confirmDeleteTitle')"
+                :message="
+                    fill(t('confirmDeleteText'), {
+                        title: deleteTarget ? videoLabel(deleteTarget) : '',
+                    })
+                "
+                :confirm-label="t('delete')"
+                :cancel-label="t('cancel')"
+                variant="danger"
+                test-id="scalecommerce-vo-video-delete-dialog"
+                @update:show="(open: boolean) => !open && (deleteTarget = null)"
+                @confirm="confirmDelete"
+            />
+        </component>
+    </div>
 </template>
 
 <style scoped>
+.scalecommerce-vo-gallery-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.scalecommerce-vo-gallery__add-panel {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--theme-border-primary);
+}
+
 .scalecommerce-vo-gallery__grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
