@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    applyEdits,
     galleryErrorText,
     isFilterActive,
     isSelectable,
@@ -62,6 +63,26 @@ describe('mergePage', () => {
             'a',
             'b',
             'c',
+        ]);
+    });
+});
+
+describe('applyEdits', () => {
+    it('keeps a page as it is without edits', () => {
+        const items = [video('a')];
+        expect(applyEdits(items, [])).toBe(items);
+    });
+
+    it('drops deleted videos and keeps the newest title of a renamed one', () => {
+        const items = [video('a', { title: 'Old' }), video('b'), video('c')];
+        const edits = [
+            { uuid: 'a', title: 'First' },
+            { uuid: 'b', deleted: true },
+            { uuid: 'a', title: 'Second' },
+        ];
+        expect(applyEdits(items, edits)).toEqual([
+            video('a', { title: 'Second' }),
+            video('c'),
         ]);
     });
 });

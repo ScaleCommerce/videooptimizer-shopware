@@ -5,11 +5,13 @@ import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue';
 import type { VoApi, VoVideo } from './api';
 import { toAdminError } from './apiError';
 import {
+    applyEdits,
     emptyFilter,
     galleryErrorText,
     mergePage,
     nextCursor as nextCursorOf,
     videoQuery,
+    type VideoEdit,
     type VideoFilter,
 } from './gallery';
 import { createLatestRequest } from './latestRequest';
@@ -42,13 +44,31 @@ export function useVideoGallery(
     const filter = ref<VideoFilter>(emptyFilter());
     const brokenPosters = ref<Record<string, true>>({});
     const posterBust = ref<Record<string, number>>({});
-    const deletingUuid = ref<string | null>(null);
+    // Every delete locks its own tile, so a second delete does not unlock the first.
+    const deletingUuids = ref<Set<string>>(new Set());
     const selectedRecord = ref<VoVideo | null>(null);
     // The chosen video no longer exists in VideoOptimizer.
     const selectedMissing = ref(false);
 
     const pages = createLatestRequest();
     let unmounted = false;
+    // Renames and deletes since the last page request went out. That request may have been
+    // answered before them, so they go on top of its page; a later request sees them already.
+    let edits: VideoEdit[] = [];
+
+    function recordEdit(edit: VideoEdit): void {
+        edits = [...edits, edit];
+    }
+
+    function setDeleting(uuid: string, deleting: boolean): void {
+        const next = new Set(deletingUuids.value);
+        if (deleting) {
+            next.add(uuid);
+        } else {
+            next.delete(uuid);
+        }
+        deletingUuids.value = next;
+    }
 
     const canUpdate = computed(() => ctx.acl.can(PRIVILEGE.editor));
     const canDelete = computed(() => ctx.acl.can(PRIVILEGE.deleter));
@@ -74,6 +94,7 @@ export function useVideoGallery(
     async function loadPage(from: string | null): Promise<void> {
         const library = libraryId.value;
         const request = pages.next();
+        edits = [];
         if (from) {
             isLoadingMore.value = true;
         } else {
@@ -87,7 +108,8 @@ export function useVideoGallery(
             if (!pages.isLatest(request) || library !== libraryId.value) {
                 return;
             }
-            videos.value = mergePage(videos.value, page.data ?? [], !!from);
+            const items = applyEdits(page.data ?? [], edits);
+            videos.value = mergePage(videos.value, items, !!from);
             cursor.value = nextCursorOf(page, from);
             void ensureSelectedVideo();
         } catch (error) {
@@ -172,6 +194,7 @@ export function useVideoGallery(
         }
         try {
             await api.updateVideo(video.uuid, { title: trimmed });
+            recordEdit({ uuid: video.uuid, title: trimmed });
             if (!unmounted) {
                 videos.value = videos.value.map((entry) =>
                     entry.uuid === video.uuid
@@ -188,9 +211,10 @@ export function useVideoGallery(
 
     /** Deletes the video; its tile is locked meanwhile. Returns whether it was deleted. */
     async function remove(video: VoVideo): Promise<boolean> {
-        deletingUuid.value = video.uuid;
+        setDeleting(video.uuid, true);
         try {
             await api.deleteVideo(video.uuid);
+            recordEdit({ uuid: video.uuid, deleted: true });
             if (!unmounted) {
                 videos.value = videos.value.filter(
                     (entry) => entry.uuid !== video.uuid
@@ -204,9 +228,7 @@ export function useVideoGallery(
             ctx.notify.error(errorText(error));
             return false;
         } finally {
-            if (deletingUuid.value === video.uuid) {
-                deletingUuid.value = null;
-            }
+            setDeleting(video.uuid, false);
         }
     }
 
@@ -236,7 +258,7 @@ export function useVideoGallery(
         filter,
         brokenPosters,
         posterBust,
-        deletingUuid,
+        deletingUuids,
         selectedVideo,
         selectedMissing,
         canUpdate,

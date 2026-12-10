@@ -60,7 +60,7 @@ const gallery = useVideoGallery(ctx, api, {
     selectedUuid: toRef(props, 'selectedUuid'),
     mode: toRef(props, 'mode'),
 });
-const { videos, isLoading, isLoadingMore, cursor, deletingUuid } = gallery;
+const { videos, isLoading, isLoadingMore, cursor, deletingUuids } = gallery;
 
 const filterRef = ref<InstanceType<typeof VideoFilter> | null>(null);
 const renameTarget = ref<VoVideo | null>(null);
@@ -178,7 +178,7 @@ defineExpose({
                     :poster="posterFor(video)"
                     :actionable="actionable(video)"
                     :selected="!manage && video.uuid === selectedUuid"
-                    :busy="video.uuid === deletingUuid"
+                    :busy="deletingUuids.has(video.uuid)"
                     :show-tags="manage"
                     :can-update="manage && gallery.canUpdate.value"
                     :can-delete="manage && gallery.canDelete.value"

@@ -80,6 +80,38 @@ export function mergePage(
     return [...current, ...items.filter((video) => !known.has(video.uuid))];
 }
 
+/** A rename or delete made in the gallery. */
+export interface VideoEdit {
+    uuid: string;
+    title?: string;
+    deleted?: boolean;
+}
+
+/**
+ * Puts the gallery's own renames and deletes on top of a page answered before them: deleted
+ * videos stay gone, renamed ones keep the new title. A later edit of the same video wins.
+ */
+export function applyEdits(items: VoVideo[], edits: VideoEdit[]): VoVideo[] {
+    if (edits.length === 0) {
+        return items;
+    }
+    const deleted = new Set<string>();
+    const titles = new Map<string, string>();
+    for (const edit of edits) {
+        if (edit.deleted) {
+            deleted.add(edit.uuid);
+        } else if (edit.title !== undefined) {
+            titles.set(edit.uuid, edit.title);
+        }
+    }
+    return items
+        .filter((video) => !deleted.has(video.uuid))
+        .map((video) => {
+            const title = titles.get(video.uuid);
+            return title === undefined ? video : { ...video, title };
+        });
+}
+
 /** The cursor of the next page; none when there is no more, or when it would not move. */
 export function nextCursor(
     page: VoVideoPage,
