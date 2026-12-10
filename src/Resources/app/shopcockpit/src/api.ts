@@ -190,6 +190,25 @@ export interface VoSubtitleUpload {
     isDefault: boolean;
 }
 
+/** The state of the ownership index of the video detail pages. */
+export interface VoOwnershipIndex {
+    /** Unix seconds. */
+    built_at: number;
+    complete: boolean;
+    count: number;
+    fresh: boolean;
+}
+
+/** `GET webhook`: the receiver of the plugin as VideoOptimizer must be told about it. */
+export interface VoWebhookInfo {
+    url: string;
+    /** Whether the webhook secret is set in the plugin configuration. */
+    configured: boolean;
+    /** `time` in Unix seconds. */
+    lastDelivery: { event: string; time: number } | null;
+    index: VoOwnershipIndex | null;
+}
+
 export interface VoApi {
     getLibraries(): Promise<VoLibrary[]>;
     getEncodings(): Promise<Partial<VoEncodings>>;
@@ -232,6 +251,8 @@ export interface VoApi {
     ): Promise<{ skipped_cues?: number }>;
     downloadSubtitle(uuid: string, language: string): Promise<Blob>;
     deleteSubtitle(uuid: string, language: string): Promise<unknown>;
+    getWebhookInfo(): Promise<VoWebhookInfo>;
+    rebuildIndex(): Promise<{ busy: boolean; index: VoOwnershipIndex | null }>;
 }
 
 export function createVoApi(shopware: ExtensionShopware): VoApi {
@@ -393,6 +414,15 @@ export function createVoApi(shopware: ExtensionShopware): VoApi {
                 `${video(uuid)}/subtitles/${encodeURIComponent(language)}`,
                 undefined,
                 { method: 'DELETE' }
+            ),
+        getWebhookInfo: () =>
+            request<VoWebhookInfo>('webhook', undefined, { method: 'GET' }),
+        // Up to 90 s on the server; ShopCockpit's proxy answers 504 after 30 s (useWebhook).
+        rebuildIndex: () =>
+            request<{ busy: boolean; index: VoOwnershipIndex | null }>(
+                'index/rebuild',
+                undefined,
+                { method: 'POST' }
             ),
     };
 }

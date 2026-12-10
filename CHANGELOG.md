@@ -16,6 +16,10 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 - ShopCockpit: edit a video's tags (with suggestions from the existing ones) and metadata in its detail dialog, with the administration's rules; the tag filter offers a new tag right away ([#101](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/101))
 - ShopCockpit: the Subtitles tab lists, adds and deletes the organization's subtitle languages, with the number of videos that still use a language the API refuses to delete ([#103](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/103))
 - ShopCockpit: the video detail lists a video's subtitles and downloads, uploads (.vtt or .srt, at most 2 MB) and deletes them ([#105](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/105))
+- ShopCockpit: the Webhook and index tab shows the webhook URL with "Copy", whether its secret is set, the last delivery and the state of the video index, and rebuilds the index ([#107](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/107))
+
+### Fixed
+- The webhook URL no longer names Shopware's internal address when the request comes in on one, as it does behind ShopCockpit's proxy (for example `http://core`), which VideoOptimizer cannot call: then the shop's public base URL (`APP_URL`) is used, if it is a public address. Opened on a public address, the administration shows the same URL as before ([#107](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/107))
 
 ## [2.4.5] - 2026-12-01
 

@@ -131,6 +131,8 @@ return static function (ContainerConfigurator $container): void {
             service('scalecommerce_vo.webhook_claims'),
             service('router'),
             service('logger'),
+            // The webhook address when a request comes in on an internal host (ShopCockpit's proxy).
+            '%env(default::APP_URL)%',
         ]);
 
     $services->set(VideoOptimizerElementResolver::class)

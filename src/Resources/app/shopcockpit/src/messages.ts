@@ -16,12 +16,21 @@ const shopcockpitMessages: ExtensionMessages = {
             'Deinem Benutzer fehlt das Recht „Ansehen“ für VideoOptimizer (Einstellungen → Admin-Benutzer → Rollen).',
         'scalecommerce-vo.apiNotice.openConfig':
             'Einstellungen → Erweiterungen öffnen (beim VideoOptimizer auf „Konfigurieren“ klicken)',
+        'scalecommerce-vo.webhook.openConfig':
+            'Einstellungen → Erweiterungen öffnen (beim VideoOptimizer auf „Konfigurieren“ klicken)',
+        // ShopCockpit's proxy waits 30 s for an answer; the rebuild may take up to 90 s.
+        'scalecommerce-vo.webhook.indexTimeout':
+            'Der Neuaufbau dauert länger, als ShopCockpit auf eine Antwort wartet. Öffne den Reiter in einer Minute erneut, um zu sehen, ob er fertig ist.',
     },
     en: {
         'scalecommerce-vo.apiNotice.privilege':
             'Your user lacks the "View" permission for VideoOptimizer (Settings → Admin users → Roles).',
         'scalecommerce-vo.apiNotice.openConfig':
             'Open Settings → Extensions (click "Configure" next to VideoOptimizer)',
+        'scalecommerce-vo.webhook.openConfig':
+            'Open Settings → Extensions (click "Configure" next to VideoOptimizer)',
+        'scalecommerce-vo.webhook.indexTimeout':
+            'The rebuild takes longer than ShopCockpit waits for an answer. Open the tab again in a minute to see whether it has finished.',
     },
 };
 

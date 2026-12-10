@@ -60,14 +60,27 @@ describe('messages', () => {
         }
     });
 
+    // Texts only ShopCockpit needs; every other own text overrides an administration snippet.
+    const SHOPCOCKPIT_ONLY = ['scalecommerce-vo.webhook.indexTimeout'];
+
     it('only overrides keys the administration has, in both languages', () => {
         const adminKeys = new Set(Object.keys(flattenSnippets(deDE)));
-        const overridden = Object.keys(messages.de).filter((key) => messages.de[key] !== flattenSnippets(deDE)[key]);
+        const overridden = Object.keys(messages.de).filter(
+            (key) => messages.de[key] !== flattenSnippets(deDE)[key] && !SHOPCOCKPIT_ONLY.includes(key)
+        );
 
         expect(overridden.length).toBeGreaterThan(0);
         for (const key of overridden) {
             expect(adminKeys.has(key)).toBe(true);
             expect(messages.en[key]).not.toBe(flattenSnippets(enGB)[key]);
+        }
+    });
+
+    it('has the texts only ShopCockpit needs in both languages', () => {
+        for (const key of SHOPCOCKPIT_ONLY) {
+            expect(flattenSnippets(deDE)).not.toHaveProperty([key]);
+            expect(messages.de[key]).toBeTruthy();
+            expect(messages.en[key]).toBeTruthy();
         }
     });
 
