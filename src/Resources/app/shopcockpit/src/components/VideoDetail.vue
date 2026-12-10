@@ -16,6 +16,7 @@ import { computed, ref } from 'vue';
 import { useVideoOptimizer } from '../context';
 import { POSTER_CONTENT_TYPES } from '../poster';
 import { useVideoDetail } from '../useVideoDetail';
+import VideoSubtitles from './VideoSubtitles.vue';
 import VideoTags from './VideoTags.vue';
 
 const props = defineProps<{
@@ -195,6 +196,8 @@ function onMediaSelect(media: SdkPickedMedia | null): void {
                 :on-saved="detail.applySaved"
                 @keydown.enter="preventSubmit"
             />
+
+            <VideoSubtitles :uuid="uuid" />
         </div>
     </SdkModal>
 </template>

@@ -169,6 +169,27 @@ export interface VoSubtitleLanguage {
     video_count?: number;
 }
 
+/** One subtitle of a video, one per language. */
+export interface VoSubtitle {
+    language: string;
+    /** `subtitles` or `captions`. */
+    kind: string;
+    cue_count?: number;
+    is_default?: boolean;
+    /** `embedded` when taken from the video file. */
+    origin?: string | null;
+}
+
+/** A subtitle upload, sent as multipart. */
+export interface VoSubtitleUpload {
+    file: File;
+    language: string;
+    /** Empty keeps the kind the subtitle already has. */
+    kind: string | null;
+    /** Sent only when true: the API keeps the existing flag otherwise. */
+    isDefault: boolean;
+}
+
 export interface VoApi {
     getLibraries(): Promise<VoLibrary[]>;
     getEncodings(): Promise<Partial<VoEncodings>>;
@@ -204,6 +225,13 @@ export interface VoApi {
         label?: string;
     }): Promise<VoSubtitleLanguage>;
     deleteSubtitleLanguage(code: string): Promise<unknown>;
+    getSubtitles(uuid: string): Promise<VoSubtitle[]>;
+    uploadSubtitle(
+        uuid: string,
+        upload: VoSubtitleUpload
+    ): Promise<{ skipped_cues?: number }>;
+    downloadSubtitle(uuid: string, language: string): Promise<Blob>;
+    deleteSubtitle(uuid: string, language: string): Promise<unknown>;
 }
 
 export function createVoApi(shopware: ExtensionShopware): VoApi {
@@ -327,6 +355,42 @@ export function createVoApi(shopware: ExtensionShopware): VoApi {
         deleteSubtitleLanguage: (code) =>
             request<unknown>(
                 `subtitle-languages/${encodeURIComponent(code)}`,
+                undefined,
+                { method: 'DELETE' }
+            ),
+        getSubtitles: async (uuid) =>
+            (await request<VoSubtitle[]>(
+                `${video(uuid)}/subtitles`,
+                undefined,
+                { method: 'GET' }
+            )) ?? [],
+        uploadSubtitle: async (uuid, { file, language, kind, isDefault }) => {
+            const form = new FormData();
+            form.append('file', file);
+            form.append('language', language);
+            if (kind) {
+                form.append('kind', kind);
+            }
+            if (isDefault) {
+                form.append('is_default', 'true');
+            }
+            return (
+                (await request<{ skipped_cues?: number }>(
+                    `${video(uuid)}/subtitles`,
+                    form,
+                    { method: 'POST' }
+                )) ?? {}
+            );
+        },
+        downloadSubtitle: (uuid, language) =>
+            shopware.action<Blob>(
+                `${BASE_PATH}/${video(uuid)}/subtitles/${encodeURIComponent(language)}`,
+                undefined,
+                { method: 'GET', responseType: 'blob' }
+            ),
+        deleteSubtitle: (uuid, language) =>
+            request<unknown>(
+                `${video(uuid)}/subtitles/${encodeURIComponent(language)}`,
                 undefined,
                 { method: 'DELETE' }
             ),
