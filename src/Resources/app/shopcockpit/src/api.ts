@@ -161,6 +161,14 @@ export interface VoIngestRequest {
     title?: string;
 }
 
+/** A language the organization's videos can have subtitles in; the list order is the player's. */
+export interface VoSubtitleLanguage {
+    /** BCP 47, e.g. `de`, `en-US`; cannot be changed. */
+    code: string;
+    label?: string | null;
+    video_count?: number;
+}
+
 export interface VoApi {
     getLibraries(): Promise<VoLibrary[]>;
     getEncodings(): Promise<Partial<VoEncodings>>;
@@ -190,6 +198,12 @@ export interface VoApi {
     completePosterUpload(uuid: string, key: string): Promise<unknown>;
     selectPoster(uuid: string, payload: { source: string }): Promise<unknown>;
     deletePoster(uuid: string): Promise<unknown>;
+    getSubtitleLanguages(): Promise<VoSubtitleLanguage[]>;
+    createSubtitleLanguage(payload: {
+        code: string;
+        label?: string;
+    }): Promise<VoSubtitleLanguage>;
+    deleteSubtitleLanguage(code: string): Promise<unknown>;
 }
 
 export function createVoApi(shopware: ExtensionShopware): VoApi {
@@ -300,5 +314,21 @@ export function createVoApi(shopware: ExtensionShopware): VoApi {
             request<unknown>(`${video(uuid)}/poster`, undefined, {
                 method: 'DELETE',
             }),
+        getSubtitleLanguages: async () =>
+            (await request<VoSubtitleLanguage[]>(
+                'subtitle-languages',
+                undefined,
+                { method: 'GET' }
+            )) ?? [],
+        createSubtitleLanguage: (payload) =>
+            request<VoSubtitleLanguage>('subtitle-languages', payload, {
+                method: 'POST',
+            }),
+        deleteSubtitleLanguage: (code) =>
+            request<unknown>(
+                `subtitle-languages/${encodeURIComponent(code)}`,
+                undefined,
+                { method: 'DELETE' }
+            ),
     };
 }

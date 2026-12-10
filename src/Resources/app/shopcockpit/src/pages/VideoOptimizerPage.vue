@@ -13,11 +13,12 @@ import {
     SdkTabs,
 } from '@scalecommerce/shopcockpit-extension-sdk/components';
 import { NSpin } from 'naive-ui';
-import { computed, onMounted, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 
 import ApiNotice from '../components/ApiNotice.vue';
 import LibraryActions from '../components/LibraryActions.vue';
 import LibraryForm from '../components/LibraryForm.vue';
+import SubtitleLanguages from '../components/SubtitleLanguages.vue';
 import VideoGallery from '../components/VideoGallery.vue';
 import { useVideoOptimizer } from '../context';
 import { isMediaManaged } from '../ladder';
@@ -124,6 +125,16 @@ watch(mode, (current, previous) => {
             query: { ...route.query, tab: activeTab.value },
             hash: route.hash,
         });
+    }
+});
+
+// The administration renders the subtitle languages with v-if, so they are fetched afresh each
+// time the tab is opened (the counts change when subtitles are uploaded in a video). The tabs
+// keep visited panels mounted, so a new key does the same here.
+const subtitleVisits = ref(0);
+watch(activeTab, (tab) => {
+    if (tab === 'subtitles') {
+        subtitleVisits.value += 1;
     }
 });
 
@@ -237,6 +248,9 @@ onMounted(editor.init);
                                 :library="activeLibrary"
                                 :readonly="!editor.canEditForm.value"
                             />
+                        </template>
+                        <template #subtitles>
+                            <SubtitleLanguages :key="subtitleVisits" />
                         </template>
                     </SdkTabs>
                 </template>
