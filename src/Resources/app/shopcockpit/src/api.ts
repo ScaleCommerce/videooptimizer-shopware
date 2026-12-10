@@ -70,6 +70,32 @@ export interface VoVideo {
     tags?: string[] | null;
     metadata?: Record<string, string> | null;
     error?: string | null;
+    poster?: VoPoster | null;
+}
+
+/** Where the video's poster comes from, and the state of an uploaded own one. */
+export interface VoPoster {
+    /** `thumbnail`, `custom`, … */
+    source?: string | null;
+    /** `processing`, `ready` or `failed` while or after an own poster is processed. */
+    custom_status?: string | null;
+}
+
+/** The CDN sources of the preview player; either may be missing. */
+export interface VoPlayback {
+    hls?: string | null;
+    mp4?: string | null;
+}
+
+export interface VoThumbnail {
+    /** Zero-based frame number. */
+    index: number;
+}
+
+/** `POST videos/{uuid}/poster/initiate`: a single presigned PUT for the image. */
+export interface VoPosterUploadInit {
+    uploadUrl: string;
+    key: string;
 }
 
 /** One page of a library's videos (`?limit`, `?cursor`). */
@@ -153,6 +179,17 @@ export interface VoApi {
     initiateUpload(payload: VoUploadRequest): Promise<VoUploadInit>;
     completeUpload(payload: VoUploadComplete): Promise<Partial<VoVideo>>;
     ingestVideo(payload: VoIngestRequest): Promise<VoVideo>;
+    getPlayback(uuid: string, options: { fresh: boolean }): Promise<VoPlayback>;
+    getThumbnails(uuid: string): Promise<{ thumbnails?: VoThumbnail[] }>;
+    getThumbnailImage(uuid: string, index: number): Promise<Blob>;
+    selectThumbnail(uuid: string, index: number): Promise<unknown>;
+    initiatePosterUpload(
+        uuid: string,
+        payload: { contentType: string; fileSize: number }
+    ): Promise<VoPosterUploadInit>;
+    completePosterUpload(uuid: string, key: string): Promise<unknown>;
+    selectPoster(uuid: string, payload: { source: string }): Promise<unknown>;
+    deletePoster(uuid: string): Promise<unknown>;
 }
 
 export function createVoApi(shopware: ExtensionShopware): VoApi {
@@ -218,5 +255,50 @@ export function createVoApi(shopware: ExtensionShopware): VoApi {
             }),
         ingestVideo: (payload) =>
             request<VoVideo>('videos/ingest', payload, { method: 'POST' }),
+        // fresh: past the server-side cache, for a video that has just become ready.
+        getPlayback: (uuid, { fresh }) =>
+            request<VoPlayback>(`${video(uuid)}/playback`, undefined, {
+                method: 'GET',
+                query: fresh ? { fresh: 1 } : undefined,
+            }),
+        getThumbnails: async (uuid) =>
+            (await request<{ thumbnails?: VoThumbnail[] }>(
+                `${video(uuid)}/thumbnails`,
+                undefined,
+                { method: 'GET' }
+            )) ?? {},
+        // The frame image itself, through the proxy: no CORS question for the browser.
+        getThumbnailImage: (uuid, index) =>
+            shopware.action<Blob>(
+                `${BASE_PATH}/${video(uuid)}/thumbnails/${index}`,
+                undefined,
+                { method: 'GET', responseType: 'blob' }
+            ),
+        selectThumbnail: (uuid, index) =>
+            request<unknown>(
+                `${video(uuid)}/thumbnail`,
+                { thumbnailIndex: index },
+                { method: 'POST' }
+            ),
+        initiatePosterUpload: (uuid, payload) =>
+            request<VoPosterUploadInit>(
+                `${video(uuid)}/poster/initiate`,
+                payload,
+                { method: 'POST' }
+            ),
+        completePosterUpload: (uuid, key) =>
+            request<unknown>(
+                `${video(uuid)}/poster/complete`,
+                { key },
+                { method: 'POST' }
+            ),
+        selectPoster: (uuid, payload) =>
+            request<unknown>(`${video(uuid)}/poster/select`, payload, {
+                method: 'POST',
+            }),
+        deletePoster: (uuid) =>
+            request<unknown>(`${video(uuid)}/poster`, undefined, {
+                method: 'DELETE',
+            }),
     };
 }

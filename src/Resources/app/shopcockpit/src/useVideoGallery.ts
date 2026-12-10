@@ -186,6 +186,33 @@ export function useVideoGallery(
         brokenPosters.value = { ...brokenPosters.value, [uuid]: true };
     }
 
+    /**
+     * The video detail changed this video's poster: refresh this entry only, so the pages loaded
+     * with "load more" stay, and load its poster anew.
+     */
+    async function refreshVideo(uuid: string): Promise<void> {
+        posterBust.value = {
+            ...posterBust.value,
+            [uuid]: (posterBust.value[uuid] ?? 0) + 1,
+        };
+        try {
+            const fresh = await api.getVideo(uuid);
+            if (
+                unmounted ||
+                !videos.value.some((video) => video.uuid === uuid)
+            ) {
+                return;
+            }
+            videos.value = videos.value.map((video) =>
+                video.uuid === uuid ? fresh : video
+            );
+            const { [uuid]: _dropped, ...stillBroken } = brokenPosters.value;
+            brokenPosters.value = stillBroken;
+        } catch {
+            // The tile keeps its entry; the next reload picks the change up.
+        }
+    }
+
     /** `PATCH {title}`; the tile shows the new title right away. Returns whether it was saved. */
     async function rename(video: VoVideo, title: string): Promise<boolean> {
         const trimmed = title.trim();
@@ -267,6 +294,7 @@ export function useVideoGallery(
         loadMore,
         setFilter,
         markPosterBroken,
+        refreshVideo,
         rename,
         remove,
     };

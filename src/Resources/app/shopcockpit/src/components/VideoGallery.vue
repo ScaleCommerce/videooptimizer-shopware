@@ -2,7 +2,7 @@
 /**
  * A library's videos as tiles, as the administration's `scalecommerce-vo-video-gallery`.
  *
- * `manage` (the Videos tab): a ready tile opens the video (`open`), the context menu renames and
+ * `manage` (the Videos tab): a ready tile opens the video detail, the context menu renames and
  * deletes. `select` (choosing a video for a product or a content element): a ready tile is
  * chosen (`select`), the chosen one is marked and named below the tiles.
  *
@@ -36,6 +36,7 @@ import { fill } from '../snippets';
 import { useVideoGallery, type GalleryMode } from '../useVideoGallery';
 import { useVideoUpload } from '../useVideoUpload';
 import VideoAdd from './VideoAdd.vue';
+import VideoDetail from './VideoDetail.vue';
 import VideoFilter from './VideoFilter.vue';
 import VideoTile from './VideoTile.vue';
 
@@ -51,7 +52,6 @@ const props = withDefaults(
 );
 const emit = defineEmits<{
     select: [uuid: string];
-    open: [uuid: string];
     renamed: [uuid: string];
     deleted: [uuid: string];
     uploaded: [uuid: string];
@@ -86,6 +86,7 @@ const filterRef = ref<InstanceType<typeof VideoFilter> | null>(null);
 const renameTarget = ref<VoVideo | null>(null);
 const renameTitle = ref('');
 const deleteTarget = ref<VoVideo | null>(null);
+const detailUuid = ref<string | null>(null);
 
 const manage = computed(() => props.mode === 'manage');
 const emptyTitle = computed(() =>
@@ -119,7 +120,7 @@ function onActivate(video: VoVideo): void {
         return;
     }
     if (manage.value) {
-        emit('open', video.uuid);
+        detailUuid.value = video.uuid;
     } else {
         emit('select', video.uuid);
     }
@@ -161,6 +162,12 @@ async function confirmDelete(): Promise<void> {
     deleteTarget.value = null;
     if (video && (await gallery.remove(video))) {
         emit('deleted', video.uuid);
+    }
+}
+
+function onDetailUpdated(): void {
+    if (detailUuid.value) {
+        void gallery.refreshVideo(detailUuid.value);
     }
 }
 
@@ -301,6 +308,13 @@ defineExpose({
                 test-id="scalecommerce-vo-video-delete-dialog"
                 @update:show="(open: boolean) => !open && (deleteTarget = null)"
                 @confirm="confirmDelete"
+            />
+
+            <VideoDetail
+                v-if="detailUuid"
+                :uuid="detailUuid"
+                @close="detailUuid = null"
+                @updated="onDetailUpdated"
             />
         </component>
     </div>

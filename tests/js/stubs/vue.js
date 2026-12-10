@@ -10,6 +10,10 @@ export const computed = (getter) => ({
     },
 });
 
+// Without reactivity nothing ever changes, so a watcher never fires; what it starts is tested on
+// its own (e.g. `attachPlayer`).
+export const watch = () => () => {};
+
 export const onBeforeUnmount = (hook) => {
     unmountHooks.push(hook);
 };
