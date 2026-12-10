@@ -33,6 +33,7 @@ const {
     label,
     isSaving,
     deleteTarget,
+    deletingCodes,
     canUpdate,
     canDelete,
     canAdd,
@@ -76,6 +77,8 @@ const {
                         v-if="canDelete"
                         variant="danger"
                         size="sm"
+                        :loading="deletingCodes.has(language.code)"
+                        :disabled="deletingCodes.has(language.code)"
                         :test-id="`scalecommerce-vo-language-delete-${language.code}`"
                         @click="deleteTarget = language"
                     >

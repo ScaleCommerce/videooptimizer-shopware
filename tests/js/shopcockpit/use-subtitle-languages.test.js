@@ -117,6 +117,56 @@ describe('useSubtitleLanguages', () => {
         expect(ctx.notify.error).toHaveBeenCalledWith('1 Video hat noch einen Untertitel in de. Lösche diesen Untertitel zuerst.');
     });
 
+    it('reloads after a refused delete, so a language deleted elsewhere leaves the list', async () => {
+        const { list, api } = setup();
+        await settle();
+        api.deleteSubtitleLanguage.mockRejectedValue(apiError(404, { detail: 'Not found.' }));
+        api.getSubtitleLanguages.mockResolvedValue([german]);
+
+        list.deleteTarget.value = english;
+        await list.confirmDelete();
+
+        expect(list.languages.value).toEqual([german]);
+    });
+
+    it('sends no second delete for a language whose delete still runs', async () => {
+        const { list, api } = setup();
+        await settle();
+        let finish;
+        api.deleteSubtitleLanguage.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+
+        list.deleteTarget.value = english;
+        const first = list.confirmDelete();
+        expect(list.deletingCodes.value.has('en')).toBe(true);
+        list.deleteTarget.value = english;
+        await list.confirmDelete();
+        finish();
+        await first;
+
+        expect(api.deleteSubtitleLanguage).toHaveBeenCalledTimes(1);
+        expect(list.deletingCodes.value.has('en')).toBe(false);
+    });
+
+    it('lets only the newest load write the list', async () => {
+        const { list, api } = setup();
+        await settle();
+        let answerOld;
+        api.getSubtitleLanguages
+            .mockImplementationOnce(() => new Promise((resolve) => (answerOld = resolve)))
+            .mockResolvedValueOnce([german, english, { code: 'fr', label: 'Français', video_count: 0 }]);
+
+        list.deleteTarget.value = english;
+        api.deleteSubtitleLanguage.mockRejectedValueOnce(apiError(500, {}));
+        const slow = list.confirmDelete();
+        await settle();
+        list.code.value = 'fr';
+        await list.add();
+        answerOld([german, english]);
+        await slow;
+
+        expect(list.languages.value.map((language) => language.code)).toEqual(['de', 'en', 'fr']);
+    });
+
     it('needs the editor role to add and the deleter role to delete', async () => {
         const { list, api } = setup({ roles: [] });
         await settle();

@@ -5,6 +5,7 @@ import { computed, onBeforeUnmount, ref } from 'vue';
 import type { VoApi, VoSubtitleLanguage } from './api';
 import { toAdminError } from './apiError';
 import { galleryErrorText } from './gallery';
+import { createLatestRequest } from './latestRequest';
 import { PRIVILEGE } from './privileges';
 import { plural } from './snippets';
 
@@ -29,6 +30,8 @@ export function useSubtitleLanguages(ctx: ExtensionContext, api: VoApi) {
     const label = ref('');
     const isSaving = ref(false);
     const deleteTarget = ref<VoSubtitleLanguage | null>(null);
+    // A language whose delete is running; its button stays locked, so it is not sent twice.
+    const deletingCodes = ref<Set<string>>(new Set());
     let unmounted = false;
 
     const canUpdate = computed(() => ctx.acl.can(PRIVILEGE.editor));
@@ -42,21 +45,26 @@ export function useSubtitleLanguages(ctx: ExtensionContext, api: VoApi) {
         });
     }
 
+    // An add or a delete reloads while the first load may still run; only the newest answer
+    // may write, or an older list hides the language just added.
+    const loads = createLatestRequest();
+
     async function load(): Promise<void> {
+        const request = loads.next();
         isLoading.value = true;
         loadError.value = null;
         try {
             const list = await api.getSubtitleLanguages();
-            if (!unmounted) {
+            if (!unmounted && loads.isLatest(request)) {
                 languages.value = list;
             }
         } catch (error) {
-            if (!unmounted) {
+            if (!unmounted && loads.isLatest(request)) {
                 languages.value = [];
                 loadError.value = error;
             }
         } finally {
-            if (!unmounted) {
+            if (!unmounted && loads.isLatest(request)) {
                 isLoading.value = false;
             }
         }
@@ -89,17 +97,29 @@ export function useSubtitleLanguages(ctx: ExtensionContext, api: VoApi) {
         }
     }
 
+    function setDeleting(languageCode: string, deleting: boolean): void {
+        const next = new Set(deletingCodes.value);
+        if (deleting) {
+            next.add(languageCode);
+        } else {
+            next.delete(languageCode);
+        }
+        deletingCodes.value = next;
+    }
+
     async function confirmDelete(): Promise<void> {
         const language = deleteTarget.value;
         deleteTarget.value = null;
-        if (!language || !canDelete.value) {
+        if (
+            !language ||
+            !canDelete.value ||
+            deletingCodes.value.has(language.code)
+        ) {
             return;
         }
+        setDeleting(language.code, true);
         try {
             await api.deleteSubtitleLanguage(language.code);
-            if (!unmounted) {
-                await load();
-            }
         } catch (error) {
             const videos: number | null = subtitleLanguageInUse(
                 toAdminError(error)
@@ -113,6 +133,13 @@ export function useSubtitleLanguages(ctx: ExtensionContext, api: VoApi) {
                           { language: language.code }
                       )
             );
+        } finally {
+            setDeleting(language.code, false);
+        }
+        // Also after a refusal: a language deleted elsewhere (404) leaves the list, and the
+        // video count of one still in use (409) is current again.
+        if (!unmounted) {
+            await load();
         }
     }
 
@@ -130,6 +157,7 @@ export function useSubtitleLanguages(ctx: ExtensionContext, api: VoApi) {
         label,
         isSaving,
         deleteTarget,
+        deletingCodes,
         canUpdate,
         canDelete,
         canAdd,
