@@ -26,6 +26,8 @@ class WebhookController
 {
     public const ROUTE = 'api.scalecommerce-vo.webhook';
 
+    public const PATH = '/api/scalecommerce-vo/webhook';
+
     public const SECRET_CONFIG_KEY = 'ScaleVideoOptimizer.config.webhookSecret';
 
     public const TOLERANCE = 300;
@@ -46,6 +48,7 @@ class WebhookController
         private readonly CacheItemPoolInterface $cache,
         private readonly UrlGeneratorInterface $router,
         private readonly LoggerInterface $logger = new NullLogger(),
+        private readonly ?string $appUrl = null,
     ) {
     }
 
@@ -54,7 +57,7 @@ class WebhookController
      * storefront one) so the URL is the same for every sales channel domain, with or without a
      * path, and for shops without the Storefront.
      */
-    #[Route(path: '/api/scalecommerce-vo/webhook', name: self::ROUTE, methods: ['POST'], defaults: ['_routeScope' => ['api'], 'auth_required' => false])]
+    #[Route(path: self::PATH, name: self::ROUTE, methods: ['POST'], defaults: ['_routeScope' => ['api'], 'auth_required' => false])]
     public function receive(Request $request): JsonResponse
     {
         $secret = trim($this->systemConfig->getString(self::SECRET_CONFIG_KEY));
@@ -133,7 +136,7 @@ class WebhookController
         $last = $this->cache->getItem(self::LAST_DELIVERY_KEY);
 
         return new JsonResponse(['data' => [
-            'url' => $this->router->generate(self::ROUTE, [], UrlGeneratorInterface::ABSOLUTE_URL),
+            'url' => $this->webhookUrl(),
             'configured' => trim($this->systemConfig->getString(self::SECRET_CONFIG_KEY)) !== '',
             'lastDelivery' => $last->isHit() && is_array($last->get()) ? $last->get() : null,
             // Ownership index of the video detail pages: null (none yet) or {built_at, complete, count, fresh}.
@@ -173,6 +176,22 @@ class WebhookController
         }
 
         return $flushed;
+    }
+
+    /**
+     * The URL VideoOptimizer must call: the shop's public base URL (`APP_URL`) with the route
+     * path. Taken from the request it would name the host the request came in on, which for the
+     * ShopCockpit extension is Shopware's internal address behind ShopCockpit's proxy (for
+     * example `http://core`). Without a usable `APP_URL` the request's host remains the fallback.
+     */
+    private function webhookUrl(): string
+    {
+        $base = rtrim(trim((string) $this->appUrl), '/');
+        if (preg_match('#^https?://[^/\s]+#i', $base) !== 1) {
+            return $this->router->generate(self::ROUTE, [], UrlGeneratorInterface::ABSOLUTE_URL);
+        }
+
+        return $base . self::PATH;
     }
 
     private function rememberDelivery(string $event): void

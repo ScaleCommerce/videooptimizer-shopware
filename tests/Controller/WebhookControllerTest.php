@@ -5,6 +5,7 @@ namespace ScaleCommerce\VideoOptimizer\Tests\Controller;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Cache\CacheItemPoolInterface;
+use Psr\Log\NullLogger;
 use ScaleCommerce\VideoOptimizer\Controller\WebhookController;
 use ScaleCommerce\VideoOptimizer\Service\VideoOptimizerClient;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
@@ -29,14 +30,15 @@ class WebhookControllerTest extends TestCase
         $this->cache = new ArrayAdapter();
     }
 
-    private function controller(VideoOptimizerClient $client, string $secret = self::SECRET): WebhookController
+    private function controller(VideoOptimizerClient $client, string $secret = self::SECRET, ?string $appUrl = null): WebhookController
     {
         $config = $this->createStub(SystemConfigService::class);
         $config->method('getString')->willReturnMap([[WebhookController::SECRET_CONFIG_KEY, null, $secret]]);
         $router = $this->createStub(UrlGeneratorInterface::class);
+        // The host of the request, as the router knows it.
         $router->method('generate')->willReturn('https://shop.example/api/scalecommerce-vo/webhook');
 
-        return new WebhookController($client, $config, $this->cache, $router);
+        return new WebhookController($client, $config, $this->cache, $router, new NullLogger(), $appUrl);
     }
 
     /**
@@ -260,6 +262,50 @@ class WebhookControllerTest extends TestCase
         $controller->receive($this->delivery(['event' => 'webhook.test']));
         static::assertSame('webhook.test', $this->json($controller->info())['data']['lastDelivery']['event']);
         static::assertFalse($this->json($this->controller($client, '')->info())['data']['configured']);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function appUrls(): iterable
+    {
+        yield 'host only' => ['https://shop.example', 'https://shop.example/api/scalecommerce-vo/webhook'];
+        yield 'trailing slash' => ['https://shop.example/', 'https://shop.example/api/scalecommerce-vo/webhook'];
+        yield 'shop in a subdirectory' => ['https://example.com/shop', 'https://example.com/shop/api/scalecommerce-vo/webhook'];
+        yield 'with port' => ['http://localhost:8000', 'http://localhost:8000/api/scalecommerce-vo/webhook'];
+    }
+
+    /**
+     * Behind ShopCockpit's proxy the request reaches Shopware on its internal address; the URL
+     * shown must still be the public one VideoOptimizer can call.
+     */
+    #[DataProvider('appUrls')]
+    public function testInfoBuildsTheUrlFromTheShopsPublicAddress(string $appUrl, string $expected): void
+    {
+        $router = $this->createMock(UrlGeneratorInterface::class);
+        $router->expects(static::never())->method('generate');
+        $config = $this->createStub(SystemConfigService::class);
+        $controller = new WebhookController($this->createStub(VideoOptimizerClient::class), $config, $this->cache, $router, new NullLogger(), $appUrl);
+
+        static::assertSame($expected, $this->json($controller->info())['data']['url']);
+    }
+
+    /**
+     * @return iterable<string, array{string|null}>
+     */
+    public static function unusableAppUrls(): iterable
+    {
+        yield 'not set' => [null];
+        yield 'empty' => [''];
+        yield 'without scheme' => ['shop.example'];
+    }
+
+    #[DataProvider('unusableAppUrls')]
+    public function testInfoFallsBackToTheRequestHostWithoutAUsableAppUrl(?string $appUrl): void
+    {
+        $controller = $this->controller($this->createStub(VideoOptimizerClient::class), self::SECRET, $appUrl);
+
+        static::assertSame('https://shop.example/api/scalecommerce-vo/webhook', $this->json($controller->info())['data']['url']);
     }
 
     public function testRoutesHaveTheRightScopesAndPrivileges(): void
