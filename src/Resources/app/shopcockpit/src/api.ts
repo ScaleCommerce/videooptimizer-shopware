@@ -209,6 +209,30 @@ export interface VoWebhookInfo {
     index: VoOwnershipIndex | null;
 }
 
+/** Bandwidth of one period, or of everything since tracking began. */
+export interface VoTrafficSavings {
+    /** UTC days `YYYY-MM-DD`; missing for `all_time`. */
+    from?: string | null;
+    to?: string | null;
+    delivered_bytes?: number | null;
+    estimated_original_bytes?: number | null;
+    saved_bytes?: number | null;
+    saved_percent?: number | null;
+}
+
+/** `GET savings`: file-size reduction and, where the CDN reports it, bandwidth saved. */
+export interface VoSavings {
+    compression?: {
+        videos?: number;
+        original_bytes?: number | null;
+        encoded_bytes?: number | null;
+        reduced_percent?: number | null;
+    } | null;
+    traffic_available?: boolean;
+    range?: VoTrafficSavings | null;
+    all_time?: VoTrafficSavings | null;
+}
+
 export interface VoApi {
     getLibraries(): Promise<VoLibrary[]>;
     getEncodings(): Promise<Partial<VoEncodings>>;
@@ -253,6 +277,11 @@ export interface VoApi {
     deleteSubtitle(uuid: string, language: string): Promise<unknown>;
     getWebhookInfo(): Promise<VoWebhookInfo>;
     rebuildIndex(): Promise<{ busy: boolean; index: VoOwnershipIndex | null }>;
+    getSavings(scope: {
+        from?: string;
+        to?: string;
+        libraryId?: string | null;
+    }): Promise<VoSavings>;
 }
 
 export function createVoApi(shopware: ExtensionShopware): VoApi {
@@ -424,5 +453,15 @@ export function createVoApi(shopware: ExtensionShopware): VoApi {
                 undefined,
                 { method: 'POST' }
             ),
+        // A period only when both ends are set, as the administration sends it.
+        getSavings: async ({ from, to, libraryId }) =>
+            (await request<VoSavings>('savings', undefined, {
+                method: 'GET',
+                query: {
+                    from: from && to ? from : undefined,
+                    to: from && to ? to : undefined,
+                    libraryId: libraryId || undefined,
+                },
+            })) ?? {},
     };
 }

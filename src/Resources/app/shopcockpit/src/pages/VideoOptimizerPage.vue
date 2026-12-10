@@ -18,6 +18,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import ApiNotice from '../components/ApiNotice.vue';
 import LibraryActions from '../components/LibraryActions.vue';
 import LibraryForm from '../components/LibraryForm.vue';
+import SavingsCard from '../components/SavingsCard.vue';
 import SubtitleLanguages from '../components/SubtitleLanguages.vue';
 import VideoGallery from '../components/VideoGallery.vue';
 import WebhookCard from '../components/WebhookCard.vue';
@@ -129,9 +130,9 @@ watch(mode, (current, previous) => {
     }
 });
 
-// The administration renders the subtitle languages and the webhook card with v-if, so they are
-// fetched afresh each time their tab is opened (counts and deliveries change meanwhile). The
-// tabs keep visited panels mounted, so a new key does the same here.
+// The administration renders the subtitle languages, the webhook and the savings card with v-if,
+// so they are fetched afresh each time their tab is opened (counts, deliveries and figures change
+// meanwhile). The tabs keep visited panels mounted, so a new key does the same here.
 const tabVisits = ref<Record<string, number>>({});
 watch(activeTab, (tab) => {
     tabVisits.value = {
@@ -256,6 +257,12 @@ onMounted(editor.init);
                         </template>
                         <template #webhook>
                             <WebhookCard :key="tabVisits.webhook" />
+                        </template>
+                        <template #savings>
+                            <SavingsCard
+                                :key="tabVisits.savings"
+                                :library-id="selectedId"
+                            />
                         </template>
                     </SdkTabs>
                 </template>
