@@ -20,6 +20,7 @@ import LibraryActions from '../components/LibraryActions.vue';
 import LibraryForm from '../components/LibraryForm.vue';
 import SubtitleLanguages from '../components/SubtitleLanguages.vue';
 import VideoGallery from '../components/VideoGallery.vue';
+import WebhookCard from '../components/WebhookCard.vue';
 import { useVideoOptimizer } from '../context';
 import { isMediaManaged } from '../ladder';
 import { libraryMeta } from '../libraryForm';
@@ -128,14 +129,15 @@ watch(mode, (current, previous) => {
     }
 });
 
-// The administration renders the subtitle languages with v-if, so they are fetched afresh each
-// time the tab is opened (the counts change when subtitles are uploaded in a video). The tabs
-// keep visited panels mounted, so a new key does the same here.
-const subtitleVisits = ref(0);
+// The administration renders the subtitle languages and the webhook card with v-if, so they are
+// fetched afresh each time their tab is opened (counts and deliveries change meanwhile). The
+// tabs keep visited panels mounted, so a new key does the same here.
+const tabVisits = ref<Record<string, number>>({});
 watch(activeTab, (tab) => {
-    if (tab === 'subtitles') {
-        subtitleVisits.value += 1;
-    }
+    tabVisits.value = {
+        ...tabVisits.value,
+        [tab]: (tabVisits.value[tab] ?? 0) + 1,
+    };
 });
 
 onMounted(editor.init);
@@ -250,7 +252,10 @@ onMounted(editor.init);
                             />
                         </template>
                         <template #subtitles>
-                            <SubtitleLanguages :key="subtitleVisits" />
+                            <SubtitleLanguages :key="tabVisits.subtitles" />
+                        </template>
+                        <template #webhook>
+                            <WebhookCard :key="tabVisits.webhook" />
                         </template>
                     </SdkTabs>
                 </template>
