@@ -235,6 +235,16 @@ describe('useVideoDetail', () => {
         expect(api.initiatePosterUpload).toHaveBeenCalledTimes(1);
     });
 
+    it('takes saved tags and metadata into the record and lets the gallery refresh', async () => {
+        const { detail, hooks } = setup();
+        await settle();
+
+        detail.applySaved({ uuid: 'v-1', tags: ['Sale'], metadata: { sku: 'A-1' } });
+
+        expect(detail.video.value).toMatchObject({ title: 'Clip', tags: ['Sale'], metadata: { sku: 'A-1' } });
+        expect(hooks.updated).toHaveBeenCalledTimes(1);
+    });
+
     it('runs one poster change at a time', async () => {
         const { detail, api } = setup();
         await settle();

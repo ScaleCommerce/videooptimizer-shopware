@@ -13,6 +13,7 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 - ShopCockpit: the Videos tab lists a library's videos as tiles (60 per page, "Load more videos"), filters them by tags and one metadata value, and renames and deletes them; the gallery also has a selection mode for choosing a video ([#95](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/95))
 - ShopCockpit: upload a video in parts with progress and cancel, or import one from an https URL, and follow its processing until it is ready, as the administration does: retries for a failed part, the notice for video platform links, no second start while one runs ([#97](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/97))
 - ShopCockpit: a ready video opens in a dialog with the player (hls.js loaded on demand, native HLS, MP4), the preview image picked from its frames, and an own poster from a file or the media library, which can be removed again ([#99](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/99))
+- ShopCockpit: edit a video's tags (with suggestions from the existing ones) and metadata in its detail dialog, with the administration's rules; the tag filter offers a new tag right away ([#101](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/101))
 
 ## [2.4.5] - 2026-12-01
 

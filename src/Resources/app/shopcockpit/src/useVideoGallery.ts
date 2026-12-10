@@ -55,6 +55,8 @@ export function useVideoGallery(
     // Renames and deletes since the last page request went out. That request may have been
     // answered before them, so they go on top of its page; a later request sees them already.
     let edits: VideoEdit[] = [];
+    // The latest refresh per video (`refreshVideo`).
+    const refreshes = new Map<string, number>();
 
     function recordEdit(edit: VideoEdit): void {
         edits = [...edits, edit];
@@ -195,10 +197,15 @@ export function useVideoGallery(
             ...posterBust.value,
             [uuid]: (posterBust.value[uuid] ?? 0) + 1,
         };
+        // A tag save and a poster change right after it refresh the same tile twice; only the
+        // later request may write it.
+        const request = (refreshes.get(uuid) ?? 0) + 1;
+        refreshes.set(uuid, request);
         try {
             const fresh = await api.getVideo(uuid);
             if (
                 unmounted ||
+                refreshes.get(uuid) !== request ||
                 !videos.value.some((video) => video.uuid === uuid)
             ) {
                 return;

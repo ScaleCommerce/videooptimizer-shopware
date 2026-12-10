@@ -16,15 +16,24 @@ import { computed, ref } from 'vue';
 import { useVideoOptimizer } from '../context';
 import { POSTER_CONTENT_TYPES } from '../poster';
 import { useVideoDetail } from '../useVideoDetail';
+import VideoTags from './VideoTags.vue';
 
-const props = defineProps<{ uuid: string }>();
-const emit = defineEmits<{ close: []; updated: [] }>();
+const props = defineProps<{
+    uuid: string;
+    /**
+     * The poster, tags or metadata of this video changed. A function, not an event, so a save
+     * that ends after the dialog closed still refreshes the tile: Vue drops events of an
+     * unmounted component.
+     */
+    onUpdated: (uuid: string) => void;
+}>();
+const emit = defineEmits<{ close: [] }>();
 
 const { ctx, api } = useVideoOptimizer();
 const t = (key: string) => ctx.i18n.t(`scalecommerce-vo.detail.${key}`);
 
 const detail = useVideoDetail(ctx, api, props.uuid, {
-    updated: () => emit('updated'),
+    updated: () => props.onUpdated(props.uuid),
 });
 const {
     video,
@@ -55,6 +64,14 @@ function onFileChange(event: Event): void {
     fileInputKey.value += 1;
     if (file) {
         void detail.uploadPoster(file);
+    }
+}
+
+// Only the implicit submit of a text field; the field's own Enter handling (adding a tag) runs
+// before this, on the field itself.
+function preventSubmit(event: KeyboardEvent): void {
+    if (event.target instanceof HTMLInputElement) {
+        event.preventDefault();
     }
 }
 
@@ -171,6 +188,13 @@ function onMediaSelect(media: SdkPickedMedia | null): void {
             >
                 {{ statusText }}
             </p>
+
+            <!-- Enter in a field would submit the dialog's form, which closes it with unsaved input. -->
+            <VideoTags
+                :video="video"
+                :on-saved="detail.applySaved"
+                @keydown.enter="preventSubmit"
+            />
         </div>
     </SdkModal>
 </template>
