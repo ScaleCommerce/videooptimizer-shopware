@@ -61,10 +61,12 @@ export function useLibraryEditor(ctx: ExtensionContext, api: VoApi) {
             isDeleting.value ||
             isReprocessing.value
     );
+    // Not while anything else runs either: a save during a delete would PATCH a library that is
+    // going away, and the response of either would reload the form under the other.
     const canSave = computed(
         () =>
             form.value.name.trim() !== '' &&
-            !isSaving.value &&
+            !isBusy.value &&
             (mode.value === 'create'
                 ? canCreate.value
                 : !!selectedId.value && canUpdate.value)

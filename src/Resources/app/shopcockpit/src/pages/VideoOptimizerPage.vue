@@ -138,6 +138,7 @@ onMounted(editor.init);
             <SdkButton
                 v-if="showCreateToggle"
                 variant="secondary"
+                :disabled="editor.isBusy.value"
                 test-id="scalecommerce-vo-library-new"
                 @click="onToggleCreate"
             >
