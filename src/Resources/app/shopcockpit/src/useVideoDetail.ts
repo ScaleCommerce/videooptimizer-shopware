@@ -9,6 +9,7 @@ import {
     activeFrameIndex,
     customPosterSettled,
     fetchPickedImage,
+    frameSettled,
     pollPoster,
     POSTER_CONTENT_TYPES,
     PosterUploadError,
@@ -241,11 +242,7 @@ export function useVideoDetail(
     function pickFrame(index: number): Promise<void> {
         return changePoster(t('applying'), async () => {
             await api.selectThumbnail(uuid, index);
-            if (
-                !(await awaitPoster(
-                    (fresh) => fresh.poster?.source === 'thumbnail'
-                ))
-            ) {
+            if (!(await awaitPoster(frameSettled(index)))) {
                 return false;
             }
             pickedFrame.value = index;
@@ -293,10 +290,19 @@ export function useVideoDetail(
     }
 
     async function posterFromMedia(media: PickedImage | null): Promise<void> {
-        if (!media || busy.value) {
+        if (!media || busy.value || !canUpdate.value) {
             return;
         }
-        const image = await fetchPickedImage(media);
+        // Busy while the image is fetched, so no other change starts and swallows this one.
+        busy.value = true;
+        statusText.value = t('uploading');
+        let image: Blob | null;
+        try {
+            image = await fetchPickedImage(media);
+        } finally {
+            busy.value = false;
+            statusText.value = '';
+        }
         if (unmounted) {
             return;
         }

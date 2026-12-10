@@ -50,6 +50,21 @@ export function activeFrameIndex(
     return match ? Number(match[1]) : null;
 }
 
+/** Polls after which a frame poster counts even when its URL does not name the picked frame. */
+export const FRAME_FALLBACK_ATTEMPT = 5;
+
+/**
+ * When the picked frame is the poster. A poster from another frame already has the source
+ * `thumbnail`, so the picked frame must be the one `thumbnail_url` names; should the API not
+ * update the URL, the source alone counts after a few polls, as the administration takes it.
+ */
+export function frameSettled(index: number): PosterPredicate {
+    return (video, attempt) =>
+        video.poster?.source === 'thumbnail' &&
+        (activeFrameIndex(video, null) === index ||
+            attempt >= FRAME_FALLBACK_ATTEMPT);
+}
+
 /**
  * When an uploaded own poster is settled. An earlier own poster may still report `ready` on the
  * first polls after the new upload, so `ready` counts only once `processing` was seen, or after

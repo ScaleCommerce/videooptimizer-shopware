@@ -3,6 +3,8 @@ import {
     activeFrameIndex,
     customPosterSettled,
     fetchPickedImage,
+    FRAME_FALLBACK_ATTEMPT,
+    frameSettled,
     pollPoster,
     POSTER_POLL_ATTEMPTS,
     PosterUploadError,
@@ -43,6 +45,26 @@ describe('activeFrameIndex', () => {
         expect(activeFrameIndex(withPoster('custom', 'ready', { thumbnail_url: 'thumb_07.jpg' }), 3)).toBeNull();
         expect(activeFrameIndex(withPoster('thumbnail', null, { thumbnail_url: 'poster.jpg' }), null)).toBeNull();
         expect(activeFrameIndex(null, null)).toBeNull();
+    });
+});
+
+describe('frameSettled', () => {
+    it('waits until the picked frame is the poster, not just any frame', () => {
+        const settled = frameSettled(5);
+
+        expect(settled(withPoster('thumbnail', null, { thumbnail_url: 'https://cdn.test/thumb_02.jpg' }), 0)).toBe(false);
+        expect(settled(withPoster('thumbnail', null, { thumbnail_url: 'https://cdn.test/thumb_05.jpg' }), 1)).toBe(true);
+    });
+
+    it('takes a frame poster after a few polls when the URL does not change', () => {
+        const settled = frameSettled(5);
+
+        expect(settled(withPoster('thumbnail', null, { thumbnail_url: 'https://cdn.test/thumb_02.jpg' }), FRAME_FALLBACK_ATTEMPT - 1)).toBe(false);
+        expect(settled(withPoster('thumbnail', null, { thumbnail_url: 'https://cdn.test/thumb_02.jpg' }), FRAME_FALLBACK_ATTEMPT)).toBe(true);
+    });
+
+    it('never counts an own poster', () => {
+        expect(frameSettled(5)(withPoster('custom', 'ready', { thumbnail_url: 'https://cdn.test/thumb_05.jpg' }), 10)).toBe(false);
     });
 });
 

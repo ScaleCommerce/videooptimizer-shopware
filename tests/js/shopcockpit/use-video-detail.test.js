@@ -87,14 +87,18 @@ describe('useVideoDetail', () => {
         expect(api.getPlayback).not.toHaveBeenCalled();
     });
 
-    it('picks a frame and waits until the poster comes from a frame', async () => {
-        const { detail, api, hooks, ctx } = setup({ record: video({ source: 'custom', custom_status: 'ready' }) });
+    it('picks a frame and waits until that frame is the poster', async () => {
+        const { detail, api, hooks, ctx } = setup();
         await settle();
-        api.getVideo.mockResolvedValue(video());
+        api.getVideo
+            .mockResolvedValueOnce(video())
+            .mockResolvedValue(video(undefined, { thumbnail_url: 'https://cdn.test/thumb_04.jpg' }));
 
         await detail.pickFrame(4);
 
         expect(api.selectThumbnail).toHaveBeenCalledWith('v-1', 4);
+        // The first poll still names frame 2, the old poster: that is not the change yet.
+        expect(api.getVideo).toHaveBeenCalledTimes(3);
         expect(detail.activeFrame.value).toBe(4);
         expect(ctx.notify.success).toHaveBeenCalledWith('posterUpdated');
         expect(hooks.updated).toHaveBeenCalledTimes(1);
@@ -212,6 +216,23 @@ describe('useVideoDetail', () => {
         expect(api.getVideo).toHaveBeenCalledTimes(3);
         expect(detail.hasCustomPoster.value).toBe(false);
         expect(hooks.updated).toHaveBeenCalledTimes(1);
+    });
+
+    it('starts no other change while a media library image is fetched', async () => {
+        const { detail, api } = setup();
+        await settle();
+        let deliver;
+        fetch.mockImplementationOnce(() => new Promise((resolve) => (deliver = resolve)));
+        api.getVideo.mockResolvedValue(video({ source: 'custom', custom_status: 'ready' }));
+
+        const fromMedia = detail.posterFromMedia({ url: 'https://shop.test/media/a.png', mimeType: 'image/png' });
+        expect(detail.busy.value).toBe(true);
+        await detail.pickFrame(1);
+        deliver({ ok: true, blob: async () => new Blob(['x'], { type: 'image/png' }) });
+        await fromMedia;
+
+        expect(api.selectThumbnail).not.toHaveBeenCalled();
+        expect(api.initiatePosterUpload).toHaveBeenCalledTimes(1);
     });
 
     it('runs one poster change at a time', async () => {

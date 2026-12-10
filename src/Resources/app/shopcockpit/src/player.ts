@@ -31,9 +31,9 @@ export type DetachPlayer = () => void;
 
 /**
  * Attaches the sources to `media` in the storefront player's order, as the administration's
- * video detail does: hls.js (MSE), native HLS (Safari), then MP4. A fatal hls.js error and an
- * error of the native HLS source fall back to MP4; when there is none, or it fails as well,
- * `onFail` is called.
+ * video detail does: hls.js (MSE), native HLS (Safari), then MP4. hls.js failing to load, a
+ * fatal hls.js error and an error of the native HLS source fall back to the next; when nothing
+ * is left, `onFail` is called.
  */
 export async function attachPlayer(
     media: HTMLMediaElement,
@@ -59,11 +59,15 @@ export async function attachPlayer(
     };
 
     if (hls) {
-        const Hls = await loadHls();
+        // A failed load (network, a chunk replaced by a deploy) leaves native HLS and MP4.
+        const Hls = await loadHls().catch((error: unknown) => {
+            console.warn('[VideoOptimizer] could not load hls.js', error);
+            return null;
+        });
         if (isStale()) {
             return detach;
         }
-        if (Hls.isSupported()) {
+        if (Hls?.isSupported()) {
             const instance = new Hls();
             player = instance;
             instance.on(Hls.Events.ERROR, (_event, data) => {

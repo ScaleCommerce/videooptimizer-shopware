@@ -91,6 +91,26 @@ describe('attachPlayer', () => {
         expect(opts.onFail).toHaveBeenCalledTimes(1);
     });
 
+    it('falls back to MP4 when hls.js cannot be loaded', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const element = media();
+        const opts = options({ loadHls: vi.fn(async () => { throw new TypeError('Failed to fetch dynamically imported module'); }) });
+
+        await attachPlayer(element, { hls: 'https://cdn.test/v.m3u8', mp4: 'https://cdn.test/v.mp4' }, opts);
+
+        expect(element.src).toBe('https://cdn.test/v.mp4');
+        expect(opts.onFail).not.toHaveBeenCalled();
+    });
+
+    it('reports failure when hls.js cannot be loaded and there is no other source', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const opts = options({ loadHls: vi.fn(async () => { throw new TypeError('Failed to fetch dynamically imported module'); }) });
+
+        await attachPlayer(media(), { hls: 'https://cdn.test/v.m3u8', mp4: null }, opts);
+
+        expect(opts.onFail).toHaveBeenCalledTimes(1);
+    });
+
     it('attaches nothing when the dialog closed while hls.js loaded', async () => {
         const element = media();
 
