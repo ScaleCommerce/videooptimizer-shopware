@@ -477,9 +477,9 @@ changes in ShopCockpit too; rebuild both. The ShopCockpit extension SDK is a pri
 needs a registry token with `read_package_registry`:
 
 ```bash
-cd src/Resources/app/shopcockpit
+cd custom/plugins/ScaleVideoOptimizer/src/Resources/app/shopcockpit
 export SCALE_NPM_TOKEN='<token>'
-npm ci && npm run type-check && npm run build
+npm ci && npm run type-check && npm run build && cd -
 bin/console assets:install
 ```
 
