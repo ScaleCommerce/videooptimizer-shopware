@@ -13,11 +13,12 @@ import {
     SdkTabs,
 } from '@scalecommerce/shopcockpit-extension-sdk/components';
 import { NSpin } from 'naive-ui';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, watch } from 'vue';
 
 import ApiNotice from '../components/ApiNotice.vue';
 import LibraryActions from '../components/LibraryActions.vue';
 import LibraryForm from '../components/LibraryForm.vue';
+import SavingsCard from '../components/SavingsCard.vue';
 import SubtitleLanguages from '../components/SubtitleLanguages.vue';
 import VideoGallery from '../components/VideoGallery.vue';
 import WebhookCard from '../components/WebhookCard.vue';
@@ -127,17 +128,6 @@ watch(mode, (current, previous) => {
             hash: route.hash,
         });
     }
-});
-
-// The administration renders the subtitle languages and the webhook card with v-if, so they are
-// fetched afresh each time their tab is opened (counts and deliveries change meanwhile). The
-// tabs keep visited panels mounted, so a new key does the same here.
-const tabVisits = ref<Record<string, number>>({});
-watch(activeTab, (tab) => {
-    tabVisits.value = {
-        ...tabVisits.value,
-        [tab]: (tabVisits.value[tab] ?? 0) + 1,
-    };
 });
 
 onMounted(editor.init);
@@ -251,11 +241,22 @@ onMounted(editor.init);
                                 :readonly="!editor.canEditForm.value"
                             />
                         </template>
+                        <!-- Mounted only while their tab is open, as the administration's
+                             v-if: fetched afresh on every visit, and a hidden card sends no
+                             request when the library changes. -->
                         <template #subtitles>
-                            <SubtitleLanguages :key="tabVisits.subtitles" />
+                            <SubtitleLanguages
+                                v-if="activeTab === 'subtitles'"
+                            />
                         </template>
                         <template #webhook>
-                            <WebhookCard :key="tabVisits.webhook" />
+                            <WebhookCard v-if="activeTab === 'webhook'" />
+                        </template>
+                        <template #savings>
+                            <SavingsCard
+                                v-if="activeTab === 'savings'"
+                                :library-id="selectedId"
+                            />
                         </template>
                     </SdkTabs>
                 </template>
