@@ -5,19 +5,23 @@
  * create mode, and while the libraries cannot be loaded it shows only the reason.
  */
 import {
+    SdkAlert,
+    SdkButton,
     SdkCard,
     SdkPage,
     SdkSelect,
     SdkTabs,
 } from '@scalecommerce/shopcockpit-extension-sdk/components';
 import { NSpin } from 'naive-ui';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, watch } from 'vue';
 
 import ApiNotice from '../components/ApiNotice.vue';
+import LibraryActions from '../components/LibraryActions.vue';
+import LibraryForm from '../components/LibraryForm.vue';
 import { useVideoOptimizer } from '../context';
-import { useLibraries } from '../useLibraries';
-
-type Mode = 'edit' | 'create';
+import { isMediaManaged } from '../ladder';
+import { libraryMeta } from '../libraryForm';
+import { useLibraryEditor } from '../useLibraryEditor';
 
 const TAB_KEYS = [
     'videos',
@@ -37,9 +41,17 @@ const TAB_LABEL_KEYS: Record<(typeof TAB_KEYS)[number], string> = {
 const { ctx, api } = useVideoOptimizer();
 const t = (key: string) => ctx.i18n.t(key);
 
-const { libraries, selectedId, isLoading, loadError, load } = useLibraries(api);
-const mode = ref<Mode>('edit');
-const activeTab = ref<string>('videos');
+const editor = useLibraryEditor(ctx, api);
+const {
+    libraries,
+    selectedId,
+    loadError,
+    mode,
+    activeTab,
+    encodings,
+    form,
+    activeLibrary,
+} = editor;
 
 const libraryOptions = computed(() =>
     libraries.value.map((library) => ({
@@ -53,24 +65,68 @@ const showTabs = computed(
 const tabs = computed(() =>
     TAB_KEYS.map((key) => ({ key, label: t(TAB_LABEL_KEYS[key]) }))
 );
-
-async function loadLibraries(): Promise<void> {
-    await load();
-    // Without any library there is nothing to edit: offer the "new library" form.
-    if (!loadError.value && !selectedId.value) {
-        mode.value = 'create';
-    }
-}
+const subtitle = computed(() =>
+    activeLibrary.value
+        ? libraryMeta(activeLibrary.value, {
+              videos: t('scalecommerce-vo.library.videoCount'),
+              since: t('scalecommerce-vo.library.since'),
+              fileSize: (bytes) => ctx.format.fileSize(bytes),
+              date: (value) => ctx.format.date(value),
+          })
+        : undefined
+);
+const mediaManaged = computed(() => isMediaManaged(activeLibrary.value));
+// "New library" needs the creator role; "Cancel" needs a library to return to.
+const showCreateToggle = computed(
+    () =>
+        !loadError.value &&
+        (mode.value === 'create' ? !!selectedId.value : editor.canCreate.value)
+);
+const showSave = computed(
+    () =>
+        !loadError.value &&
+        (mode.value === 'create' ||
+            (!!selectedId.value && activeTab.value === 'library'))
+);
+const showLibraryActions = computed(
+    () =>
+        mode.value !== 'create' &&
+        !!activeLibrary.value &&
+        (editor.canUpdate.value || editor.canDelete.value)
+);
 
 function onSelectLibrary(value: string | string[] | null): void {
-    if (typeof value !== 'string') {
-        return;
+    if (typeof value === 'string') {
+        editor.selectLibrary(value);
     }
-    selectedId.value = value;
-    mode.value = 'edit';
 }
 
-onMounted(loadLibraries);
+function onToggleCreate(): void {
+    if (mode.value === 'create') {
+        editor.cancelCreate();
+    } else {
+        editor.startCreate();
+    }
+}
+
+// The tab bar is gone while creating, and when it comes back the tab in the URL wins over the
+// page's choice. Leaving create mode therefore writes the page's tab (Videos after a create)
+// into the URL.
+watch(mode, (current, previous) => {
+    const route = ctx.router.currentRoute.value;
+    if (
+        previous === 'create' &&
+        current === 'edit' &&
+        route.query.tab !== activeTab.value
+    ) {
+        void ctx.router.replace({
+            query: { ...route.query, tab: activeTab.value },
+            hash: route.hash,
+        });
+    }
+});
+
+onMounted(editor.init);
 </script>
 
 <template>
@@ -78,12 +134,56 @@ onMounted(loadLibraries);
         :title="t('scalecommerce-vo.list.pageTitle')"
         test-id="scalecommerce-vo"
     >
-        <NSpin :show="isLoading">
+        <template #actions>
+            <SdkButton
+                v-if="showCreateToggle"
+                variant="secondary"
+                test-id="scalecommerce-vo-library-new"
+                @click="onToggleCreate"
+            >
+                {{
+                    mode === 'create'
+                        ? t('scalecommerce-vo.library.cancel')
+                        : t('scalecommerce-vo.library.new')
+                }}
+            </SdkButton>
+            <SdkButton
+                v-if="showSave"
+                variant="primary"
+                :loading="editor.isSaving.value"
+                :disabled="!editor.canSave.value"
+                test-id="scalecommerce-vo-library-save"
+                @click="editor.save"
+            >
+                {{ t('scalecommerce-vo.library.save') }}
+            </SdkButton>
+        </template>
+
+        <NSpin :show="editor.isBusy.value">
             <div class="scalecommerce-vo-page">
                 <ApiNotice v-if="loadError" :error="loadError" />
 
                 <template v-else>
-                    <SdkCard :title="t('scalecommerce-vo.library.title')">
+                    <SdkCard
+                        :title="t('scalecommerce-vo.library.title')"
+                        :subtitle="subtitle"
+                    >
+                        <template v-if="showLibraryActions" #actions>
+                            <LibraryActions
+                                :library-name="activeLibrary?.name ?? ''"
+                                :can-update="editor.canUpdate.value"
+                                :can-delete="editor.canDelete.value"
+                                :media-managed="mediaManaged"
+                                :is-reprocessing="editor.isReprocessing.value"
+                                :force-suggested="
+                                    editor.forceSuggestedFor.value ===
+                                    selectedId
+                                "
+                                @reprocess="editor.reprocess"
+                                @delete="editor.remove"
+                            />
+                        </template>
+
                         <SdkSelect
                             :label="t('scalecommerce-vo.list.selectLibrary')"
                             :options="libraryOptions"
@@ -92,7 +192,24 @@ onMounted(loadLibraries);
                             test-id="scalecommerce-vo-library-select"
                             @update:model-value="onSelectLibrary"
                         />
+
+                        <SdkAlert
+                            v-if="!mediaManaged"
+                            type="info"
+                            class="scalecommerce-vo-page__notice"
+                            data-testid="scalecommerce-vo-delivery-only"
+                        >
+                            {{ t('scalecommerce-vo.library.deliveryOnly') }}
+                        </SdkAlert>
                     </SdkCard>
+
+                    <LibraryForm
+                        v-if="mode === 'create'"
+                        v-model="form"
+                        :encodings="encodings"
+                        :library="null"
+                        :readonly="!editor.canEditForm.value"
+                    />
 
                     <SdkTabs
                         v-if="showTabs"
@@ -101,7 +218,16 @@ onMounted(loadLibraries);
                         :label="t('scalecommerce-vo.list.pageTitle')"
                         query-key="tab"
                         test-id="scalecommerce-vo-tabs"
-                    />
+                    >
+                        <template #library>
+                            <LibraryForm
+                                v-model="form"
+                                :encodings="encodings"
+                                :library="activeLibrary"
+                                :readonly="!editor.canEditForm.value"
+                            />
+                        </template>
+                    </SdkTabs>
                 </template>
             </div>
         </NSpin>
@@ -114,5 +240,9 @@ onMounted(loadLibraries);
     flex-direction: column;
     gap: 16px;
     min-height: 120px;
+}
+
+.scalecommerce-vo-page__notice {
+    margin-top: 16px;
 }
 </style>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { messages } from '../../../src/Resources/app/shopcockpit/src/messages.ts';
-import { flattenSnippets } from '../../../src/Resources/app/shopcockpit/src/snippets.ts';
+import { fill, flattenSnippets } from '../../../src/Resources/app/shopcockpit/src/snippets.ts';
 import deDE from '../../../src/Resources/app/administration/src/module/scalecommerce-vo/snippet/de-DE.json';
 import enGB from '../../../src/Resources/app/administration/src/module/scalecommerce-vo/snippet/en-GB.json';
 
@@ -11,6 +11,20 @@ describe('flattenSnippets', () => {
             'a.c.d': 'y',
             e: 'z',
         });
+    });
+});
+
+describe('fill', () => {
+    it('puts the values into their placeholders', () => {
+        expect(fill(messages.en['scalecommerce-vo.library.reprocessQueued'], { count: 4 })).toBe(
+            '4 videos queued for reprocessing.'
+        );
+        expect(fill('“{name}” · {name}', { name: 'Shop' })).toBe('“Shop” · Shop');
+    });
+
+    it('leaves a placeholder without a value visible', () => {
+        expect(fill('{name} and {other}', { name: 'Shop' })).toBe('Shop and {other}');
+        expect(fill('{constructor}', {})).toBe('{constructor}');
     });
 });
 
