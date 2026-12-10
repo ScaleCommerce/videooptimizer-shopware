@@ -7,7 +7,7 @@
 import { METADATA_KEY_PATTERN } from '../../administration/src/helper/video-tags.js';
 
 import type { VoVideo, VoVideoPage, VoVideoQuery } from './api';
-import { toAdminError } from './apiError';
+import { apiErrorDetail, toAdminError } from './apiError';
 
 /** Videos per page; further pages load on demand ("Load more videos"). */
 export const PAGE_SIZE = 60;
@@ -142,14 +142,8 @@ export function galleryErrorText(
     error: unknown,
     texts: { network: string; generic: string }
 ): string {
-    const adminError = toAdminError(error);
-    if (!adminError.response) {
+    if (!toAdminError(error).response) {
         return texts.network;
     }
-    const body = adminError.response.data as
-        | { errors?: Array<{ detail?: unknown }> }
-        | null
-        | undefined;
-    const detail = body?.errors?.[0]?.detail;
-    return typeof detail === 'string' && detail !== '' ? detail : texts.generic;
+    return apiErrorDetail(error) ?? texts.generic;
 }
