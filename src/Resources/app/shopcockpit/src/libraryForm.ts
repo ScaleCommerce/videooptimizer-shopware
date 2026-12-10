@@ -4,7 +4,7 @@
  */
 
 import type { VoEncodings, VoLibrary, VoLibraryPayload } from './api';
-import { toAdminError } from './apiError';
+import { apiErrorDetail } from './apiError';
 import { ladderValue, splitKeys } from './ladder';
 
 export const QUALITIES = ['performance', 'quality'] as const;
@@ -117,12 +117,20 @@ export function ladderChanged(
     if (!library) {
         return false;
     }
-    return (
-        ladderValue(encodings.codecs, form.codecs) !==
-            ladderValue(encodings.codecs, splitKeys(library.codec)) ||
-        ladderValue(encodings.resolutions, form.resolutions) !==
-            ladderValue(encodings.resolutions, splitKeys(library.resolutions))
-    );
+    const { codecs, resolutions } = encodings;
+    if (ladderDiffers(codecs, form.codecs, library.codec)) {
+        return true;
+    }
+    return ladderDiffers(resolutions, form.resolutions, library.resolutions);
+}
+
+function ladderDiffers(
+    catalogue: VoEncodings['codecs'],
+    picked: string[],
+    stored: string | null | undefined
+): boolean {
+    const current = ladderValue(catalogue, picked);
+    return current !== ladderValue(catalogue, splitKeys(stored));
 }
 
 export interface MetaTexts {
@@ -150,9 +158,5 @@ export function libraryMeta(library: VoLibrary, texts: MetaTexts): string {
 
 /** The API's own reason (`errors[0].detail`), or the fallback when it gave none. */
 export function errorDetail(error: unknown, fallback: string): string {
-    const data = toAdminError(error).response?.data as
-        | { errors?: Array<{ detail?: unknown }> }
-        | undefined;
-    const detail = data?.errors?.[0]?.detail;
-    return typeof detail === 'string' && detail !== '' ? detail : fallback;
+    return apiErrorDetail(error) ?? fallback;
 }
