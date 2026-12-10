@@ -37,13 +37,19 @@ export default defineExtension({
             name: `${EXTENSION_ID}.page`,
             path: PAGE_PATH,
             component: () => import('./pages/VideoOptimizerPage.vue'),
-            meta: { title: 'VideoOptimizer', titleKey: 'scalecommerce-vo.list.pageTitle' },
+            meta: {
+                title: 'VideoOptimizer',
+                titleKey: 'scalecommerce-vo.list.pageTitle',
+            },
         },
     ],
 
     setup(ctx) {
         ctx.i18n.add(messages);
         ctx.privileges.register(privilegeEntry);
-        ctx.app.provide(videoOptimizerKey, { ctx, api: createVoApi(ctx.shopware) });
+        ctx.app.provide(videoOptimizerKey, {
+            ctx,
+            api: createVoApi(ctx.shopware),
+        });
     },
 });

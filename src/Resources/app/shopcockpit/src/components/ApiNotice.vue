@@ -17,7 +17,9 @@ const props = defineProps<{ error: unknown }>();
 
 const { ctx } = useVideoOptimizer();
 
-const info = computed(() => (props.error ? classifyApiError(props.error) : null));
+const info = computed(() =>
+    props.error ? classifyApiError(props.error) : null
+);
 
 const message = computed(() => {
     if (!info.value) {
@@ -30,12 +32,19 @@ const message = computed(() => {
 // The administration links to the plugin's configuration route; ShopCockpit has no route for one
 // plugin's dialog, so the link opens the extension settings, where it is one click away.
 const showConfigLink = computed(
-    () => !!info.value && CONFIGURATION_KINDS.includes(info.value.kind) && ctx.acl.can(PRIVILEGE.pluginMaintain),
+    () =>
+        !!info.value &&
+        CONFIGURATION_KINDS.includes(info.value.kind) &&
+        ctx.acl.can(PRIVILEGE.pluginMaintain)
 );
 </script>
 
 <template>
-    <SdkAlert v-if="info" type="warning" data-testid="scalecommerce-vo-api-notice">
+    <SdkAlert
+        v-if="info"
+        type="warning"
+        data-testid="scalecommerce-vo-api-notice"
+    >
         {{ message }}
         <RouterLink
             v-if="showConfigLink"

@@ -4,7 +4,12 @@
  * selection on top, the selected library's tabs below. Without any library the page opens in
  * create mode, and while the libraries cannot be loaded it shows only the reason.
  */
-import { SdkCard, SdkPage, SdkSelect, SdkTabs } from '@scalecommerce/shopcockpit-extension-sdk/components';
+import {
+    SdkCard,
+    SdkPage,
+    SdkSelect,
+    SdkTabs,
+} from '@scalecommerce/shopcockpit-extension-sdk/components';
 import { NSpin } from 'naive-ui';
 import { computed, onMounted, ref } from 'vue';
 
@@ -14,7 +19,13 @@ import { useLibraries } from '../useLibraries';
 
 type Mode = 'edit' | 'create';
 
-const TAB_KEYS = ['videos', 'library', 'subtitles', 'webhook', 'savings'] as const;
+const TAB_KEYS = [
+    'videos',
+    'library',
+    'subtitles',
+    'webhook',
+    'savings',
+] as const;
 const TAB_LABEL_KEYS: Record<(typeof TAB_KEYS)[number], string> = {
     videos: 'scalecommerce-vo.list.tabVideos',
     library: 'scalecommerce-vo.list.tabLibrary',
@@ -30,9 +41,18 @@ const { libraries, selectedId, isLoading, loadError, load } = useLibraries(api);
 const mode = ref<Mode>('edit');
 const activeTab = ref<string>('videos');
 
-const libraryOptions = computed(() => libraries.value.map((library) => ({ value: library.id, label: library.name })));
-const showTabs = computed(() => !loadError.value && mode.value !== 'create' && !!selectedId.value);
-const tabs = computed(() => TAB_KEYS.map((key) => ({ key, label: t(TAB_LABEL_KEYS[key]) })));
+const libraryOptions = computed(() =>
+    libraries.value.map((library) => ({
+        value: library.id,
+        label: library.name,
+    }))
+);
+const showTabs = computed(
+    () => !loadError.value && mode.value !== 'create' && !!selectedId.value
+);
+const tabs = computed(() =>
+    TAB_KEYS.map((key) => ({ key, label: t(TAB_LABEL_KEYS[key]) }))
+);
 
 async function loadLibraries(): Promise<void> {
     await load();
@@ -54,7 +74,10 @@ onMounted(loadLibraries);
 </script>
 
 <template>
-    <SdkPage :title="t('scalecommerce-vo.list.pageTitle')" test-id="scalecommerce-vo">
+    <SdkPage
+        :title="t('scalecommerce-vo.list.pageTitle')"
+        test-id="scalecommerce-vo"
+    >
         <NSpin :show="isLoading">
             <div class="scalecommerce-vo-page">
                 <ApiNotice v-if="loadError" :error="loadError" />

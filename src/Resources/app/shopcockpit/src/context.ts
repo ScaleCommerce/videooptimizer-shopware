@@ -17,12 +17,16 @@ export interface VideoOptimizer {
     api: VoApi;
 }
 
-export const videoOptimizerKey: InjectionKey<VideoOptimizer> = Symbol(`${EXTENSION_ID}.context`);
+export const videoOptimizerKey: InjectionKey<VideoOptimizer> = Symbol(
+    `${EXTENSION_ID}.context`
+);
 
 export function useVideoOptimizer(): VideoOptimizer {
     const provided = inject(videoOptimizerKey);
     if (!provided) {
-        throw new Error(`${EXTENSION_ID}: no extension context provided. Is this component outside the extension?`);
+        throw new Error(
+            `${EXTENSION_ID}: no extension context provided. Is this component outside the extension?`
+        );
     }
 
     return provided;

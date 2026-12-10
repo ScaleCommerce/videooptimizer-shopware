@@ -6,7 +6,10 @@
  * answers `{ data }`; the methods return `data`.
  */
 
-import type { ExtensionActionOptions, ExtensionShopware } from '@scalecommerce/shopcockpit-extension-sdk';
+import type {
+    ExtensionActionOptions,
+    ExtensionShopware,
+} from '@scalecommerce/shopcockpit-extension-sdk';
 
 const BASE_PATH = '_action/scalecommerce-vo';
 
@@ -33,13 +36,18 @@ export function createVoApi(shopware: ExtensionShopware): VoApi {
     async function request<T>(
         path: string,
         body?: unknown,
-        options?: ExtensionActionOptions,
+        options?: ExtensionActionOptions
     ): Promise<T> {
-        const response = await shopware.action<{ data: T }>(`${BASE_PATH}/${path}`, body, options);
+        const response = await shopware.action<{ data: T }>(
+            `${BASE_PATH}/${path}`,
+            body,
+            options
+        );
         return response.data;
     }
 
     return {
-        getLibraries: () => request<VoLibrary[]>('libraries', undefined, { method: 'GET' }),
+        getLibraries: () =>
+            request<VoLibrary[]>('libraries', undefined, { method: 'GET' }),
     };
 }

@@ -18,7 +18,11 @@ export function useLibraries(api: VoApi) {
         loadError.value = null;
         try {
             libraries.value = await api.getLibraries();
-            if (!libraries.value.some((library) => library.id === selectedId.value)) {
+            if (
+                !libraries.value.some(
+                    (library) => library.id === selectedId.value
+                )
+            ) {
                 selectedId.value = libraries.value[0]?.id ?? null;
             }
         } catch (error) {

@@ -10,10 +10,19 @@
 
 import { apiErrorKind } from '../../administration/src/helper/api-error.js';
 
-export type ApiErrorKind = 'tokenMissing' | 'invalidBaseUrl' | 'tokenRejected' | 'privilege' | 'unavailable';
+export type ApiErrorKind =
+    | 'tokenMissing'
+    | 'invalidBaseUrl'
+    | 'tokenRejected'
+    | 'privilege'
+    | 'unavailable';
 
 /** The kinds whose cure is in the plugin configuration (the token or the API address). */
-export const CONFIGURATION_KINDS: readonly ApiErrorKind[] = ['tokenMissing', 'invalidBaseUrl', 'tokenRejected'];
+export const CONFIGURATION_KINDS: readonly ApiErrorKind[] = [
+    'tokenMissing',
+    'invalidBaseUrl',
+    'tokenRejected',
+];
 
 export interface AdminStyleError {
     message: string;
@@ -26,7 +35,10 @@ export function toAdminError(error: unknown): AdminStyleError {
         return { message };
     }
 
-    const { statusCode, body } = error as { statusCode?: unknown; body?: unknown };
+    const { statusCode, body } = error as {
+        statusCode?: unknown;
+        body?: unknown;
+    };
     if (typeof statusCode !== 'number') {
         return { message };
     }
@@ -35,6 +47,12 @@ export function toAdminError(error: unknown): AdminStyleError {
 }
 
 /** Why a proxy call failed, for the configuration notice; see `apiErrorKind`. */
-export function classifyApiError(error: unknown): { kind: ApiErrorKind; detail: string | null } {
-    return apiErrorKind(toAdminError(error)) as { kind: ApiErrorKind; detail: string | null };
+export function classifyApiError(error: unknown): {
+    kind: ApiErrorKind;
+    detail: string | null;
+} {
+    return apiErrorKind(toAdminError(error)) as {
+        kind: ApiErrorKind;
+        detail: string | null;
+    };
 }
