@@ -135,13 +135,17 @@ bin/console cache:clear
 <details>
 <summary>Building from source</summary>
 
-The repository ships pre-compiled administration and storefront assets, so building from source is only
-needed when working on the plugin itself:
+The repository ships pre-compiled administration, storefront and ShopCockpit assets, so building from
+source is only needed when working on the plugin itself:
 
 ```bash
 bin/build-administration.sh   # rebuild the admin bundle (webpack for 6.6, Vite for 6.7)
 bin/build-storefront.sh       # rebuild the storefront JS/CSS
 ```
+
+The ShopCockpit bundle (`src/Resources/public/shopcockpit/`) is built separately and needs a registry
+token; see **ShopCockpit extension** under [Development](#development). Rebuild it before a release whenever
+its sources, the administration helpers or the snippets changed.
 
 To package a release build (`.zip`) for the Shopware Store or manual distribution:
 
