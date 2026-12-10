@@ -20,7 +20,7 @@ const shopcockpitMessages: ExtensionMessages = {
             'Einstellungen → Erweiterungen öffnen (beim VideoOptimizer auf „Konfigurieren“ klicken)',
         // ShopCockpit's proxy waits 30 s for an answer; the rebuild may take up to 90 s.
         'scalecommerce-vo.webhook.indexTimeout':
-            'Der Neuaufbau dauert länger, als ShopCockpit auf eine Antwort wartet. Er läuft im Shop weiter; öffne den Reiter in einer Minute erneut, um den Stand zu sehen.',
+            'Der Neuaufbau dauert länger, als ShopCockpit auf eine Antwort wartet. Öffne den Reiter in einer Minute erneut, um zu sehen, ob er fertig ist.',
     },
     en: {
         'scalecommerce-vo.apiNotice.privilege':
@@ -30,7 +30,7 @@ const shopcockpitMessages: ExtensionMessages = {
         'scalecommerce-vo.webhook.openConfig':
             'Open Settings → Extensions (click "Configure" next to VideoOptimizer)',
         'scalecommerce-vo.webhook.indexTimeout':
-            'The rebuild takes longer than ShopCockpit waits for an answer. It goes on in the shop; open the tab again in a minute to see the result.',
+            'The rebuild takes longer than ShopCockpit waits for an answer. Open the tab again in a minute to see whether it has finished.',
     },
 };
 

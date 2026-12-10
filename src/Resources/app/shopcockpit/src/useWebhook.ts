@@ -115,8 +115,9 @@ export function useWebhook(ctx: ExtensionContext, api: VoApi) {
             if (unmounted) {
                 return;
             }
-            // The build may take up to 90 s; the proxy stops waiting after 30 s while the build
-            // goes on in the shop. That is no failure to report as one.
+            // The build may take up to 90 s; the proxy stops waiting after 30 s. Whether the build
+            // then finishes in the shop is not known here, so the notice sends the user back to
+            // look rather than reporting a failure that may not be one.
             if (toAdminError(caught).response?.status === GATEWAY_TIMEOUT) {
                 ctx.notify.info(t('scalecommerce-vo.webhook.indexTimeout'));
             } else {

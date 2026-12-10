@@ -179,19 +179,60 @@ class WebhookController
     }
 
     /**
-     * The URL VideoOptimizer must call: the shop's public base URL (`APP_URL`) with the route
-     * path. Taken from the request it would name the host the request came in on, which for the
-     * ShopCockpit extension is Shopware's internal address behind ShopCockpit's proxy (for
-     * example `http://core`). Without a usable `APP_URL` the request's host remains the fallback.
+     * The URL VideoOptimizer must call. Normally the host the request came in on, as the
+     * administration is opened on the shop's public address. Behind ShopCockpit's proxy the
+     * request reaches Shopware on an internal address (for example `http://core`); then the
+     * shop's public base URL (`APP_URL`) is taken instead, if that is a public address itself.
+     * `APP_URL` is not preferred in general: many shops keep the Docker default
+     * `http://localhost` behind their reverse proxy.
      */
     private function webhookUrl(): string
     {
-        $base = rtrim(trim((string) $this->appUrl), '/');
-        if (preg_match('#^https?://[^/\s]+#i', $base) !== 1) {
-            return $this->router->generate(self::ROUTE, [], UrlGeneratorInterface::ABSOLUTE_URL);
+        $requestUrl = $this->router->generate(self::ROUTE, [], UrlGeneratorInterface::ABSOLUTE_URL);
+        if (self::isPublicHost((string) parse_url($requestUrl, \PHP_URL_HOST))) {
+            return $requestUrl;
+        }
+        $base = self::publicBase((string) $this->appUrl);
+
+        return $base !== null ? $base . self::PATH : $requestUrl;
+    }
+
+    /**
+     * Scheme, host, port and path of a public base URL; null for anything else. Userinfo, query
+     * and fragment are dropped, so credentials in `APP_URL` are never shown.
+     */
+    private static function publicBase(string $url): ?string
+    {
+        $parts = parse_url(trim($url));
+        if (!\is_array($parts)) {
+            return null;
+        }
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        if (($scheme !== 'http' && $scheme !== 'https') || !self::isPublicHost($host)) {
+            return null;
+        }
+        $port = isset($parts['port']) ? ':' . $parts['port'] : '';
+        $path = rtrim((string) ($parts['path'] ?? ''), '/');
+
+        return $scheme . '://' . $host . $port . $path;
+    }
+
+    /**
+     * A host VideoOptimizer can reach from outside: a domain name with a dot or a public IP; not
+     * `localhost`, a single-label name such as `core`, a loopback, private or reserved address.
+     */
+    private static function isPublicHost(string $host): bool
+    {
+        $host = strtolower(trim($host, '[]'));
+        if ($host === '' || $host === 'localhost' || str_ends_with($host, '.localhost')) {
+            return false;
+        }
+        if (filter_var($host, \FILTER_VALIDATE_IP) !== false) {
+            return filter_var($host, \FILTER_VALIDATE_IP, \FILTER_FLAG_NO_PRIV_RANGE | \FILTER_FLAG_NO_RES_RANGE) !== false;
         }
 
-        return $base . self::PATH;
+        return str_contains($host, '.');
     }
 
     private function rememberDelivery(string $event): void
