@@ -2,6 +2,14 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Upgrade
+- The administration bundle changed: run `bin/console assets:install` and hard-reload the administration ([#116](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/116))
+
+### Fixed
+- Detail overlay: "Use current frame as preview image" stayed at the low rendition on a paused player and uploaded a blurry frame with the "lower quality" notice; it now seeks again once the top rendition is buffered ([#116](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/116))
+
 ## [2.4.6] - 2026-12-11
 
 ### Upgrade

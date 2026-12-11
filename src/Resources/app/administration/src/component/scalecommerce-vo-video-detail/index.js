@@ -20,6 +20,10 @@ const CAPTURE_QUALITY_TIMEOUT = 8000;
 // Upper bound for the wait until the browser has painted the frame after a quality switch.
 const CAPTURE_PAINT_TIMEOUT = 500;
 const CAPTURE_JPEG_QUALITY = 0.92;
+// hls.js `Hls.Events.FRAG_BUFFERED`.
+const HLS_FRAG_BUFFERED = 'hlsFragBuffered';
+// Slack for fragment boundaries, which hls.js reports as floats.
+const FRAGMENT_EDGE = 0.05;
 
 const { Component, Mixin } = Shopware;
 
@@ -282,14 +286,33 @@ Component.register('scalecommerce-vo-video-detail', {
             // rendition there.
             const position = el.currentTime;
             el.currentTime = position;
+            const hls = this._hls;
             return new Promise((resolve) => {
                 const events = ['resize', 'seeked', 'loadeddata', 'canplay'];
                 let timer = null;
                 let poll = null;
+                // That seek can be served from the old buffer before the switch has emptied it, and a paused
+                // video keeps the frame it decoded when the buffer under it is replaced. Once the top rendition
+                // is buffered at the position, a second seek makes the video decode the frame from it.
+                const onFragBuffered = (event, data) => {
+                    const frag = data?.frag;
+                    if (
+                        !frag ||
+                        (frag.type && frag.type !== 'main') ||
+                        frag.level !== top.index ||
+                        position < frag.start - FRAGMENT_EDGE ||
+                        position >= frag.start + frag.duration + FRAGMENT_EDGE
+                    ) {
+                        return;
+                    }
+                    el.currentTime = position;
+                };
+                hls.on?.(HLS_FRAG_BUFFERED, onFragBuffered);
                 const done = (reached) => {
                     events.forEach((name) =>
                         el.removeEventListener(name, check)
                     );
+                    hls.off?.(HLS_FRAG_BUFFERED, onFragBuffered);
                     window.clearTimeout(timer);
                     window.clearInterval(poll);
                     this._abortCapture = null;
