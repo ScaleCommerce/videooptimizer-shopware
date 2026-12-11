@@ -15,6 +15,12 @@ import {
 const PLAYBACK_RETRIES = 3;
 const PLAYBACK_RETRY_DELAY = 5000;
 
+// How long a capture waits for the player to reach its top quality before it takes the frame as is.
+const CAPTURE_QUALITY_TIMEOUT = 8000;
+// Upper bound for the wait until the browser has painted the frame after a quality switch.
+const CAPTURE_PAINT_TIMEOUT = 500;
+const CAPTURE_JPEG_QUALITY = 0.92;
+
 const { Component, Mixin } = Shopware;
 
 Component.register('scalecommerce-vo-video-detail', {
@@ -35,6 +41,8 @@ Component.register('scalecommerce-vo-video-detail', {
             video: null,
             thumbnails: [],
             frameSrcById: {},
+            // Frames whose image could not be loaded; without it a failed frame would look like a slow one.
+            frameFailedById: {},
             busy: false,
             fileInputKey: 0,
             statusText: '',
@@ -44,6 +52,9 @@ Component.register('scalecommerce-vo-video-detail', {
             playerError: false,
             // The frame the visitor picked in this dialog; the API does not report which frame is active.
             activeFrame: null,
+            // The player holds a decodable frame (readyState >= 2); kept in data because readyState is not reactive.
+            frameReady: false,
+            capturing: false,
         };
     },
 
@@ -62,6 +73,12 @@ Component.register('scalecommerce-vo-video-detail', {
                 (url.indexOf('?') === -1 ? '?' : '&') +
                 `_=${this.cacheBust}`
             );
+        },
+        canCaptureFrame() {
+            return this.canUpdate && this.canPlay && !this.playerError;
+        },
+        canCaptureNow() {
+            return this.frameReady && !this.busy && !this.capturing;
         },
         canPlay() {
             return !!(
@@ -106,6 +123,8 @@ Component.register('scalecommerce-vo-video-detail', {
 
     beforeUnmount() {
         this._unmounted = true;
+        // Ends a capture that still waits for the top rendition: its listeners and timers go with it.
+        this._abortCapture?.();
         this._destroyPlayer();
         Object.values(this.frameSrcById).forEach((src) =>
             URL.revokeObjectURL(src)
@@ -221,11 +240,202 @@ Component.register('scalecommerce-vo-video-detail', {
             useMp4();
         },
 
+        // Mirrors the player's state for the capture button; wired to the video's media events in the template.
+        onPlayerFrameState() {
+            const el = this.$refs.player;
+            this.frameReady = !!el && el.readyState >= 2 && el.videoWidth > 0;
+        },
+
+        // The top rendition of the hls.js player (widest, then highest bitrate), or null without hls.js.
+        _topLevel() {
+            const levels = this._hls?.levels;
+            if (!levels?.length) {
+                return null;
+            }
+            let top = 0;
+            levels.forEach((level, index) => {
+                const best = levels[top];
+                if (
+                    (level.width ?? 0) > (best.width ?? 0) ||
+                    ((level.width ?? 0) === (best.width ?? 0) &&
+                        (level.bitrate ?? 0) > (best.bitrate ?? 0))
+                ) {
+                    top = index;
+                }
+            });
+            return { index: top, width: levels[top].width ?? 0 };
+        },
+
+        // hls.js starts at a low rendition and only climbs while playing, so a frame taken right away would be
+        // blurry. Switches to the top rendition and waits until the video shows it. Resolves true when it did
+        // (or when there is nothing to wait for), false when the timeout hit first.
+        _ensureTopQuality(el) {
+            const top = this._topLevel();
+            if (!top || !top.width || el.videoWidth >= top.width) {
+                return Promise.resolve(true);
+            }
+            // An immediate switch: the buffered low-quality data is dropped and refetched at this position.
+            // It pins the level; onCaptureFrame hands the choice back to hls.js afterwards.
+            this._hls.currentLevel = top.index;
+            this._capturePinnedLevel = true;
+            // A paused player does not refetch by itself; a seek to the same position makes it load the new
+            // rendition there.
+            const position = el.currentTime;
+            el.currentTime = position;
+            return new Promise((resolve) => {
+                const events = ['resize', 'seeked', 'loadeddata', 'canplay'];
+                let timer = null;
+                let poll = null;
+                const done = (reached) => {
+                    events.forEach((name) =>
+                        el.removeEventListener(name, check)
+                    );
+                    window.clearTimeout(timer);
+                    window.clearInterval(poll);
+                    this._abortCapture = null;
+                    resolve(reached);
+                };
+                this._abortCapture = () => done(false);
+                const check = () => {
+                    if (el.videoWidth >= top.width && el.readyState >= 2) {
+                        done(true);
+                    }
+                };
+                events.forEach((name) => el.addEventListener(name, check));
+                // The events can fire before readyState settles; the interval catches that case.
+                poll = window.setInterval(check, 200);
+                timer = window.setTimeout(
+                    () => done(false),
+                    CAPTURE_QUALITY_TIMEOUT
+                );
+            });
+        },
+
+        // After a quality switch the new frame is presented a moment later; draw only once it was.
+        _waitForPaint(el) {
+            if (typeof el.requestVideoFrameCallback !== 'function') {
+                return Promise.resolve();
+            }
+            return new Promise((resolve) => {
+                const timer = window.setTimeout(resolve, CAPTURE_PAINT_TIMEOUT);
+                el.requestVideoFrameCallback(() => {
+                    window.clearTimeout(timer);
+                    resolve();
+                });
+            });
+        },
+
+        // The frame at the video's intrinsic size. Reading the pixels works for a MediaSource blob (hls.js).
+        // Native HLS (Safari) and the MP4 fallback play the CDN's URL without `crossorigin`: the canvas is
+        // tainted then and `toBlob` throws a SecurityError, which onCaptureFrame reports as such.
+        _captureFrame(el) {
+            const canvas = document.createElement('canvas');
+            canvas.width = el.videoWidth;
+            canvas.height = el.videoHeight;
+            canvas
+                .getContext('2d')
+                .drawImage(el, 0, 0, canvas.width, canvas.height);
+            return new Promise((resolve) =>
+                canvas.toBlob(resolve, 'image/jpeg', CAPTURE_JPEG_QUALITY)
+            );
+        },
+
+        // Takes the frame the player shows and uploads it like a poster of the visitor's own.
+        async onCaptureFrame() {
+            const el = this.$refs.player;
+            if (!el || !this.canUpdate || this.busy || this.capturing) {
+                return;
+            }
+            if (el.readyState < 2 || !el.videoWidth) {
+                return;
+            }
+            this.capturing = true;
+            // The other poster actions wait while the frame is taken, so two poster changes never overlap.
+            this.busy = true;
+            let blob;
+            let lowQuality = null;
+            try {
+                el.pause();
+                const reached = await this._ensureTopQuality(el);
+                if (this._unmounted) {
+                    return;
+                }
+                await this._waitForPaint(el);
+                if (this._unmounted) {
+                    return;
+                }
+                // The switch empties the buffer; when the new rendition did not arrive there is no frame to
+                // draw, and the canvas would come out black.
+                if (el.readyState < 2 || !el.videoWidth) {
+                    throw new Error(
+                        'no decodable frame after the quality switch'
+                    );
+                }
+                if (!reached) {
+                    lowQuality = {
+                        width: el.videoWidth,
+                        height: el.videoHeight,
+                    };
+                }
+                blob = await this._captureFrame(el);
+                if (!blob) {
+                    throw new Error('empty capture');
+                }
+            } catch (error) {
+                console.warn('[VideoOptimizer] frame capture failed', error);
+                this.createNotificationError({
+                    message: this.$tc(
+                        error?.name === 'SecurityError'
+                            ? 'scalecommerce-vo.detail.captureBlocked'
+                            : 'scalecommerce-vo.detail.captureFailed'
+                    ),
+                });
+                return;
+            } finally {
+                this.capturing = false;
+                this.busy = false;
+                this._releaseCaptureLevel();
+            }
+            if (this._unmounted) {
+                return;
+            }
+            if (lowQuality) {
+                this.createNotificationInfo({
+                    message: this.$t(
+                        'scalecommerce-vo.detail.captureLowQuality',
+                        lowQuality
+                    ),
+                });
+            }
+            await this._uploadPoster(blob);
+        },
+
+        // Gives the quality choice back to hls.js after a capture pinned the top rendition, without
+        // dropping the buffer again (`loadLevel` only affects the next fragments).
+        _releaseCaptureLevel() {
+            if (this._capturePinnedLevel && this._hls) {
+                this._hls.loadLevel = -1;
+            }
+            this._capturePinnedLevel = false;
+        },
+
+        frameLabel(index) {
+            const name = `${this.$tc('scalecommerce-vo.detail.frame')} ${index + 1}`;
+            if (this.frameFailedById[index]) {
+                return `${name} – ${this.$tc('scalecommerce-vo.detail.frameFailed')}`;
+            }
+            if (this.isFrameLoading(index)) {
+                return `${name} – ${this.$tc('scalecommerce-vo.detail.frameLoading')}`;
+            }
+            return name;
+        },
+
         _destroyPlayer() {
             if (this._hls) {
                 this._hls.destroy();
                 this._hls = null;
             }
+            this.frameReady = false;
         },
 
         async _loadFrame(index) {
@@ -242,7 +452,13 @@ Component.register('scalecommerce-vo-video-detail', {
                 }
                 this.frameSrcById = { ...this.frameSrcById, [index]: url };
             } catch (error) {
-                // A single frame failing is non-fatal; leave a placeholder.
+                // A single frame failing is non-fatal; the button shows that it failed.
+                if (!this._unmounted) {
+                    this.frameFailedById = {
+                        ...this.frameFailedById,
+                        [index]: true,
+                    };
+                }
                 console.warn(
                     '[VideoOptimizer] failed to load thumbnail frame',
                     index,
@@ -314,6 +530,10 @@ Component.register('scalecommerce-vo-video-detail', {
                 this.video.thumbnail_url || ''
             );
             return match ? Number(match[1]) : null;
+        },
+
+        isFrameLoading(index) {
+            return !this.frameSrcById[index] && !this.frameFailedById[index];
         },
 
         isActiveFrame(index) {

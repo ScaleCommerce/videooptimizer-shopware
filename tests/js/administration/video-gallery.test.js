@@ -195,3 +195,51 @@ describe('error text (#65)', () => {
         expect(ctx._errorText(undefined)).toBe('scalecommerce-vo.gallery.networkError');
     });
 });
+
+describe('YouTube link hint', () => {
+    const platformError = { response: { data: { errors: [{ code: 'SCALECOMMERCE_VO__SOURCE_URL_VIDEO_PLATFORM', detail: 'refused' }] } } };
+    const ingest = (error) =>
+        gallery.context({
+            scalecommerceVoApiService: api({ ingestVideoUrl: vi.fn(() => Promise.reject(error)) }),
+            canIngest: true,
+            ingestUrl: 'https://youtu.be/x',
+            _selectionContext: vi.fn(),
+        });
+
+    it('shows the server-side refusal as a neutral notification with the same text as the banner', async () => {
+        const ctx = ingest(platformError);
+
+        await ctx.onIngest();
+
+        expect(ctx.createNotificationInfo).toHaveBeenCalledWith({ message: 'scalecommerce-vo.gallery.ingestPlatform' });
+        expect(ctx.createNotificationError).not.toHaveBeenCalled();
+        expect(ctx.isIngesting).toBe(false);
+    });
+
+    it('keeps other import errors as error notifications', async () => {
+        const ctx = ingest({ response: { data: { errors: [{ code: 'OTHER', detail: 'Boom' }] } } });
+
+        await ctx.onIngest();
+
+        expect(ctx.createNotificationError).toHaveBeenCalledWith({ message: 'Boom' });
+        expect(ctx.createNotificationInfo).not.toHaveBeenCalled();
+    });
+});
+
+describe('change preview image from the tile menu', () => {
+    const open = (overrides, status = 'ready') => {
+        const ctx = gallery.context({ mode: 'manage', canUpdate: true, ...overrides });
+        ctx.onChangePoster({ uuid: 'v1', status });
+        return ctx;
+    };
+
+    it('opens the detail overlay of the video', () => {
+        expect(open({}).detailUuid).toBe('v1');
+    });
+
+    it('does nothing without the update permission, outside the manage mode or for a video that is not ready', () => {
+        expect(open({ canUpdate: false }).detailUuid).toBeNull();
+        expect(open({ mode: 'select' }).detailUuid).toBeNull();
+        expect(open({}, 'processing').detailUuid).toBeNull();
+    });
+});

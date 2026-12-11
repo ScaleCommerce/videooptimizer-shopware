@@ -41,6 +41,7 @@ function fresh() {
             video(V_BUSY, 'Busy video', { status: 'processing', ready: false, duration: null, resolution: null }),
         ],
         uploads: {},
+        uploadTypes: {},
         requests: [],
     };
 }
@@ -123,6 +124,7 @@ const server = createServer(async (req, res) => {
     if (m && req.method === 'PUT') {
         const body = await readBody(req);
         state.uploads[m[1]] = (state.uploads[m[1]] || 0) + body.length;
+        state.uploadTypes[m[1]] = req.headers['content-type'] || null;
         res.writeHead(200, { etag: `"etag-${m[2]}"` });
         return res.end();
     }
@@ -178,6 +180,16 @@ const server = createServer(async (req, res) => {
         state.videos.unshift({ ...state.videos[0], uuid: body.uuid, title: body.title || 'Uploaded video', status: 'processing', ready: false, tags: [] });
         return json(res, 200, { data: { uuid: body.uuid, success: true } });
     }
+    // Custom poster: initiate hands out a storage URL (the part stub above), complete activates it at once.
+    if ((m = api.match(/^\/videos\/([0-9a-f-]+)\/poster\/initiate$/)) && req.method === 'POST') {
+        return json(res, 200, { data: { uploadUrl: `${PUBLIC}/storage/poster-${m[1]}/part/1`, key: `posters/${m[1]}` } });
+    }
+    if ((m = api.match(/^\/videos\/([0-9a-f-]+)\/poster\/complete$/)) && req.method === 'POST') {
+        const video = state.videos.find((v) => v.uuid === m[1]);
+        if (!video) return error(res, 404, 'not_found', 'Video not found');
+        video.poster = { source: 'custom', custom_status: 'ready' };
+        return json(res, 200, { data: { success: true } });
+    }
     if ((m = api.match(/^\/videos\/([0-9a-f-]+)$/))) {
         const video = state.videos.find((v) => v.uuid === m[1]);
         if (!video) return error(res, 404, 'not_found', 'Video not found');
@@ -189,7 +201,7 @@ const server = createServer(async (req, res) => {
         const data = embed(m[1]);
         return data ? json(res, 200, { data }) : error(res, 404, 'not_found', 'Video not found');
     }
-    if ((m = api.match(/^\/videos\/([0-9a-f-]+)\/thumbnails$/))) return json(res, 200, { data: [{ index: 0 }, { index: 1 }, { index: 2 }] });
+    if ((m = api.match(/^\/videos\/([0-9a-f-]+)\/thumbnails$/))) return json(res, 200, { data: { thumbnails: [{ index: 0 }, { index: 1 }, { index: 2 }] } });
     if ((m = api.match(/^\/videos\/([0-9a-f-]+)\/(thumbnails\/\d+|poster\.jpg|thumbnail\.jpg)$/))) {
         const data = media('poster.jpg');
         res.writeHead(200, { 'content-type': 'image/jpeg' });

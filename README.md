@@ -212,7 +212,7 @@ plugin configuration instead of the tabs.
 - Add a video via **file upload** (drag and drop or choose a file; presigned, direct to storage) or **URL import**; rename or delete a video
   from its tile's context menu.
 - Open a video's detail overlay to pick a poster (10 auto-generated frames), upload a custom one, or choose
-  one from the Shopware media library.
+  one from the Shopware media library, or take the exact frame from the player ("Use current frame as preview image").
 
 <div align="center">
 
