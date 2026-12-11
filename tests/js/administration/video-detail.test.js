@@ -151,12 +151,27 @@ describe('current player frame as poster', () => {
         expect(computed.canCaptureNow.call({ frameReady: true, busy: false, capturing: true })).toBe(false);
     });
 
-    it('reports a failed capture (tainted canvas) and uploads nothing', async () => {
+    it('reports a tainted canvas (native HLS or MP4 without CORS) as such and uploads nothing', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const { element } = canvas();
+        element.toBlob = vi.fn(() => {
+            throw new DOMException('tainted', 'SecurityError');
+        });
+        const ctx = ctxFor(player());
+
+        await ctx.onCaptureFrame();
+
+        expect(ctx.createNotificationError).toHaveBeenCalledWith({ message: 'scalecommerce-vo.detail.captureBlocked' });
+        expect(ctx._uploadPoster).not.toHaveBeenCalled();
+        expect(ctx.capturing).toBe(false);
+    });
+
+    it('reports any other capture error as a failed capture', async () => {
         vi.spyOn(console, 'warn').mockImplementation(() => {});
         const { element } = canvas();
         element.getContext = vi.fn(() => ({
             drawImage: () => {
-                throw new DOMException('tainted', 'SecurityError');
+                throw new Error('decoder gone');
             },
         }));
         const ctx = ctxFor(player());
@@ -196,6 +211,15 @@ describe('current player frame as poster', () => {
 
         it('switches to the top rendition and captures once the video shows its width', async () => {
             const el = player({ videoWidth: 640, videoHeight: 360 });
+            let seekedTo = null;
+            let position = 95.5;
+            Object.defineProperty(el, 'currentTime', {
+                get: () => position,
+                set: (value) => {
+                    seekedTo = value;
+                    position = value;
+                },
+            });
             const { element } = canvas();
             const hls = { levels, currentLevel: -1 };
             const ctx = ctxFor(el, { _hls: hls });
@@ -203,6 +227,8 @@ describe('current player frame as poster', () => {
             const run = ctx.onCaptureFrame();
             await Promise.resolve();
             expect(hls.currentLevel).toBe(1);
+            // A paused player only loads the new rendition after a seek, here to the same position.
+            expect(seekedTo).toBe(95.5);
             expect(ctx._uploadPoster).not.toHaveBeenCalled();
 
             el.videoWidth = 1920;

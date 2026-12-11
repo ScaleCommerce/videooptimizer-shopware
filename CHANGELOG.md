@@ -2,6 +2,19 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Upgrade
+- The administration bundle changed: run `bin/console assets:install` and hard-reload the administration ([#113](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/113), [#114](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/114), [#115](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/115))
+
+### Added
+- Library module: "Change preview image" in the tile menu of a ready video, for editors; it opens the detail overlay with the poster selection ([#114](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/114))
+- Detail overlay: "Use current frame as preview image" takes the frame the player shows (top rendition) as the poster ([#115](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/115))
+
+### Changed
+- URL import: a YouTube link gets an info hint that explains why it cannot be imported and what to do instead, no longer a warning; the API's refusal of such a link is shown as info, too ([#113](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/113))
+- Detail overlay: poster frames show a loading state until their image has arrived and a "could not be loaded" state when it fails ([#114](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/114))
+
 ## [2.4.5] - 2026-12-01
 
 ### Upgrade

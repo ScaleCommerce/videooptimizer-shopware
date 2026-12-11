@@ -274,6 +274,10 @@ Component.register('scalecommerce-vo-video-detail', {
             }
             // An immediate switch: the buffered low-quality data is dropped and refetched at this position.
             this._hls.currentLevel = top.index;
+            // A paused player does not refetch by itself; a seek to the same position makes it load the new
+            // rendition there.
+            const position = el.currentTime;
+            el.currentTime = position;
             return new Promise((resolve) => {
                 const events = ['resize', 'seeked', 'loadeddata', 'canplay'];
                 let timer = null;
@@ -315,8 +319,9 @@ Component.register('scalecommerce-vo-video-detail', {
             });
         },
 
-        // The frame at the video's intrinsic size. Reading the pixels works because the player's source is a
-        // MediaSource blob (hls.js) or the CDN's MP4; a tainted canvas throws a SecurityError here.
+        // The frame at the video's intrinsic size. Reading the pixels works for a MediaSource blob (hls.js).
+        // Native HLS (Safari) and the MP4 fallback play the CDN's URL without `crossorigin`: the canvas is
+        // tainted then and `toBlob` throws a SecurityError, which onCaptureFrame reports as such.
         _captureFrame(el) {
             const canvas = document.createElement('canvas');
             canvas.width = el.videoWidth;
@@ -339,7 +344,7 @@ Component.register('scalecommerce-vo-video-detail', {
                 return;
             }
             this.capturing = true;
-            let blob = null;
+            let blob;
             let lowQuality = null;
             try {
                 el.pause();
@@ -364,7 +369,11 @@ Component.register('scalecommerce-vo-video-detail', {
             } catch (error) {
                 console.warn('[VideoOptimizer] frame capture failed', error);
                 this.createNotificationError({
-                    message: this.$tc('scalecommerce-vo.detail.captureFailed'),
+                    message: this.$tc(
+                        error?.name === 'SecurityError'
+                            ? 'scalecommerce-vo.detail.captureBlocked'
+                            : 'scalecommerce-vo.detail.captureFailed'
+                    ),
                 });
                 return;
             } finally {
