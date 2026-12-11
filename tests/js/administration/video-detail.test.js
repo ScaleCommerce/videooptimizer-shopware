@@ -248,7 +248,8 @@ describe('current player frame as poster', () => {
                 levels,
                 currentLevel: -1,
                 on: vi.fn((name, fn) => handlers.set(name, fn)),
-                off: vi.fn((name) => handlers.delete(name)),
+                // Like hls.js: only the very handler that was registered comes off.
+                off: vi.fn((name, fn) => handlers.get(name) === fn && handlers.delete(name)),
                 emit: (name, data) => handlers.get(name)?.(name, data),
                 listening: (name) => handlers.has(name),
             };
@@ -260,11 +261,19 @@ describe('current player frame as poster', () => {
             const el = player({ videoWidth: 640, videoHeight: 360 });
             const seeks = [];
             let position = 4;
+            let topBuffered = false;
+            // Like the paused video in Chrome: it only shows the top rendition after a seek that comes once
+            // that rendition is in the buffer.
             Object.defineProperty(el, 'currentTime', {
                 get: () => position,
                 set: (value) => {
                     seeks.push(value);
                     position = value;
+                    if (topBuffered) {
+                        el.videoWidth = 1920;
+                        el.videoHeight = 1080;
+                        queueMicrotask(() => el.dispatchEvent(new Event('resize')));
+                    }
                 },
             });
             const { element } = canvas();
@@ -283,12 +292,9 @@ describe('current player frame as poster', () => {
             expect(seeks).toEqual([4]);
 
             // The fragment starting exactly at the position counts.
+            topBuffered = true;
             hls.emit('hlsFragBuffered', { frag: { type: 'main', level: 1, start: 4, duration: 4 } });
             expect(seeks).toEqual([4, 4]);
-
-            el.videoWidth = 1920;
-            el.videoHeight = 1080;
-            el.dispatchEvent(new Event('resize'));
             await run;
 
             expect(element.width).toBe(1920);
@@ -319,12 +325,14 @@ describe('current player frame as poster', () => {
             try {
                 const el = player({ videoWidth: 640, videoHeight: 360 });
                 const { element } = canvas();
-                const ctx = ctxFor(el, { _hls: { levels, currentLevel: -1 } });
+                const hls = fakeHls();
+                const ctx = ctxFor(el, { _hls: hls });
 
                 const run = ctx.onCaptureFrame();
                 await vi.advanceTimersByTimeAsync(8100);
                 await run;
 
+                expect(hls.listening('hlsFragBuffered')).toBe(false);
                 expect(element.width).toBe(640);
                 expect(ctx.createNotificationInfo).toHaveBeenCalledWith({ message: 'scalecommerce-vo.detail.captureLowQuality:640x360' });
                 expect(ctx._uploadPoster).toHaveBeenCalledOnce();
