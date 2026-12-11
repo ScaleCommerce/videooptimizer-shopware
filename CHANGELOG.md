@@ -2,7 +2,7 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [2.4.6] - 2026-12-11
 
 ### Upgrade
 - The administration bundle changed: run `bin/console assets:install` and hard-reload the administration ([#113](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/113), [#114](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/114), [#115](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/115))
