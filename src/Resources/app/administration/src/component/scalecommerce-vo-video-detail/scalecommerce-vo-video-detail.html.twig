@@ -46,16 +46,14 @@
                 :class="{ 'is-active': isActiveFrame(thumb.index) }"
                 :aria-pressed="String(isActiveFrame(thumb.index))"
                 :disabled="busy || !canUpdate"
-                :aria-label="$tc('scalecommerce-vo.detail.frame') + ' ' + (thumb.index + 1)"
+                :aria-label="frameLabel(thumb.index)"
                 :aria-busy="String(isFrameLoading(thumb.index))"
                 @click="onPickFrame(thumb.index)">
                 <img v-if="frameSrcById[thumb.index]" :src="frameSrcById[thumb.index]" alt="" />
-                <span v-else-if="frameFailedById[thumb.index]" class="scalecommerce-vo-detail__frame-failed">
+                <span v-else-if="frameFailedById[thumb.index]" class="scalecommerce-vo-detail__frame-failed" aria-hidden="true">
                     {{ $tc('scalecommerce-vo.detail.frameFailed') }}
                 </span>
-                <span v-else class="scalecommerce-vo-detail__frame-loading" role="status" :title="$tc('scalecommerce-vo.detail.frameLoading')">
-                    <sw-loader size="20px" />
-                </span>
+                <span v-else class="scalecommerce-vo-detail__frame-loading" aria-hidden="true"></span>
             </button>
         </div>
 

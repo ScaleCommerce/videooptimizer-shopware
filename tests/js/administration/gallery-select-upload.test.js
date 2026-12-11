@@ -92,7 +92,13 @@ describe('detail overlay: frame loading state', () => {
         expect(button).toContain('class="scalecommerce-vo-detail__frame"');
         expect(button).toContain(':aria-busy="String(isFrameLoading(thumb.index))"');
         expect(button).toContain('scalecommerce-vo-detail__frame-loading');
-        expect(button).toContain('<sw-loader');
+    });
+
+    it('names the state in the button label; the visual states inside the button stay silent', () => {
+        expect(button).toContain(':aria-label="frameLabel(thumb.index)"');
+        expect(button).not.toContain('role="status"');
+        expect(button).not.toContain('<sw-loader');
+        expect(button.match(/aria-hidden="true"/g)).toHaveLength(2);
     });
 
     it('shows a failed frame with its own state', () => {

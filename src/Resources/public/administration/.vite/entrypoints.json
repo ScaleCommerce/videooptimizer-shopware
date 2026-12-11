@@ -3,13 +3,13 @@
   "entryPoints": {
     "scale-video-optimizer": {
       "css": [
-        "/bundles/scalevideooptimizer/administration/assets/scale-video-optimizer-DIAtnku9.css"
+        "/bundles/scalevideooptimizer/administration/assets/scale-video-optimizer-B_bsNOYt.css"
       ],
       "dynamic": [
         "/bundles/scalevideooptimizer/administration/assets/hls.light-F7BZHzvN.js"
       ],
       "js": [
-        "/bundles/scalevideooptimizer/administration/assets/scale-video-optimizer-XOP7VS7V.js"
+        "/bundles/scalevideooptimizer/administration/assets/scale-video-optimizer-BH2HhCt2.js"
       ],
       "legacy": false,
       "preload": []

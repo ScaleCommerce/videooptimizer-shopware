@@ -123,6 +123,8 @@ Component.register('scalecommerce-vo-video-detail', {
 
     beforeUnmount() {
         this._unmounted = true;
+        // Ends a capture that still waits for the top rendition: its listeners and timers go with it.
+        this._abortCapture?.();
         this._destroyPlayer();
         Object.values(this.frameSrcById).forEach((src) =>
             URL.revokeObjectURL(src)
@@ -273,7 +275,9 @@ Component.register('scalecommerce-vo-video-detail', {
                 return Promise.resolve(true);
             }
             // An immediate switch: the buffered low-quality data is dropped and refetched at this position.
+            // It pins the level; onCaptureFrame hands the choice back to hls.js afterwards.
             this._hls.currentLevel = top.index;
+            this._capturePinnedLevel = true;
             // A paused player does not refetch by itself; a seek to the same position makes it load the new
             // rendition there.
             const position = el.currentTime;
@@ -288,8 +292,10 @@ Component.register('scalecommerce-vo-video-detail', {
                     );
                     window.clearTimeout(timer);
                     window.clearInterval(poll);
+                    this._abortCapture = null;
                     resolve(reached);
                 };
+                this._abortCapture = () => done(false);
                 const check = () => {
                     if (el.videoWidth >= top.width && el.readyState >= 2) {
                         done(true);
@@ -344,6 +350,8 @@ Component.register('scalecommerce-vo-video-detail', {
                 return;
             }
             this.capturing = true;
+            // The other poster actions wait while the frame is taken, so two poster changes never overlap.
+            this.busy = true;
             let blob;
             let lowQuality = null;
             try {
@@ -352,15 +360,22 @@ Component.register('scalecommerce-vo-video-detail', {
                 if (this._unmounted) {
                     return;
                 }
+                await this._waitForPaint(el);
+                if (this._unmounted) {
+                    return;
+                }
+                // The switch empties the buffer; when the new rendition did not arrive there is no frame to
+                // draw, and the canvas would come out black.
+                if (el.readyState < 2 || !el.videoWidth) {
+                    throw new Error(
+                        'no decodable frame after the quality switch'
+                    );
+                }
                 if (!reached) {
                     lowQuality = {
                         width: el.videoWidth,
                         height: el.videoHeight,
                     };
-                }
-                await this._waitForPaint(el);
-                if (this._unmounted) {
-                    return;
                 }
                 blob = await this._captureFrame(el);
                 if (!blob) {
@@ -378,6 +393,11 @@ Component.register('scalecommerce-vo-video-detail', {
                 return;
             } finally {
                 this.capturing = false;
+                this.busy = false;
+                this._releaseCaptureLevel();
+            }
+            if (this._unmounted) {
+                return;
             }
             if (lowQuality) {
                 this.createNotificationInfo({
@@ -388,6 +408,26 @@ Component.register('scalecommerce-vo-video-detail', {
                 });
             }
             await this._uploadPoster(blob);
+        },
+
+        // Gives the quality choice back to hls.js after a capture pinned the top rendition, without
+        // dropping the buffer again (`loadLevel` only affects the next fragments).
+        _releaseCaptureLevel() {
+            if (this._capturePinnedLevel && this._hls) {
+                this._hls.loadLevel = -1;
+            }
+            this._capturePinnedLevel = false;
+        },
+
+        frameLabel(index) {
+            const name = `${this.$tc('scalecommerce-vo.detail.frame')} ${index + 1}`;
+            if (this.frameFailedById[index]) {
+                return `${name} – ${this.$tc('scalecommerce-vo.detail.frameFailed')}`;
+            }
+            if (this.isFrameLoading(index)) {
+                return `${name} – ${this.$tc('scalecommerce-vo.detail.frameLoading')}`;
+            }
+            return name;
         },
 
         _destroyPlayer() {

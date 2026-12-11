@@ -260,6 +260,64 @@ describe('current player frame as poster', () => {
             }
         });
 
+        it('uploads nothing when the switch emptied the buffer and no frame arrived before the timeout', async () => {
+            vi.spyOn(console, 'warn').mockImplementation(() => {});
+            vi.useFakeTimers();
+            try {
+                const el = player({ videoWidth: 640, videoHeight: 360 });
+                canvas();
+                const hls = { levels, currentLevel: -1 };
+                const ctx = ctxFor(el, { _hls: hls });
+
+                const run = ctx.onCaptureFrame();
+                await Promise.resolve();
+                el.readyState = 1;
+                await vi.advanceTimersByTimeAsync(8100);
+                await run;
+
+                expect(ctx.createNotificationError).toHaveBeenCalledWith({ message: 'scalecommerce-vo.detail.captureFailed' });
+                expect(ctx._uploadPoster).not.toHaveBeenCalled();
+                expect(hls.loadLevel).toBe(-1);
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
+        it('blocks the other poster actions while it captures and gives the level choice back afterwards', async () => {
+            const el = player({ videoWidth: 640, videoHeight: 360 });
+            canvas();
+            const hls = { levels, currentLevel: -1 };
+            const ctx = ctxFor(el, { _hls: hls });
+
+            const run = ctx.onCaptureFrame();
+            await Promise.resolve();
+            expect(ctx.busy).toBe(true);
+
+            el.videoWidth = 1920;
+            el.dispatchEvent(new Event('resize'));
+            await run;
+
+            expect(ctx.busy).toBe(false);
+            expect(hls.loadLevel).toBe(-1);
+            expect(ctx._capturePinnedLevel).toBe(false);
+        });
+
+        it('stops waiting and uploads nothing when the dialog closes during the capture', async () => {
+            const el = player({ videoWidth: 640, videoHeight: 360 });
+            canvas();
+            const ctx = ctxFor(el, { _hls: { levels, currentLevel: -1 } });
+
+            const run = ctx.onCaptureFrame();
+            await Promise.resolve();
+            ctx._unmounted = true;
+            ctx._abortCapture();
+            await run;
+
+            expect(ctx._abortCapture).toBeNull();
+            expect(ctx._uploadPoster).not.toHaveBeenCalled();
+            expect(ctx.capturing).toBe(false);
+        });
+
         it('does not switch when the video already shows the top rendition, nor without hls.js', async () => {
             const hls = { levels, currentLevel: -1 };
             canvas();
@@ -274,8 +332,16 @@ describe('current player frame as poster', () => {
 });
 
 describe('poster frame loading state', () => {
+    it('names the state of a frame in its accessible name', () => {
+        const ctx = detail.context({ frameSrcById: { 0: 'blob:a' }, frameFailedById: { 1: true } });
+
+        expect(ctx.frameLabel(0)).toBe('scalecommerce-vo.detail.frame 1');
+        expect(ctx.frameLabel(1)).toBe('scalecommerce-vo.detail.frame 2 – scalecommerce-vo.detail.frameFailed');
+        expect(ctx.frameLabel(2)).toBe('scalecommerce-vo.detail.frame 3 – scalecommerce-vo.detail.frameLoading');
+    });
+
     it('is loading until the image arrived, then neither loading nor failed', async () => {
-        vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:frame'), revokeObjectURL: vi.fn() }));
+        vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:frame');
         const ctx = detail.context({ scalecommerceVoApiService: { getThumbnailImage: vi.fn(() => Promise.resolve(new Blob(['x']))) } });
 
         expect(ctx.isFrameLoading(2)).toBe(true);
