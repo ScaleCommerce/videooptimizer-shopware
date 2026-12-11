@@ -241,17 +241,98 @@ describe('current player frame as poster', () => {
             expect(ctx.createNotificationInfo).not.toHaveBeenCalled();
         });
 
+        // A minimal hls.js stand-in with its event emitter.
+        function fakeHls() {
+            const handlers = new Map();
+            return {
+                levels,
+                currentLevel: -1,
+                on: vi.fn((name, fn) => handlers.set(name, fn)),
+                // Like hls.js: only the very handler that was registered comes off.
+                off: vi.fn((name, fn) => handlers.get(name) === fn && handlers.delete(name)),
+                emit: (name, data) => handlers.get(name)?.(name, data),
+                listening: (name) => handlers.has(name),
+            };
+        }
+
+        // Chrome (#116): the seek to the same position is served from the old low-quality buffer before the
+        // switch has emptied it; once the top rendition is appended a paused video keeps the frame it decoded.
+        it('seeks again once the top rendition is buffered at the position, so the paused video decodes it', async () => {
+            const el = player({ videoWidth: 640, videoHeight: 360 });
+            const seeks = [];
+            let position = 4;
+            let topBuffered = false;
+            // Like the paused video in Chrome: it only shows the top rendition after a seek that comes once
+            // that rendition is in the buffer.
+            Object.defineProperty(el, 'currentTime', {
+                get: () => position,
+                set: (value) => {
+                    seeks.push(value);
+                    position = value;
+                    if (topBuffered) {
+                        el.videoWidth = 1920;
+                        el.videoHeight = 1080;
+                        queueMicrotask(() => el.dispatchEvent(new Event('resize')));
+                    }
+                },
+            });
+            const { element } = canvas();
+            const hls = fakeHls();
+            const ctx = ctxFor(el, { _hls: hls });
+
+            const run = ctx.onCaptureFrame();
+            await Promise.resolve();
+            expect(seeks).toEqual([4]);
+            el.dispatchEvent(new Event('seeked'));
+
+            // Other renditions, audio and fragments elsewhere do not trigger a seek.
+            hls.emit('hlsFragBuffered', { frag: { type: 'main', level: 0, start: 4, duration: 4 } });
+            hls.emit('hlsFragBuffered', { frag: { type: 'audio', level: 1, start: 4, duration: 4 } });
+            hls.emit('hlsFragBuffered', { frag: { type: 'main', level: 1, start: 8, duration: 4 } });
+            expect(seeks).toEqual([4]);
+
+            // The fragment starting exactly at the position counts.
+            topBuffered = true;
+            hls.emit('hlsFragBuffered', { frag: { type: 'main', level: 1, start: 4, duration: 4 } });
+            expect(seeks).toEqual([4, 4]);
+            await run;
+
+            expect(element.width).toBe(1920);
+            expect(ctx.createNotificationInfo).not.toHaveBeenCalled();
+            expect(hls.listening('hlsFragBuffered')).toBe(false);
+        });
+
+        it('stops listening to hls.js when the capture is aborted', async () => {
+            const el = player({ videoWidth: 640, videoHeight: 360 });
+            canvas();
+            const hls = fakeHls();
+            const ctx = ctxFor(el, { _hls: hls });
+
+            const run = ctx.onCaptureFrame();
+            await Promise.resolve();
+            expect(hls.listening('hlsFragBuffered')).toBe(true);
+            // The player can be torn down (dialog closed) before the wait ends.
+            ctx._hls = null;
+            ctx._unmounted = true;
+            ctx._abortCapture();
+            await run;
+
+            expect(hls.listening('hlsFragBuffered')).toBe(false);
+        });
+
         it('captures anyway after the timeout and says that the quality was not reached', async () => {
             vi.useFakeTimers();
             try {
                 const el = player({ videoWidth: 640, videoHeight: 360 });
                 const { element } = canvas();
-                const ctx = ctxFor(el, { _hls: { levels, currentLevel: -1 } });
+                const hls = fakeHls();
+                const ctx = ctxFor(el, { _hls: hls });
 
                 const run = ctx.onCaptureFrame();
                 await vi.advanceTimersByTimeAsync(8100);
                 await run;
 
+                expect(hls.listening('hlsFragBuffered')).toBe(false);
                 expect(element.width).toBe(640);
                 expect(ctx.createNotificationInfo).toHaveBeenCalledWith({ message: 'scalecommerce-vo.detail.captureLowQuality:640x360' });
                 expect(ctx._uploadPoster).toHaveBeenCalledOnce();
