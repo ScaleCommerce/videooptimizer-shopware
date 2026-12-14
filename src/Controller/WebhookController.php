@@ -26,6 +26,8 @@ class WebhookController
 {
     public const ROUTE = 'api.scalecommerce-vo.webhook';
 
+    public const PATH = '/api/scalecommerce-vo/webhook';
+
     public const SECRET_CONFIG_KEY = 'ScaleVideoOptimizer.config.webhookSecret';
 
     public const TOLERANCE = 300;
@@ -46,6 +48,7 @@ class WebhookController
         private readonly CacheItemPoolInterface $cache,
         private readonly UrlGeneratorInterface $router,
         private readonly LoggerInterface $logger = new NullLogger(),
+        private readonly ?string $appUrl = null,
     ) {
     }
 
@@ -54,7 +57,7 @@ class WebhookController
      * storefront one) so the URL is the same for every sales channel domain, with or without a
      * path, and for shops without the Storefront.
      */
-    #[Route(path: '/api/scalecommerce-vo/webhook', name: self::ROUTE, methods: ['POST'], defaults: ['_routeScope' => ['api'], 'auth_required' => false])]
+    #[Route(path: self::PATH, name: self::ROUTE, methods: ['POST'], defaults: ['_routeScope' => ['api'], 'auth_required' => false])]
     public function receive(Request $request): JsonResponse
     {
         $secret = trim($this->systemConfig->getString(self::SECRET_CONFIG_KEY));
@@ -133,7 +136,7 @@ class WebhookController
         $last = $this->cache->getItem(self::LAST_DELIVERY_KEY);
 
         return new JsonResponse(['data' => [
-            'url' => $this->router->generate(self::ROUTE, [], UrlGeneratorInterface::ABSOLUTE_URL),
+            'url' => $this->webhookUrl(),
             'configured' => trim($this->systemConfig->getString(self::SECRET_CONFIG_KEY)) !== '',
             'lastDelivery' => $last->isHit() && is_array($last->get()) ? $last->get() : null,
             // Ownership index of the video detail pages: null (none yet) or {built_at, complete, count, fresh}.
@@ -173,6 +176,63 @@ class WebhookController
         }
 
         return $flushed;
+    }
+
+    /**
+     * The URL VideoOptimizer must call. Normally the host the request came in on, as the
+     * administration is opened on the shop's public address. Behind ShopCockpit's proxy the
+     * request reaches Shopware on an internal address (for example `http://core`); then the
+     * shop's public base URL (`APP_URL`) is taken instead, if that is a public address itself.
+     * `APP_URL` is not preferred in general: many shops keep the Docker default
+     * `http://localhost` behind their reverse proxy.
+     */
+    private function webhookUrl(): string
+    {
+        $requestUrl = $this->router->generate(self::ROUTE, [], UrlGeneratorInterface::ABSOLUTE_URL);
+        if (self::isPublicHost((string) parse_url($requestUrl, \PHP_URL_HOST))) {
+            return $requestUrl;
+        }
+        $base = self::publicBase((string) $this->appUrl);
+
+        return $base !== null ? $base . self::PATH : $requestUrl;
+    }
+
+    /**
+     * Scheme, host, port and path of a public base URL; null for anything else. Userinfo, query
+     * and fragment are dropped, so credentials in `APP_URL` are never shown.
+     */
+    private static function publicBase(string $url): ?string
+    {
+        $parts = parse_url(trim($url));
+        if (!\is_array($parts)) {
+            return null;
+        }
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        if (($scheme !== 'http' && $scheme !== 'https') || !self::isPublicHost($host)) {
+            return null;
+        }
+        $port = isset($parts['port']) ? ':' . $parts['port'] : '';
+        $path = rtrim((string) ($parts['path'] ?? ''), '/');
+
+        return $scheme . '://' . $host . $port . $path;
+    }
+
+    /**
+     * A host VideoOptimizer can reach from outside: a domain name with a dot or a public IP; not
+     * `localhost`, a single-label name such as `core`, a loopback, private or reserved address.
+     */
+    private static function isPublicHost(string $host): bool
+    {
+        $host = strtolower(trim($host, '[]'));
+        if ($host === '' || $host === 'localhost' || str_ends_with($host, '.localhost')) {
+            return false;
+        }
+        if (filter_var($host, \FILTER_VALIDATE_IP) !== false) {
+            return filter_var($host, \FILTER_VALIDATE_IP, \FILTER_FLAG_NO_PRIV_RANGE | \FILTER_FLAG_NO_RES_RANGE) !== false;
+        }
+
+        return str_contains($host, '.');
     }
 
     private function rememberDelivery(string $event): void
