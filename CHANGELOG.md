@@ -2,6 +2,11 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Webhook info: when the Admin API is reached on an internal host (for example through a proxy that talks to Shopware as `http://core`), the webhook URL is built from the shop's `APP_URL`, if that is a public address; a public request host still wins ([#117](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/117))
+
 ## [2.4.7] - 2026-12-11
 
 ### Upgrade
