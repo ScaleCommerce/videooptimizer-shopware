@@ -90,7 +90,7 @@ bill, your conversion rate and your data-protection exposure.
 
 ## Requirements
 
-- Shopware **6.6.x** or **6.7.x**
+- Shopware **6.6.1** or later (6.6.x, 6.7.x)
 - PHP as required by your Shopware version (≥ 8.2)
 - A VideoOptimizer account and API token (format `vp_...`) — create one at **https://videooptimizer.eu/**
   (see **https://api.videooptimizer.eu/** for the API)
