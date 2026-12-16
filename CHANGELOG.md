@@ -2,6 +2,14 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [2.4.9] - 2026-12-16
+
+### Upgrade
+- Requires Shopware 6.6.1.0 or later: shops on 6.6.0.x update Shopware first (Composer stays on 2.4.8, a manually uploaded 2.4.9 fails the requirements check on update) ([#121](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/121))
+
+### Changed
+- Minimum Shopware version raised from 6.6.0.0 to 6.6.1.0, the first release whose product image gallery renders videos (the product video slide never showed on 6.6.0.x) ([#121](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/121))
+
 ## [2.4.8] - 2026-12-16
 
 ### Fixed
