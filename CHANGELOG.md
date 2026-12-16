@@ -2,7 +2,7 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [2.4.8] - 2026-12-16
 
 ### Fixed
 - Product image gallery: the video's thumbnail and its poster in the zoom modal had an empty `alt`; they now read "Video: {title}", falling back to the product name ([#119](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/119))
