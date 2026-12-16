@@ -8,16 +8,18 @@
 {% block video_utility %}
     {% set scvoVideo = media.extensions.scalecommerceVoVideo ?? null %}
     {% if scvoVideo %}
-        {# Poster images are decorative here (an empty alt on purpose). #}
-        {% set scvoDecorative = '' %}
+        {# The thumbnail switches the slide and the zoom modal shows the poster as the slide image: both are
+           named after the video title, else the product name (as the core does for images without alt; 6.6 passes an empty fallbackImageTitle). #}
+        {% set scvoAltName = scvoVideo.title ?: ((fallbackImageTitle ?? '') ?: (page.product.translated.name ?? '')) %}
+        {% set scvoAlt = scvoAltName ? 'scalecommerce-vo.storefront.galleryVideoAlt'|trans({ '%name%': scvoAltName }) : 'scalecommerce-vo.storefront.video'|trans %}
         {% set scvoClass = attributes.class ?? '' %}
         {# No fallback label: untitled videos read "Play video", not "Play: Video" (the surface adds its own fallback for the title attribute). #}
         {% set scvoTitle = scvoVideo.title ?: null %}
         {% set scvoPoster = scvoVideo.embed.poster ?? null %}
         {% if 'gallery-slider-thumbnails-image' in scvoClass %}
-            {% if scvoPoster %}<span class="scalecommerce-vo-gallery-thumbwrap"><img class="{{ scvoClass }} scalecommerce-vo-gallery-thumb" src="{{ scvoPoster }}" alt="{{ scvoDecorative }}" loading="eager" decoding="async"><span class="scalecommerce-vo-gallery-thumbwrap__play" aria-hidden="true">▶</span></span>{% endif %}
+            {% if scvoPoster %}<span class="scalecommerce-vo-gallery-thumbwrap"><img class="{{ scvoClass }} scalecommerce-vo-gallery-thumb" src="{{ scvoPoster }}" alt="{{ scvoAlt }}" loading="eager" decoding="async"><span class="scalecommerce-vo-gallery-thumbwrap__play" aria-hidden="true">▶</span></span>{% endif %}
         {% elseif 'img-fluid' not in scvoClass %}
-            {% if scvoPoster %}<img class="{{ scvoClass }}" src="{{ scvoPoster }}" alt="{{ scvoDecorative }}" loading="lazy" decoding="async">{% endif %}
+            {% if scvoPoster %}<img class="{{ scvoClass }}" src="{{ scvoPoster }}" alt="{{ scvoAlt }}" loading="lazy" decoding="async">{% endif %}
         {% else %}
             <div class="scalecommerce-vo-gallery-video" data-scalecommerce-vo-gallery-video="true">
                 {{ vo.surface(scvoVideo.embed, 'facade', scvoVideo.playerMode, scvoVideo.embedUrl, scvoTitle, { posterSizes: '(min-width: 992px) 50vw, 100vw', sound: true, jsonLd: false }) }}

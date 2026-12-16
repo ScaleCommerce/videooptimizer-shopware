@@ -7,6 +7,7 @@
             "close": "Close",
             "unavailable": "Video cannot be played",
             "video": "Video",
+            "galleryVideoAlt": "Video: %name%",
             "heroPause": "Pause background video",
             "heroPlay": "Play background video",
             "scenes": "Scenes",
