@@ -3,6 +3,7 @@
 namespace ScaleCommerce\VideoOptimizer\Tests\Twig;
 
 use PHPUnit\Framework\TestCase;
+use ScaleCommerce\VideoOptimizer\DataResolver\Struct\ProductVideoStruct;
 use ScaleCommerce\VideoOptimizer\DataResolver\Struct\VideoChaptersStruct;
 use ScaleCommerce\VideoOptimizer\DataResolver\Struct\VideoDetailStruct;
 use ScaleCommerce\VideoOptimizer\DataResolver\Struct\VideoListStruct;
@@ -551,5 +552,70 @@ class SurfaceTemplateTest extends TestCase
         $embed = ['mp4' => 'https://cdn/v.mp4', 'jsonLd' => '{"@type":"VideoObject"}'];
 
         static::assertStringNotContainsString('ld+json', $this->render($embed, 'facade', 'native', ['jsonLd' => false]));
+    }
+
+    /**
+     * Renders the product video in the product image gallery (utilities/video.html.twig) the way the core
+     * gallery includes it: the CSS class of the place (main slide, thumbnail strip, zoom modal) and the
+     * product name as `fallbackImageTitle`. `trans` returns the key and its parameters.
+     */
+    private function renderGalleryVideo(string $class, string $title, string $productName, ?string $pageProductName = null): string
+    {
+        $views = new FilesystemLoader();
+        $views->addPath(dirname(__DIR__, 2) . '/src/Resources/views', 'ScaleVideoOptimizer');
+        $source = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Resources/views/storefront/utilities/video.html.twig');
+        $twig = new Environment(new ChainLoader([
+            new ArrayLoader([
+                'gallery-video' => str_replace('{% sw_extends ', '{% extends ', $source),
+                '@Storefront/storefront/utilities/video.html.twig' => '{% block video_utility %}core video{% endblock %}',
+            ]),
+            $views,
+        ]), ['autoescape' => 'html']);
+        $twig->addFilter(new TwigFilter('trans', static fn (string $key, array $parameters = []): string => $key . ($parameters === [] ? '' : ':' . implode('|', $parameters))));
+
+        $video = new ProductVideoStruct('abc', 'native', 'https://player.example/embed/abc', ['mp4' => 'https://cdn/v.mp4', 'poster' => 'https://poster.example/abc/thumbnail.jpg'], $title);
+
+        return $twig->render('gallery-video', [
+            'media' => ['extensions' => ['scalecommerceVoVideo' => $video]],
+            'attributes' => ['class' => $class, 'title' => $productName],
+            'fallbackImageTitle' => $productName,
+            'page' => $pageProductName === null ? [] : ['product' => ['translated' => ['name' => $pageProductName]]],
+        ]);
+    }
+
+    /**
+     * #119: the thumbnail is a control that switches the slide and the zoom modal shows the poster as the
+     * slide image; both need a name (the video title, else the product name).
+     */
+    public function testGalleryThumbnailAndZoomPosterCarryAnAltText(): void
+    {
+        $thumbnail = $this->renderGalleryVideo('gallery-slider-thumbnails-image', 'Product tour', 'Demo "shoe"');
+        static::assertStringContainsString('src="https://poster.example/abc/thumbnail.jpg" alt="scalecommerce-vo.storefront.galleryVideoAlt:Product tour"', $thumbnail);
+
+        $zoom = $this->renderGalleryVideo('gallery-slider-image', '', 'Demo "shoe"');
+        static::assertStringContainsString('alt="scalecommerce-vo.storefront.galleryVideoAlt:Demo &quot;shoe&quot;"', $zoom);
+
+        // Shopware 6.6 passes an empty fallbackImageTitle: the product name comes from the page.
+        static::assertStringContainsString('alt="scalecommerce-vo.storefront.galleryVideoAlt:Demo shoe"', $this->renderGalleryVideo('gallery-slider-thumbnails-image', '', '', 'Demo shoe'));
+
+        // Neither a title nor a product name: the plain word, never an empty alt.
+        static::assertStringContainsString('alt="scalecommerce-vo.storefront.video"', $this->renderGalleryVideo('gallery-slider-thumbnails-image', '', ''));
+    }
+
+    public function testGalleryMainSlideKeepsTheFacadeName(): void
+    {
+        $slide = $this->renderGalleryVideo('img-fluid gallery-slider-image', 'Product tour', 'Demo shoe');
+
+        static::assertStringContainsString('scalecommerce-vo-gallery-video', $slide);
+        static::assertStringNotContainsString('galleryVideoAlt', $slide);
+    }
+
+    public function testGalleryAltSnippetExistsInBothLanguages(): void
+    {
+        foreach (['en_GB/storefront.en-GB.json', 'de_DE/storefront.de-DE.json'] as $file) {
+            $snippets = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/src/Resources/snippet/' . $file), true, 512, \JSON_THROW_ON_ERROR);
+            static::assertStringContainsString('%name%', $snippets['scalecommerce-vo']['storefront']['galleryVideoAlt'] ?? '', $file);
+            static::assertNotSame('', $snippets['scalecommerce-vo']['storefront']['video'] ?? '', $file);
+        }
     }
 }

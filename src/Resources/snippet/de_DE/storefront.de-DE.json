@@ -7,6 +7,7 @@
             "close": "Schließen",
             "unavailable": "Video kann nicht abgespielt werden",
             "video": "Video",
+            "galleryVideoAlt": "Video: %name%",
             "heroPause": "Hintergrundvideo pausieren",
             "heroPlay": "Hintergrundvideo abspielen",
             "scenes": "Szenen",
