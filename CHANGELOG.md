@@ -2,7 +2,7 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [2.4.9] - 2026-12-16
 
 ### Upgrade
 - Requires Shopware 6.6.1.0 or later: shops on 6.6.0.x update Shopware first (Composer stays on 2.4.8, a manually uploaded 2.4.9 fails the requirements check on update) ([#121](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/121))
