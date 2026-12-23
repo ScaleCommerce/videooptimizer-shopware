@@ -4,6 +4,8 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [2.4.10] - 2026-12-23
+
 ### Upgrade
 - Shopware 6.6: check the player options (autoplay, muted, loop, controls, mini player) of existing elements, changes made to them were not saved until now ([#126](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/126))
 - The storefront and administration bundles changed: run `bin/console assets:install` and `bin/console theme:compile`, then hard-reload the administration ([#122](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/122))
