@@ -4,6 +4,10 @@ What existing installations have to do or check, newest version first. When you 
 your current version, starting with the oldest. Versions without a section need no action beyond the normal update. All
 changes: [CHANGELOG](CHANGELOG.md).
 
+## 2.4.12
+
+- The administration bundle changed: run `bin/console assets:install` and hard-reload the administration ([#130](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/130))
+
 ## 2.4.11
 
 - The administration bundle changed: run `bin/console assets:install` and hard-reload the administration ([#128](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/128))

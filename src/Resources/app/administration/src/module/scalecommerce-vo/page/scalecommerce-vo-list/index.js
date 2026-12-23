@@ -195,19 +195,6 @@ Component.register('scalecommerce-vo-list', {
                 this._splitKeys(this.activeLibrary.resolutions).length === 0
             );
         },
-        // The API takes over what is stored, but "all" counts as nothing stored: resolutions outside the
-        // plan have to be unticked together with the first one.
-        lockedResolutions() {
-            return this.usesAllResolutions && this.resolutionsChanged
-                ? this.encodings.resolutions
-                      .filter(
-                          (option) =>
-                              this.selectedResolutions.includes(option.key) &&
-                              !this._optionSelectable(option, 'resolutions')
-                      )
-                      .map((option) => option.label ?? option.key)
-                : [];
-        },
         ladderEmpty() {
             return (
                 (this.codecsChanged && this.selectedCodecs.length === 0) ||
@@ -610,14 +597,6 @@ Component.register('scalecommerce-vo-list', {
             }
             // Merging can leave nothing selected, which the API would read as "all"; the form explains it.
             if (this.ladderChanged && this.ladderEmpty) {
-                return false;
-            }
-            if (this.lockedResolutions.length > 0) {
-                this.createNotificationError({
-                    message: this.$t('scalecommerce-vo.library.ladderLocked', {
-                        options: this.lockedResolutions.join(', '),
-                    }),
-                });
                 return false;
             }
             return true;

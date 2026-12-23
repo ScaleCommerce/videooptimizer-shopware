@@ -4,8 +4,16 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [2.4.12] - 2026-12-23
+
+### Upgrade
+- The administration bundle changed: run `bin/console assets:install` and hard-reload the administration ([#130](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/130))
+
 ### Added
 - `UPGRADE.md`: what existing installations have to do, per version ([#129](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/129))
+
+### Changed
+- Library form: a library that uses all resolutions can be narrowed while resolutions outside the plan stay selected, the API accepts them now ([#130](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/130))
 
 ## [2.4.11] - 2026-12-23
 

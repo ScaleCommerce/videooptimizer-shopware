@@ -122,19 +122,13 @@ describe('saving a library never removes renditions unasked (#123)', () => {
         expect(service.updateLibrary).toHaveBeenCalledTimes(1);
     });
 
-    it('all resolutions: names the ones outside the plan, which the API would reject', async () => {
+    it('all resolutions: can be narrowed while one outside the plan stays selected', async () => {
         const { ctx, service } = page([library({ resolutions: null, available_resolutions: ['720p', '360p'] })]);
         ctx.toggleResolution('360p');
         await ctx.onSave();
-        expect(ctx.lockedResolutions).toEqual(['1080p']);
-        expect(ctx.confirmLadderRemoval).toBe(false);
-        expect(ctx.createNotificationError).toHaveBeenCalledTimes(1);
-
-        ctx.toggleResolution('1080p');
-        await ctx.onSave();
-        expect(ctx.removedOptions).toEqual(['1080p', '360p']);
+        expect(ctx.removedOptions).toEqual(['360p']);
         await ctx.onConfirmLadderRemoval();
-        expect(service.updateLibrary.mock.calls[0][1].resolutions).toBe('720p');
+        expect(service.updateLibrary.mock.calls[0][1].resolutions).toBe('1080p,720p');
     });
 
     it('all resolutions: keeps one that is offered only since the page was opened', async () => {
