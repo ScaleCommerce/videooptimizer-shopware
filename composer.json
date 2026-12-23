@@ -1,7 +1,7 @@
 {
     "name": "scalecommerce/videooptimizer-shopware",
     "description": "Cookie-free product videos for Shopware: adaptive streaming up to 4K over a CDN, hosted in the EU. The alternative to MP4 files and YouTube embeds.",
-    "version": "2.4.10",
+    "version": "2.4.11",
     "type": "shopware-platform-plugin",
     "license": "MIT",
     "authors": [{ "name": "ScaleCommerce GmbH" }],
