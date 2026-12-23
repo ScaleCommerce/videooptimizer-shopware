@@ -2,6 +2,41 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+## [2.4.10] - 2026-12-23
+
+### Upgrade
+- Shopware 6.6: check the player options (autoplay, muted, loop, controls, mini player) of existing elements, changes made to them were not saved until now ([#126](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/126))
+- The storefront and administration bundles changed: run `bin/console assets:install` and `bin/console theme:compile`, then hard-reload the administration ([#122](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/122))
+- Themes that override `storefront/utilities/video.html.twig` need to take over the new zoom modal branch to play the video there ([#122](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/122))
+
+### Added
+- Product video card: "Position in the image gallery" (first, after image n, last), stored in the custom field `scalecommerce_vo_product_video_position`; without a value the video stays the last slide ([#122](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/122))
+- Product video plays in the zoom modal of the image gallery instead of showing its poster only ([#122](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/122))
+
+### Changed
+- README rewritten, reference documentation moved to [docs/](https://github.com/ScaleCommerce/videooptimizer-shopware/tree/main/docs), new screenshots and plugin description ([#127](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/127))
+- A product video that is the first slide loads its poster eagerly ([#122](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/122))
+
+### Fixed
+- Product video: after a resize across a breakpoint the play button in the image gallery did nothing ([#122](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/122))
+- Product video: a slide left before the video had loaded started playing out of view, and a hosted player was stopped only the first time its slide was left ([#122](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/122))
+- Shopware 6.6: switches and checkboxes had no effect (autoplay, muted, loop, controls, mini player and priority of the elements, codecs and resolutions, forced re-encode, default subtitle) ([#126](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/126))
+- Library form: an option added elsewhere since the page was opened is no longer removed when the codecs or resolutions are changed ([#123](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/123))
+- Library form: codecs and resolutions are only sent when changed, removing one asks first (the API deletes its renditions of all videos at once), and the hint says so ([#123](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/123))
+- Library form: a library that uses all resolutions showed none as selected ([#123](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/123))
+- Element settings: switching to the "Settings" tab cancelled a running upload ([#124](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/124))
+- Video dialog: "Done" saves pending tags and metadata, closing the dialog another way asks first ([#124](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/124))
+- Video dialog: a preview image still being processed when the dialog was closed did not show up on the tile ([#124](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/124))
+- Library page: switching the library asks before unsaved changes are dropped ([#124](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/124))
+- Gallery: a finished upload or import no longer resets the list to the first page ([#124](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/124))
+- Library page: number of videos and storage are updated after an upload or a deletion ([#124](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/124))
+- Product video keeps playing at its position, and in fullscreen, when the window crosses a breakpoint (rotated phone) ([#125](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/125))
+- Product video: a portrait video no longer stretches the image gallery ([#125](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/125))
+- Product video: scrolling the page no longer restarts a hosted player ([#125](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/125))
+- Lightbox: the player fits into low windows and no longer covers the close button ([#125](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/125))
+
 ## [2.4.9] - 2026-12-16
 
 ### Upgrade

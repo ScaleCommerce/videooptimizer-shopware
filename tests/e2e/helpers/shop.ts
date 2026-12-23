@@ -94,3 +94,44 @@ export async function createContent(): Promise<void> {
     await api('/category', 'POST', { id: CATEGORY_ID, parentId: navigationCategoryId, name: 'scvo-e2e', type: 'page', active: true, visible: true, cmsPageId: PAGE_ID }, accessToken);
     await api('/category', 'POST', { id: DETAIL_CATEGORY_ID, parentId: CATEGORY_ID, name: 'video', type: 'page', active: true, visible: false, cmsPageId: DETAIL_PAGE_ID }, accessToken);
 }
+
+export const PRODUCT_ID = id('scvo-e2e-product');
+export const PRODUCT_URL = `/detail/${PRODUCT_ID}`;
+
+/** A product with two images and Alpha video as its product video at the given position (null: none stored). */
+export async function createProduct(position: number | null): Promise<void> {
+    const accessToken = await token();
+    const first = async (entity: string, filter: unknown[] = []) => (await api(`/search/${entity}`, 'POST', { limit: 1, filter }, accessToken)).data[0].id;
+    const [taxId, currencyId, salesChannelId] = await Promise.all([
+        first('tax'),
+        first('currency', [{ type: 'equals', field: 'factor', value: 1 }]),
+        first('sales-channel', [{ type: 'equals', field: 'typeId', value: '8a243080f92e4c719546314b577cf82b' }]),
+    ]);
+    await api(`/product/${PRODUCT_ID}`, 'DELETE', undefined, accessToken);
+    const media = [];
+    for (const n of [0, 1]) {
+        const mediaId = id(`scvo-e2e-media-${n}`);
+        await api(`/media/${mediaId}`, 'DELETE', undefined, accessToken);
+        await api('/media', 'POST', { id: mediaId }, accessToken);
+        const upload = await fetch(`${SHOP}/api/_action/media/${mediaId}/upload?extension=png&fileName=scvo-e2e-${n}`, {
+            method: 'POST',
+            headers: { 'content-type': 'image/png', authorization: `Bearer ${accessToken}` },
+            body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
+        });
+        if (!upload.ok) throw new Error(`media upload: ${upload.status} ${await upload.text()}`);
+        media.push({ id: id(`scvo-e2e-product-media-${n}`), mediaId, position: n });
+    }
+    await api('/product', 'POST', {
+        id: PRODUCT_ID, name: 'Product with video', productNumber: 'SCVO-E2E', stock: 10, active: true, taxId,
+        price: [{ currencyId, gross: 10, net: 8, linked: false }],
+        visibilities: [{ salesChannelId, visibility: 30 }],
+        media, coverId: media[0].id,
+        customFields: { scalecommerce_vo_product_video: V_ALPHA, ...(position === null ? {} : { scalecommerce_vo_product_video_position: position }) },
+    }, accessToken);
+}
+
+/** The product's stored custom fields. */
+export async function productCustomFields(): Promise<Record<string, unknown>> {
+    const product = (await api(`/product/${PRODUCT_ID}`, 'GET')).data;
+    return product.attributes?.customFields ?? product.customFields;
+}

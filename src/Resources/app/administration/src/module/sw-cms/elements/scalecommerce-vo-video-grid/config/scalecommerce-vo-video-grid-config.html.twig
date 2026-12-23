@@ -22,7 +22,8 @@
         </template>
 
         <template #content="{ active }">
-            <div v-if="active === 'content'" class="scalecommerce-vo-element-config__tab">
+            {# Hidden, not removed: the gallery keeps a running upload and waits for the video to be processed. #}
+            <div v-show="active === 'content'" class="scalecommerce-vo-element-config__tab">
                 <mt-text-field
                     :label="$tc('scalecommerce-vo.videoGrid.headline')"
                     v-model="element.config.headline.value" />
@@ -72,7 +73,7 @@
                 </mt-button>
             </div>
             </div>
-            <div v-else class="scalecommerce-vo-element-config__tab">
+            <div v-if="active !== 'content'" class="scalecommerce-vo-element-config__tab">
                 <mt-select
                     :label="$tc('scalecommerce-vo.videoGrid.presentation')"
                     :options="presentationOptions"
@@ -85,11 +86,11 @@
                     :model-value="element.config.playerMode.value"
                     @update:model-value="onPlayerModeChange" />
 
-                <mt-switch :label="$tc('scalecommerce-vo.cms.showControls')" v-model="element.config.showControls.value" />
-                <mt-switch :label="$tc('scalecommerce-vo.cms.autoplay')" v-model="element.config.autoplay.value" />
+                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.showControls')" :model-value="element.config.showControls.value" @update:model-value="element.config.showControls.value = $event" />
+                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.autoplay')" :model-value="element.config.autoplay.value" @update:model-value="element.config.autoplay.value = $event" />
                 <p v-if="element.config.autoplay.value" class="scalecommerce-vo-video-grid-config__hint">{{ $tc('scalecommerce-vo.cms.autoplayHint') }}</p>
-                <mt-switch :label="$tc('scalecommerce-vo.cms.muted')" v-model="element.config.muted.value" />
-                <mt-switch :label="$tc('scalecommerce-vo.cms.loop')" v-model="element.config.loop.value" />
+                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.muted')" :model-value="element.config.muted.value" @update:model-value="element.config.muted.value = $event" />
+                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.loop')" :model-value="element.config.loop.value" @update:model-value="element.config.loop.value = $event" />
 
             </div>
         </template>

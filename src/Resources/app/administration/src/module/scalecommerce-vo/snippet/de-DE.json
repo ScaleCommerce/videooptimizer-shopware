@@ -15,6 +15,7 @@
             "genericError": "VideoOptimizer-Anfrage fehlgeschlagen"
         },
         "library": {
+            "notFound": "Die Bibliothek wurde nicht gefunden. Bitte die Seite neu laden.",
             "title": "Bibliothek",
             "basicDataTitle": "Stammdaten",
             "encodingTitle": "Encoding-Leiter",
@@ -34,7 +35,14 @@
             "created": "Bibliothek erstellt.",
             "confirmDeleteTitle": "Bibliothek löschen?",
             "confirmDeleteText": "Die Bibliothek „{name}“ und alle enthaltenen Videos werden dauerhaft gelöscht.",
-            "ladderChangedHint": "Die Encoding-Leiter gilt für neue Uploads. Bestehende Videos über „Videos neu verarbeiten“ aktualisieren.",
+            "ladderChangedHint": "Entfernte Codecs und Auflösungen werden beim Speichern sofort aus allen Videos der Bibliothek gelöscht. Neue gelten für neue Uploads; bestehende Videos erhalten sie über „Videos neu verarbeiten“.",
+            "ladderEmptyHint": "Wähle mindestens einen Codec und eine Auflösung.",
+            "ladderRemovalTitle": "Qualitäten löschen?",
+            "ladderRemovalText": "Beim Speichern werden diese Qualitäten für alle Videos der Bibliothek gelöscht, auch für bereits eingebundene: {options}. Zurück kommen sie nur, wenn du sie wieder auswählst und die Videos neu verarbeitest.",
+            "ladderRemovalConfirm": "Speichern und löschen",
+            "discardTitle": "Änderungen verwerfen?",
+            "discardText": "Die Änderungen an dieser Bibliothek sind noch nicht gespeichert.",
+            "discard": "Verwerfen",
             "reprocess": "Videos neu verarbeiten",
             "reprocessConfirmTitle": "Videos neu verarbeiten?",
             "reprocessConfirmText": "Die Videos der Bibliothek „{name}“ werden mit den aktuellen Einstellungen neu verarbeitet. Bereits fertige Qualitäten bleiben erhalten, es werden nur fehlende oder fehlgeschlagene erzeugt. Mit „Alle Qualitäten neu kodieren“ werden auch fertige Qualitäten neu erstellt. Das kann einige Zeit dauern.",
@@ -223,6 +231,10 @@
             "uploading": "Wird hochgeladen …",
             "processing": "Wird verarbeitet …",
             "posterUpdated": "Vorschaubild aktualisiert.",
+            "unsavedTitle": "Änderungen speichern?",
+            "unsavedText": "Tags oder Metadaten dieses Videos sind noch nicht gespeichert.",
+            "unsavedDiscard": "Verwerfen",
+            "unsavedSave": "Speichern",
             "posterFailed": "Das eigene Vorschaubild konnte nicht verarbeitet werden.",
             "posterTimeout": "Das Verarbeiten des Vorschaubilds dauert länger als erwartet.",
             "done": "Fertig",
@@ -409,7 +421,12 @@
             "fromDefaultLanguage": "Aus der Standardsprache übernommen. Wähle ein Video, um es für diese Sprache zu ersetzen.",
             "off": "Das Video ist für diese Sprache ausgeschaltet.",
             "turnOff": "Für diese Sprache ausschalten",
-            "inheritAgain": "Geerbtes Video wieder verwenden"
+            "inheritAgain": "Geerbtes Video wieder verwenden",
+            "position": "Position in der Bildergalerie",
+            "positionHelp": "Gilt für die Galerie auf der Produktdetailseite. Hat das Produkt weniger Bilder, wird das Video als letztes gezeigt.",
+            "positionFirst": "Als Erstes",
+            "positionAfter": "Nach Bild {image}",
+            "positionLast": "Als Letztes"
         }
     },
     "sw-privileges": {

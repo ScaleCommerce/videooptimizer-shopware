@@ -14,8 +14,8 @@ use Shopware\Core\Framework\Uuid\Uuid;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
 
 /**
- * Turns the video of a product (custom fields `scalecommerce_vo_product_video` and
- * `scalecommerce_vo_product_video_library`, no entity and no migration) into a slide of the
+ * Turns the video of a product (custom fields `scalecommerce_vo_product_video`, `…_library` and
+ * `…_position`, no entity and no migration) into a slide of the
  * product image gallery: a media item of type video that carries the player data as extension.
  * The gallery template (utilities/video.html.twig) renders it as poster + play button.
  */
@@ -25,6 +25,7 @@ class ProductVideoSlide
 
     public const FIELD = 'scalecommerce_vo_product_video';
     public const FIELD_LIBRARY = 'scalecommerce_vo_product_video_library';
+    public const FIELD_POSITION = 'scalecommerce_vo_product_video_position';
     public const EXTENSION = 'scalecommerceVoVideo';
 
     public function __construct(
@@ -37,6 +38,19 @@ class ProductVideoSlide
     public function getType(): string
     {
         return 'product-video';
+    }
+
+    /**
+     * The chosen place among the slides, counted from 1; null is the last one (no value, 0 or an unusable value).
+     * The administration stores 0 for "last", so that it wins over an inherited position (the merge skips null).
+     *
+     * @param array<string, mixed>|null $customFields translated custom fields of the product (variants inherit)
+     */
+    public function position(?array $customFields): ?int
+    {
+        $position = filter_var($customFields[self::FIELD_POSITION] ?? null, \FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        return $position === false ? null : $position;
     }
 
     /**

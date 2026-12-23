@@ -559,7 +559,7 @@ class SurfaceTemplateTest extends TestCase
      * gallery includes it: the CSS class of the place (main slide, thumbnail strip, zoom modal) and the
      * product name as `fallbackImageTitle`. `trans` returns the key and its parameters.
      */
-    private function renderGalleryVideo(string $class, string $title, string $productName, ?string $pageProductName = null): string
+    private function renderGalleryVideo(string $class, string $title, string $productName, ?string $pageProductName = null, bool $first = false): string
     {
         $views = new FilesystemLoader();
         $views->addPath(dirname(__DIR__, 2) . '/src/Resources/views', 'ScaleVideoOptimizer');
@@ -573,7 +573,7 @@ class SurfaceTemplateTest extends TestCase
         ]), ['autoescape' => 'html']);
         $twig->addFilter(new TwigFilter('trans', static fn (string $key, array $parameters = []): string => $key . ($parameters === [] ? '' : ':' . implode('|', $parameters))));
 
-        $video = new ProductVideoStruct('abc', 'native', 'https://player.example/embed/abc', ['mp4' => 'https://cdn/v.mp4', 'poster' => 'https://poster.example/abc/thumbnail.jpg'], $title);
+        $video = new ProductVideoStruct('abc', 'native', 'https://player.example/embed/abc', ['mp4' => 'https://cdn/v.mp4', 'poster' => 'https://poster.example/abc/thumbnail.jpg'], $title, $first);
 
         return $twig->render('gallery-video', [
             'media' => ['extensions' => ['scalecommerceVoVideo' => $video]],
@@ -584,16 +584,16 @@ class SurfaceTemplateTest extends TestCase
     }
 
     /**
-     * #119: the thumbnail is a control that switches the slide and the zoom modal shows the poster as the
-     * slide image; both need a name (the video title, else the product name).
+     * #119: the thumbnail is a control that switches the slide; it needs a name (the video title, else the
+     * product name).
      */
-    public function testGalleryThumbnailAndZoomPosterCarryAnAltText(): void
+    public function testGalleryThumbnailCarriesAnAltText(): void
     {
         $thumbnail = $this->renderGalleryVideo('gallery-slider-thumbnails-image', 'Product tour', 'Demo "shoe"');
         static::assertStringContainsString('src="https://poster.example/abc/thumbnail.jpg" alt="scalecommerce-vo.storefront.galleryVideoAlt:Product tour"', $thumbnail);
 
-        $zoom = $this->renderGalleryVideo('gallery-slider-image', '', 'Demo "shoe"');
-        static::assertStringContainsString('alt="scalecommerce-vo.storefront.galleryVideoAlt:Demo &quot;shoe&quot;"', $zoom);
+        $untitled = $this->renderGalleryVideo('gallery-slider-thumbnails-image', '', 'Demo "shoe"');
+        static::assertStringContainsString('alt="scalecommerce-vo.storefront.galleryVideoAlt:Demo &quot;shoe&quot;"', $untitled);
 
         // Shopware 6.6 passes an empty fallbackImageTitle: the product name comes from the page.
         static::assertStringContainsString('alt="scalecommerce-vo.storefront.galleryVideoAlt:Demo shoe"', $this->renderGalleryVideo('gallery-slider-thumbnails-image', '', '', 'Demo shoe'));
@@ -608,6 +608,26 @@ class SurfaceTemplateTest extends TestCase
 
         static::assertStringContainsString('scalecommerce-vo-gallery-video', $slide);
         static::assertStringNotContainsString('galleryVideoAlt', $slide);
+    }
+
+    /**
+     * #122: the zoom modal plays the video like the core plays an MP4 there; it focuses its slides by the
+     * position of the .gallery-slider-image elements, so the player counts as one.
+     */
+    public function testTheZoomModalPlaysTheVideo(): void
+    {
+        $zoom = $this->renderGalleryVideo('gallery-slider-image', 'Product tour', 'Demo shoe');
+
+        static::assertStringContainsString('class="gallery-slider-image scalecommerce-vo-gallery-video scalecommerce-vo-gallery-video--zoom"', $zoom);
+        static::assertStringContainsString('data-vo-action="facade"', $zoom);
+        static::assertStringNotContainsString('ld+json', $zoom);
+    }
+
+    public function testOnlyTheFirstSlideLoadsItsPosterEagerly(): void
+    {
+        static::assertStringContainsString('loading="eager" fetchpriority="high"', $this->renderGalleryVideo('img-fluid gallery-slider-image', 'Tour', 'Shoe', null, true));
+        static::assertStringContainsString('loading="lazy"', $this->renderGalleryVideo('img-fluid gallery-slider-image', 'Tour', 'Shoe'));
+        static::assertStringContainsString('loading="lazy"', $this->renderGalleryVideo('gallery-slider-image', 'Tour', 'Shoe', null, true));
     }
 
     public function testGalleryAltSnippetExistsInBothLanguages(): void

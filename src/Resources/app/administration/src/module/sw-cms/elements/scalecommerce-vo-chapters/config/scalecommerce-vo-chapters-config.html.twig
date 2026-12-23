@@ -22,7 +22,8 @@
         </template>
 
         <template #content="{ active }">
-            <div v-if="active === 'content'" class="scalecommerce-vo-element-config__tab">
+            {# Hidden, not removed: the gallery keeps a running upload and waits for the video to be processed. #}
+            <div v-show="active === 'content'" class="scalecommerce-vo-element-config__tab">
                 <mt-select
                     :label="$tc('scalecommerce-vo.cms.library')"
                     :options="libraryOptions"
@@ -50,7 +51,7 @@
                     :help-text="$tc('scalecommerce-vo.chapters.sceneTitlesHint')"
                     v-model="element.config.sceneTitles.value" />
             </div>
-            <div v-else class="scalecommerce-vo-element-config__tab">
+            <div v-if="active !== 'content'" class="scalecommerce-vo-element-config__tab">
                 <mt-select
                     :label="$tc('scalecommerce-vo.cms.playerMode')"
                     :options="playerModeOptions"
@@ -74,12 +75,12 @@
                 </template>
                 <p class="scalecommerce-vo-chapters-config__hint">{{ $tc('scalecommerce-vo.cms.formatHint') }}<template v-if="element.config.format.value !== 'original' && element.config.playerMode.value !== 'embed'"> {{ $tc('scalecommerce-vo.cms.focalHint') }}</template></p>
 
-                <mt-switch :label="$tc('scalecommerce-vo.cms.showControls')" v-model="element.config.showControls.value" />
-                <mt-switch :label="$tc('scalecommerce-vo.cms.autoplay')" v-model="element.config.autoplay.value" />
+                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.showControls')" :model-value="element.config.showControls.value" @update:model-value="element.config.showControls.value = $event" />
+                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.autoplay')" :model-value="element.config.autoplay.value" @update:model-value="element.config.autoplay.value = $event" />
                 <p v-if="element.config.autoplay.value" class="scalecommerce-vo-chapters-config__hint">{{ $tc('scalecommerce-vo.cms.autoplayHint') }}</p>
-                <mt-switch :label="$tc('scalecommerce-vo.cms.muted')" v-model="element.config.muted.value" />
-                <mt-switch :label="$tc('scalecommerce-vo.cms.loop')" v-model="element.config.loop.value" />
-                <mt-switch :label="$tc('scalecommerce-vo.cms.miniPlayer')" v-model="element.config.miniPlayer.value" />
+                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.muted')" :model-value="element.config.muted.value" @update:model-value="element.config.muted.value = $event" />
+                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.loop')" :model-value="element.config.loop.value" @update:model-value="element.config.loop.value = $event" />
+                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.miniPlayer')" :model-value="element.config.miniPlayer.value" @update:model-value="element.config.miniPlayer.value = $event" />
                 <p class="scalecommerce-vo-chapters-config__hint">{{ $tc('scalecommerce-vo.cms.miniPlayerHint') }}</p>
             </div>
         </template>

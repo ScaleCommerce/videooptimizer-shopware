@@ -36,13 +36,19 @@ test('pick a video in the element configuration, save and see it in the storefro
     await selectByLabel(modal, 'Format').click();
     await page.getByText('16:9', { exact: false }).first().click();
     await expect(modal.getByLabel(/Focal point/i).first()).toBeVisible();
+    // The switches, fourth: "Loop" (6.6 does not link the label, #126).
+    const loop = modal.locator('input[type=checkbox]').nth(3);
+    await expect(modal.locator('input[type=checkbox]').first()).toBeChecked();
+    await expect(loop).not.toBeChecked();
+    await loop.click({ force: true });
+    await expect(loop).toBeChecked();
     await modal.getByRole('button', { name: 'Done' }).click();
 
     await page.getByRole('button', { name: 'Save' }).first().click();
     await expect.poll(async () => {
         const html = await (await request.get(CATEGORY_URL)).text();
         const options = html.match(/data-scalecommerce-vo-player-options='([^']*)'/);
-        return options?.[1].includes(V_BRAVO) ?? false;
+        return !!options && options[1].includes(V_BRAVO) && /loop("|&quot;):true/.test(options[1]);
     }, { timeout: 30_000 }).toBeTruthy();
 
     expect(errors.filter((e) => !/ResizeObserver/.test(e))).toEqual([]);

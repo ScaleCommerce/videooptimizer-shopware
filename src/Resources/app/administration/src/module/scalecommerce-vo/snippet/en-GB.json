@@ -15,6 +15,7 @@
             "genericError": "VideoOptimizer request failed"
         },
         "library": {
+            "notFound": "The library was not found. Reload the page.",
             "title": "Library",
             "basicDataTitle": "Basic information",
             "encodingTitle": "Encoding ladder",
@@ -34,7 +35,14 @@
             "created": "Library created.",
             "confirmDeleteTitle": "Delete library?",
             "confirmDeleteText": "The library “{name}” and all its videos will be permanently deleted.",
-            "ladderChangedHint": "The encoding ladder applies to new uploads. Use “Reprocess videos” to update existing videos.",
+            "ladderChangedHint": "Removed codecs and resolutions are deleted from all videos of the library as soon as you save. New ones apply to new uploads; existing videos get them with “Reprocess videos”.",
+            "ladderEmptyHint": "Choose at least one codec and one resolution.",
+            "ladderRemovalTitle": "Delete qualities?",
+            "ladderRemovalText": "Saving deletes these qualities for all videos of the library, including those already in use: {options}. They only come back when you select them again and reprocess the videos.",
+            "ladderRemovalConfirm": "Save and delete",
+            "discardTitle": "Discard changes?",
+            "discardText": "The changes to this library are not saved yet.",
+            "discard": "Discard",
             "reprocess": "Reprocess videos",
             "reprocessConfirmTitle": "Reprocess videos?",
             "reprocessConfirmText": "Videos in “{name}” will be reprocessed with the current settings. Qualities that are already finished are kept; only missing or failed ones are created. “Re-encode all qualities” also recreates finished ones. This may take a while.",
@@ -223,6 +231,10 @@
             "uploading": "Uploading …",
             "processing": "Processing …",
             "posterUpdated": "Preview image updated.",
+            "unsavedTitle": "Save changes?",
+            "unsavedText": "Tags or metadata of this video are not saved yet.",
+            "unsavedDiscard": "Discard",
+            "unsavedSave": "Save",
             "posterFailed": "The custom preview image could not be processed.",
             "posterTimeout": "Processing the preview image is taking longer than expected.",
             "done": "Done",
@@ -409,7 +421,12 @@
             "fromDefaultLanguage": "Inherited from the default language. Choose a video to replace it for this language.",
             "off": "The video is switched off for this language.",
             "turnOff": "Off for this language",
-            "inheritAgain": "Use the inherited video again"
+            "inheritAgain": "Use the inherited video again",
+            "position": "Position in the image gallery",
+            "positionHelp": "Applies to the gallery on the product page. With fewer images the video is shown last.",
+            "positionFirst": "First",
+            "positionAfter": "After image {image}",
+            "positionLast": "Last"
         }
     },
     "sw-privileges": {

@@ -28,7 +28,13 @@ Component.register('scalecommerce-vo-video-gallery', {
         readonly: { type: Boolean, required: false, default: false },
     },
 
-    emits: ['select', 'upload-complete', 'renamed', 'deleted'],
+    emits: [
+        'select',
+        'upload-complete',
+        'library-changed',
+        'renamed',
+        'deleted',
+    ],
 
     data() {
         return {
@@ -332,8 +338,60 @@ Component.register('scalecommerce-vo-video-gallery', {
             this.$emit('select', video.uuid);
         },
 
-        onDetailClose() {
+        // `posterJob`: a change of the preview image that was still running when the dialog closed.
+        async onDetailClose(posterJob = null) {
+            const uuid = this.detailUuid;
             this.detailUuid = null;
+            if (uuid && posterJob) {
+                await posterJob.job;
+                await this._followPoster(uuid, posterJob.upload);
+            }
+        },
+
+        // Waits until the new preview image is processed (up to about a minute), then refreshes the tile.
+        async _followPoster(uuid, upload) {
+            // The status of an earlier own image is still reported at first.
+            let sawProcessing = false;
+            for (let attempt = 0; attempt < 20; attempt += 1) {
+                await new Promise((resolve) => {
+                    window.setTimeout(resolve, 3000);
+                });
+                if (this._unmounted) {
+                    return;
+                }
+                try {
+                    const response =
+                        await this.scalecommerceVoApiService.getVideo(uuid);
+                    const status = (response.data ?? response).poster
+                        ?.custom_status;
+                    if (upload && status === 'processing') {
+                        sawProcessing = true;
+                        continue;
+                    }
+                    if (upload && !sawProcessing && attempt < 2) {
+                        continue;
+                    }
+                    if (upload && status === 'failed') {
+                        this.createNotificationError({
+                            message: this.$tc(
+                                'scalecommerce-vo.detail.posterFailed'
+                            ),
+                        });
+                    }
+                    break;
+                } catch {
+                    // Try again.
+                }
+            }
+            this._bustPoster(uuid);
+            await this._refreshVideo(uuid);
+        },
+
+        _bustPoster(uuid) {
+            this.posterBust = {
+                ...this.posterBust,
+                [uuid]: (this.posterBust[uuid] || 0) + 1,
+            };
         },
 
         // The detail dialog changed the poster: refresh that entry only, so the pages loaded with
@@ -343,13 +401,33 @@ Component.register('scalecommerce-vo-video-gallery', {
             if (!uuid) {
                 return;
             }
-            this.posterBust = {
-                ...this.posterBust,
-                [uuid]: (this.posterBust[uuid] || 0) + 1,
-            };
+            this._bustPoster(uuid);
             // A tag created in the dialog is offered by the filter right away.
             this.$refs?.filter?.loadTags();
             await this._refreshVideo(uuid);
+        },
+
+        // Shows a new or changed video without reloading: the pages loaded with "load more" stay. A new
+        // one goes to the front, unless a filter is set (the server decides what matches) or the library
+        // was switched.
+        _upsertVideo(video, libraryId) {
+            if (
+                !video?.uuid ||
+                libraryId !== this.libraryId ||
+                this._deletedUuids?.has(video.uuid)
+            ) {
+                return;
+            }
+            if (this.videos.some((entry) => entry.uuid === video.uuid)) {
+                this.videos = this.videos.map((entry) =>
+                    entry.uuid === video.uuid ? video : entry
+                );
+            } else if (
+                !this.filter.tags.length &&
+                !Object.keys(this.filter.metadata).length
+            ) {
+                this.videos = [video, ...this.videos];
+            }
         },
 
         async _refreshVideo(uuid) {
@@ -451,14 +529,25 @@ Component.register('scalecommerce-vo-video-gallery', {
             };
         },
 
-        // Reloads the list right away (the tile shows "processing") and selects the video once
+        // Adds the tile right away (it shows "processing") and selects the video once
         // it is ready - unless the editor picked another video or library in the meantime, which
         // must not be overwritten minutes later. Does not block the upload form.
         async _watchProcessing(uuid, context) {
-            await this.loadVideos();
-            if (!(await this._pollUntilReady(uuid))) {
+            const libraryId = context?.libraryId ?? this.libraryId;
+            if (uuid) {
+                try {
+                    const response =
+                        await this.scalecommerceVoApiService.getVideo(uuid);
+                    this._upsertVideo(response.data ?? response, libraryId);
+                } catch {
+                    // The polling below adds the tile.
+                }
+            }
+            this.$emit('library-changed');
+            if (!(await this._pollUntilReady(uuid, libraryId))) {
                 return;
             }
+            this.$emit('library-changed');
             if (
                 context &&
                 (this.selectedUuid !== context.selectedUuid ||
@@ -561,7 +650,7 @@ Component.register('scalecommerce-vo-video-gallery', {
          * (false). Every 5 s during the first minute, then every 15 s, for about 30 minutes in
          * total: large or 4K files can take long, so a timeout is a notice, not an error.
          */
-        async _pollUntilReady(uuid) {
+        async _pollUntilReady(uuid, libraryId = this.libraryId) {
             if (!uuid) {
                 await this.loadVideos();
                 return false;
@@ -570,22 +659,21 @@ Component.register('scalecommerce-vo-video-gallery', {
                 await new Promise((resolve) => {
                     window.setTimeout(resolve, attempt < 12 ? 5000 : 15000);
                 });
-                if (this._unmounted) {
+                if (this._unmounted || this._deletedUuids?.has(uuid)) {
                     return false;
                 }
                 try {
                     const response =
                         await this.scalecommerceVoApiService.getVideo(uuid);
                     const video = response.data ?? response;
-                    if (this._unmounted) {
+                    if (this._unmounted || this._deletedUuids?.has(uuid)) {
                         return false;
                     }
+                    this._upsertVideo(video, libraryId);
                     if (video.status === 'ready') {
-                        await this.loadVideos();
                         return true;
                     }
                     if (video.status === 'failed') {
-                        await this.loadVideos();
                         let message = this.$tc(
                             'scalecommerce-vo.gallery.processingFailed'
                         );
@@ -610,7 +698,6 @@ Component.register('scalecommerce-vo-video-gallery', {
                     );
                 }
             }
-            await this.loadVideos();
             this.createNotificationInfo({
                 message: this.$tc('scalecommerce-vo.gallery.processingTimeout'),
             });
@@ -678,6 +765,8 @@ Component.register('scalecommerce-vo-video-gallery', {
             this.deletingUuid = video.uuid;
             try {
                 await this.scalecommerceVoApiService.deleteVideo(video.uuid);
+                // A running status poll must not bring the tile back.
+                (this._deletedUuids ??= new Set()).add(video.uuid);
                 this.videos = this.videos.filter(
                     (entry) => entry.uuid !== video.uuid
                 );

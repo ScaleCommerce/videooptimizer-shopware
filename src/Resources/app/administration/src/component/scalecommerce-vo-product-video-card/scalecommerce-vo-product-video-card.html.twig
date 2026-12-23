@@ -37,6 +37,17 @@
             {{ $tc('scalecommerce-vo.productVideo.none') }}
         </p>
 
+        <mt-select
+            v-if="shown.uuid"
+            class="scalecommerce-vo-product-video-card__position"
+            :label="$tc('scalecommerce-vo.productVideo.position')"
+            :help-text="$tc('scalecommerce-vo.productVideo.positionHelp')"
+            :options="positionOptions"
+            :model-value="position"
+            :disabled="!canEdit || !own.uuid"
+            hide-clearable-button
+            @update:model-value="onPositionChange" />
+
         <div class="scalecommerce-vo-product-video-card__actions">
             <mt-button size="small" variant="secondary" :disabled="!canEdit" @click="onOpenPicker">
                 {{ shown.uuid ? $tc('scalecommerce-vo.productVideo.change') : $tc('scalecommerce-vo.productVideo.choose') }}

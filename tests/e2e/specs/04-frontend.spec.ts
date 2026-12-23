@@ -63,6 +63,19 @@ test('facade click starts playback', async ({ page }) => {
     await expect.poll(async () => video.evaluate((el: HTMLVideoElement) => el.currentTime)).toBeGreaterThan(0);
 });
 
+test('the lightbox player fits into a low window and leaves the close button free (#125)', async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto(CATEGORY_URL);
+    const trigger = page.locator('.scalecommerce-vo-surface__facade[data-vo-action="lightbox"]').first();
+    await trigger.scrollIntoViewIfNeeded();
+    await trigger.click();
+    const stage = (await page.locator('.scalecommerce-vo-lightbox__stage').boundingBox())!;
+    expect(stage.y).toBeGreaterThanOrEqual(0);
+    expect(stage.y + stage.height).toBeLessThanOrEqual(390);
+    const close = (await page.locator('.scalecommerce-vo-lightbox__close').boundingBox())!;
+    expect(stage.x + stage.width).toBeLessThanOrEqual(close.x);
+});
+
 test('lightbox opens, Escape closes it and the focus returns to the trigger', async ({ page }) => {
     await page.goto(CATEGORY_URL);
     const trigger = page.locator('.scalecommerce-vo-surface__facade[data-vo-action="lightbox"]').first();

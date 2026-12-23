@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadComponent } from './support/load-component.js';
-import { FIELD, FIELD_LIBRARY } from '../../../src/Resources/app/administration/src/helper/product-video.js';
+import { FIELD, FIELD_LIBRARY, FIELD_POSITION } from '../../../src/Resources/app/administration/src/helper/product-video.js';
 
 const read = (path) => readFileSync(fileURLToPath(new URL('../../../src/Resources/app/administration/src/' + path, import.meta.url)), 'utf8');
 
@@ -52,7 +52,7 @@ describe('product video card permissions (#62)', () => {
         ctx.onLibraryChange('l1');
         ctx.onVideoSelect('v1');
 
-        expect(product.customFields).toEqual({ [FIELD]: 'v1', [FIELD_LIBRARY]: 'l1' });
+        expect(product.customFields).toEqual({ [FIELD]: 'v1', [FIELD_LIBRARY]: 'l1', [FIELD_POSITION]: 0 });
     });
 
     it('passes the read-only state to the gallery', () => {
@@ -115,7 +115,7 @@ describe('product video card per language (#61)', () => {
 
         ctx.onTurnOff();
 
-        expect(target.customFields).toEqual({ [FIELD]: '', [FIELD_LIBRARY]: null });
+        expect(target.customFields).toEqual({ [FIELD]: '', [FIELD_LIBRARY]: null, [FIELD_POSITION]: null });
         expect(ctx.isOwnOff).toBe(true);
     });
 
@@ -169,6 +169,35 @@ describe('product video card leftovers (#69)', () => {
         expect(product.customFields).toEqual({});
 
         ctx.onVideoSelect('v1');
-        expect(product.customFields).toEqual({ [FIELD]: 'v1', [FIELD_LIBRARY]: 'l2' });
+        expect(product.customFields).toEqual({ [FIELD]: 'v1', [FIELD_LIBRARY]: 'l2', [FIELD_POSITION]: 0 });
+    });
+});
+
+describe('product video card position (#122)', () => {
+    it('changes the position of the own video and keeps it when another video is chosen', () => {
+        const product = { customFields: { [FIELD]: 'v1', [FIELD_LIBRARY]: 'l1' }, media: [{}, {}] };
+        const ctx = cardContext({ product });
+        expect(ctx.position).toBe(0);
+        expect(ctx.positionOptions.map((option) => option.value)).toEqual([0, 1, 2]);
+
+        ctx.onPositionChange(1);
+        expect(product.customFields).toEqual({ [FIELD]: 'v1', [FIELD_LIBRARY]: 'l1', [FIELD_POSITION]: 1 });
+
+        ctx.onVideoSelect('v2');
+        expect(product.customFields).toMatchObject({ [FIELD]: 'v2', [FIELD_POSITION]: 1 });
+    });
+
+    it('does not store a position for an inherited video or without product.editor', () => {
+        const parentProduct = { customFields: { [FIELD]: 'v1', [FIELD_POSITION]: 1 }, media: [{}, {}, {}] };
+        const variant = { parentId: 'p', customFields: null, media: [] };
+        const ctx = cardContext({ product: variant, parentProduct });
+        expect(ctx.position).toBe(1);
+        expect(ctx.positionOptions).toHaveLength(4);
+        ctx.onPositionChange(2);
+        expect(variant.customFields).toBeNull();
+
+        const product = { customFields: { [FIELD]: 'v1' } };
+        cardContext({ privileges: [], product }).onPositionChange(1);
+        expect(product.customFields).toEqual({ [FIELD]: 'v1' });
     });
 });
