@@ -4,7 +4,13 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- `UPGRADE.md`: what existing installations have to do, per version ([#129](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/129))
+
 ## [2.4.11] - 2026-12-23
+
+### Upgrade
+- The administration bundle changed: run `bin/console assets:install` and hard-reload the administration ([#128](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/128))
 
 ### Fixed
 - Library form: the library is read again when the deletion of codecs or resolutions is confirmed, so options added elsewhere meanwhile are not deleted ([#128](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/128))

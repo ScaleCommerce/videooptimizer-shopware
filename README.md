@@ -142,7 +142,7 @@ bin/console theme:compile
 bin/console cache:clear
 ```
 
-Read the "Upgrade" lines of the [CHANGELOG](CHANGELOG.md) first and hard-reload the administration afterwards
+Read the [upgrade notes](UPGRADE.md) first and hard-reload the administration afterwards
 (`Cmd+Shift+R` / `Ctrl+Shift+R`).
 
 `bin/console plugin:uninstall ScaleVideoOptimizer` removes the plugin and its configuration including the API token,
