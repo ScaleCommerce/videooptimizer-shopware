@@ -44,6 +44,10 @@ Component.register('scalecommerce-vo-list', {
             isReprocessing: false,
             isDeleting: false,
             confirmReprocessLibrary: false,
+            // Saving would delete renditions of existing videos (codecs/resolutions removed): asks first.
+            confirmLadderRemoval: false,
+            // What to do once unsaved changes are discarded: { type: 'select', id } or { type: 'new' }.
+            pendingLeave: null,
             librariesError: null,
             // Tab of the library page (videos, library, subtitles, webhook, savings).
             activeTab: 'videos',
@@ -116,6 +120,7 @@ Component.register('scalecommerce-vo-list', {
             return (
                 !!this.formName.trim() &&
                 !this.isSaving &&
+                !this.ladderEmpty &&
                 (this.mode === 'create'
                     ? this.canCreate
                     : !!this.selectedLibraryId && this.canUpdate)
@@ -171,29 +176,54 @@ Component.register('scalecommerce-vo-list', {
                 (library.encoding_quality || 'performance') !== this.formQuality
             );
         },
-        // True once the selected codecs/resolutions differ from what is stored on the library,
-        // so the "reprocess videos" hint only appears when it is actually relevant. Both sides go
-        // through _ladderValue() so a stored value whose order merely differs from the /encodings
-        // catalog order doesn't look "changed".
+        // The codecs/resolutions differ from what is stored on the library (regardless of the order).
+        codecsChanged() {
+            return this._ladderChanged('codecs', this.selectedCodecs);
+        },
+        resolutionsChanged() {
+            return this._ladderChanged('resolutions', this.selectedResolutions);
+        },
         ladderChanged() {
+            return this.codecsChanged || this.resolutionsChanged;
+        },
+        // An existing library cannot go without a codec or resolution: the API would read an empty list as
+        // "default codec" or "all resolutions", the opposite of what the form shows.
+        ladderEmpty() {
+            return (
+                (this.codecsChanged && this.selectedCodecs.length === 0) ||
+                (this.resolutionsChanged &&
+                    this.selectedResolutions.length === 0)
+            );
+        },
+        // Labels of the options the save would remove: the API deletes their renditions of all videos at once.
+        removedOptions() {
+            return [
+                ['codecs', this.selectedCodecs],
+                ['resolutions', this.selectedResolutions],
+            ].flatMap(([group, selected]) =>
+                this._ladderChanged(group, selected)
+                    ? this._storedKeys(group)
+                          .filter((key) => !selected.includes(key))
+                          .map(
+                              (key) =>
+                                  this.encodings[group].find(
+                                      (option) => option.key === key
+                                  )?.label ?? key
+                          )
+                    : []
+            );
+        },
+        // The form of an existing library holds changes that were not saved.
+        hasUnsavedChanges() {
             const library = this.activeLibrary;
-            if (!library) {
-                return false;
-            }
-            const codec = this._ladderValue('codecs', this.selectedCodecs);
-            const resolutions = this._ladderValue(
-                'resolutions',
-                this.selectedResolutions
+            return (
+                !!library &&
+                this.canUpdate &&
+                (this.formName !== (library.name || '') ||
+                    this.formDescription !== (library.description || '') ||
+                    this.qualityChanged ||
+                    this.ladderChanged)
             );
-            const storedCodec = this._ladderValue(
-                'codecs',
-                this._splitKeys(library.codec)
-            );
-            const storedResolutions = this._ladderValue(
-                'resolutions',
-                this._splitKeys(library.resolutions)
-            );
-            return codec !== storedCodec || resolutions !== storedResolutions;
         },
     },
 
@@ -250,6 +280,13 @@ Component.register('scalecommerce-vo-list', {
                     codecs: data.codecs ?? [],
                     resolutions: data.resolutions ?? [],
                 };
+                // "All resolutions" can only be ticked now that the options are known.
+                if (
+                    this.activeLibrary &&
+                    this.selectedResolutions.length === 0
+                ) {
+                    this.selectedResolutions = this._storedKeys('resolutions');
+                }
                 // The form was opened before the options arrived.
                 if (
                     this.mode === 'create' &&
@@ -274,6 +311,26 @@ Component.register('scalecommerce-vo-list', {
                 .filter(Boolean);
         },
 
+        // The options in use by the library. Without stored resolutions the API encodes all of them.
+        _storedKeys(group) {
+            const library = this.activeLibrary;
+            if (group === 'codecs') {
+                return this._splitKeys(library?.codec);
+            }
+            const stored = this._splitKeys(library?.resolutions);
+            return library && stored.length === 0
+                ? this.encodings.resolutions.map((option) => option.key)
+                : stored;
+        },
+
+        _ladderChanged(group, selected) {
+            return (
+                !!this.activeLibrary &&
+                this._ladderValue(group, selected) !==
+                    this._ladderValue(group, this._storedKeys(group))
+            );
+        },
+
         _loadForm() {
             const library = this.activeLibrary;
             if (!library) {
@@ -287,11 +344,32 @@ Component.register('scalecommerce-vo-list', {
             this.formQuality = library.encoding_quality || 'performance';
             this.formName = library.name || '';
             this.formDescription = library.description || '';
-            this.selectedCodecs = this._splitKeys(library.codec);
-            this.selectedResolutions = this._splitKeys(library.resolutions);
+            this.selectedCodecs = this._storedKeys('codecs');
+            this.selectedResolutions = this._storedKeys('resolutions');
         },
 
         onSelectLibrary(id) {
+            if (!id || id === this.selectedLibraryId) {
+                return;
+            }
+            if (this.hasUnsavedChanges) {
+                this.pendingLeave = { type: 'select', id };
+                return;
+            }
+            this._selectLibrary(id);
+        },
+
+        onDiscardChanges() {
+            const target = this.pendingLeave;
+            this.pendingLeave = null;
+            if (target?.type === 'select') {
+                this._selectLibrary(target.id);
+            } else if (target?.type === 'new') {
+                this._newLibrary();
+            }
+        },
+
+        _selectLibrary(id) {
             this.selectedLibraryId = id;
             this.forceReprocessSuggestedFor = null;
             this.mode = 'edit';
@@ -299,6 +377,14 @@ Component.register('scalecommerce-vo-list', {
         },
 
         onNewLibrary() {
+            if (this.hasUnsavedChanges) {
+                this.pendingLeave = { type: 'new' };
+                return;
+            }
+            this._newLibrary();
+        },
+
+        _newLibrary() {
             this.mode = 'create';
             this.forceReprocessSuggestedFor = null;
             this.formName = '';
@@ -393,6 +479,44 @@ Component.register('scalecommerce-vo-list', {
         },
 
         async onSave() {
+            if (this.mode !== 'create' && this.removedOptions.length > 0) {
+                this.confirmLadderRemoval = true;
+                return;
+            }
+            await this._save();
+        },
+
+        async onConfirmLadderRemoval() {
+            this.confirmLadderRemoval = false;
+            await this._save();
+        },
+
+        // Uploads and deletions in the gallery change the numbers in the card; the form stays as it is.
+        async refreshLibraryNumbers() {
+            try {
+                const response =
+                    await this.scalecommerceVoApiService.getLibraries();
+                const fresh = new Map(
+                    (response.data ?? response).map((library) => [
+                        library.id,
+                        library,
+                    ])
+                );
+                this.libraries = this.libraries.map((library) => ({
+                    ...library,
+                    video_count:
+                        fresh.get(library.id)?.video_count ??
+                        library.video_count,
+                    storage_usage:
+                        fresh.get(library.id)?.storage_usage ??
+                        library.storage_usage,
+                }));
+            } catch {
+                // Only the numbers stay as they were.
+            }
+        },
+
+        async _save() {
             const name = this.formName.trim();
             if (!name) {
                 return;
@@ -442,9 +566,15 @@ Component.register('scalecommerce-vo-list', {
                     const payload = {
                         name,
                         description: this.formDescription.trim(),
-                        codec,
-                        resolutions,
                     };
+                    // Only what the user changed: the API deletes the renditions of every option missing here,
+                    // also of one that someone else added since this page was loaded.
+                    if (this.codecsChanged) {
+                        payload.codec = codec;
+                    }
+                    if (this.resolutionsChanged) {
+                        payload.resolutions = resolutions;
+                    }
                     // Only send the quality when the user changed it, so a response without the
                     // field never silently switches a library back to "performance".
                     if (qualityChanged) {

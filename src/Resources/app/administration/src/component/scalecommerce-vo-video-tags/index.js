@@ -57,6 +57,12 @@ Component.register('scalecommerce-vo-video-tags', {
                 (this.tagsChanged || this.patch !== null)
             );
         },
+        hasUnsavedChanges() {
+            return (
+                this.canUpdate &&
+                (this.tagsChanged || this.patch !== null || !!this.problem)
+            );
+        },
         canAddRow() {
             return this.rows.length < MAX_METADATA_KEYS;
         },
@@ -104,9 +110,17 @@ Component.register('scalecommerce-vo-video-tags', {
             this.rows = this.rows.filter((row, i) => i !== index);
         },
 
+        // Saves what is pending; false when it could not be saved (invalid metadata, API error).
+        async saveChanges() {
+            if (this.isSaving) {
+                return false;
+            }
+            return !this.hasUnsavedChanges || (await this.onSave()) === true;
+        },
+
         async onSave() {
             if (!this.canSave) {
-                return;
+                return false;
             }
             const payload = {};
             if (this.tagsChanged) {
@@ -123,13 +137,14 @@ Component.register('scalecommerce-vo-video-tags', {
                         payload
                     );
                 if (this._unmounted) {
-                    return;
+                    return true;
                 }
                 this.createNotificationSuccess({
                     message: this.$tc('scalecommerce-vo.tags.saved'),
                 });
                 this.$emit('saved', response.data ?? response);
                 this.loadTags();
+                return true;
             } catch (error) {
                 this.createNotificationError({
                     message: apiErrorText(
@@ -137,6 +152,7 @@ Component.register('scalecommerce-vo-video-tags', {
                         this.$tc('scalecommerce-vo.detail.genericError')
                     ),
                 });
+                return false;
             } finally {
                 this.isSaving = false;
             }

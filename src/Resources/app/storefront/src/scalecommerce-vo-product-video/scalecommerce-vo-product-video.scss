@@ -2,9 +2,27 @@
 .scalecommerce-vo-gallery-video {
     width: 100%;
 
+    // Display mode "standard": the slide is as high as the video, so a portrait video is limited.
     .scalecommerce-vo-surface {
-        // The gallery decides the height of its slides; the video keeps its ratio inside the slide.
-        max-height: 100%;
+        width: #{'min(100%, calc(min(80vh, 600px) * (var(--scvo-aspect, 16 / 9))))'};
+        margin: 0 auto;
+    }
+}
+
+// Display modes "cover" and "contain": the gallery sets the height of its slides. Like the core's images
+// the video takes no part in it and is as large as the slide allows, keeping its ratio.
+.is-cover > .scalecommerce-vo-gallery-video,
+.is-contain > .scalecommerce-vo-gallery-video {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    container-type: size;
+
+    .scalecommerce-vo-surface {
+        flex: none;
+        width: #{'min(100cqw, calc(100cqh * (var(--scvo-aspect, 16 / 9))))'};
     }
 }
 

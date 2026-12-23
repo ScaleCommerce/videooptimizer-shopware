@@ -22,7 +22,8 @@
         </template>
 
         <template #content="{ active }">
-            <div v-if="active === 'content'" class="scalecommerce-vo-element-config__tab">
+            {# Hidden, not removed: the gallery keeps a running upload and waits for the video to be processed. #}
+            <div v-show="active === 'content'" class="scalecommerce-vo-element-config__tab">
                 <mt-select
                     :label="$tc('scalecommerce-vo.cms.library')"
                     :options="libraryOptions"
@@ -62,7 +63,7 @@
                     <sw-dynamic-url-field v-model:value="element.config.ctaUrl.value" />
                 </div>
             </div>
-            <div v-else class="scalecommerce-vo-element-config__tab">
+            <div v-if="active !== 'content'" class="scalecommerce-vo-element-config__tab">
                 <mt-select
                     :label="$tc('scalecommerce-vo.backgroundHero.overlay')"
                     :options="overlayOptions"

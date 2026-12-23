@@ -97,6 +97,7 @@ const server = createServer(async (req, res) => {
         if (body.reset) state = fresh();
         if ('rejectToken' in body) state.rejectToken = !!body.rejectToken;
         if ('down' in body) state.down = !!body.down;
+        if (body.library) Object.assign(state.library, body.library);
         return json(res, 200, { ok: true });
     }
     if (path === '/__state') return json(res, 200, state);

@@ -59,3 +59,59 @@ test('a rejected token shows one banner and no actions', async ({ page }) => {
         await control({ rejectToken: false });
     }
 });
+
+// The API deletes the renditions of removed options of all videos at once (#123).
+test('removing a resolution asks first, a rename sends no codecs or resolutions', async ({ page }) => {
+    const saved: any[] = [];
+    page.on('request', (request) => {
+        if (request.method() === 'PATCH' && /scalecommerce-vo\/libraries\//.test(request.url())) saved.push(request.postDataJSON());
+    });
+    await control({ library: { resolutions: '720p,1080p', available_resolutions: ['720p', '1080p'] } });
+    await openModule(page);
+    await page.locator('.scalecommerce-vo-list__tabs .sw-tabs-item').nth(1).click();
+    const save = page.locator('.smart-bar__actions').getByRole('button', { name: 'Save' });
+
+    const name = page.locator('.sw-page__content').getByLabel('Name').first();
+    await name.fill('Renamed');
+    await save.click();
+    await expect.poll(() => saved).toEqual([{ name: 'Renamed', description: '' }]);
+    // The form is loaded again after saving.
+    await expect(page.getByText('Library saved.').first()).toBeVisible();
+
+    await page.locator('.scalecommerce-vo-list__option', { hasText: '1080p' }).locator('input').click({ force: true });
+    await save.click();
+    const modal = page.locator('.sw-modal');
+    await expect(modal).toContainText('1080p');
+    expect(saved).toHaveLength(1);
+    await modal.getByRole('button', { name: 'Cancel' }).click();
+    await expect(modal).toHaveCount(0);
+    expect((await fakeState()).library.resolutions).toBe('720p,1080p');
+
+    await save.click();
+    await modal.getByRole('button', { name: 'Save and delete' }).click();
+    await expect.poll(async () => (await fakeState()).library.resolutions).toBe('720p');
+});
+
+// Tags typed into the dialog were lost without a word (#124).
+test('the video dialog saves pending tags on "Done" and asks when it is closed another way', async ({ page }) => {
+    await openModule(page);
+    const tagsOf = async () => (await fakeState()).videos.find((v: any) => v.uuid === V_ALPHA).tags;
+    const dialog = page.locator('.scalecommerce-vo-detail');
+    const type = async (tag: string) => {
+        await page.getByRole('button', { name: 'Alpha video' }).click();
+        const field = dialog.locator('.sw-multi-tag-select input').first();
+        await field.fill(tag);
+        await field.press('Enter');
+    };
+
+    await type('kept');
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(await tagsOf()).toContain('kept');
+
+    await type('dropped');
+    await dialog.locator('.sw-modal__close').first().click();
+    await page.getByRole('button', { name: 'Discard' }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(await tagsOf()).not.toContain('dropped');
+});

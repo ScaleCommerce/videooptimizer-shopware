@@ -51,6 +51,8 @@ Component.register('scalecommerce-vo-video-detail', {
             fileInputKey: 0,
             statusText: '',
             mediaModalOpen: false,
+            confirmDiscard: false,
+            isClosing: false,
             cacheBust: 1,
             playback: null,
             playerError: false,
@@ -563,10 +565,24 @@ Component.register('scalecommerce-vo-video-detail', {
             return this.activeFrameIndex() === index;
         },
 
+        // Remembers a running change of the preview image, so the gallery can follow it when the dialog closes.
+        _trackPoster(job) {
+            this._posterJob = job;
+            return job.finally(() => {
+                if (this._posterJob === job) {
+                    this._posterJob = null;
+                }
+            });
+        },
+
         async onPickFrame(index) {
             if (this.busy) {
                 return;
             }
+            await this._trackPoster(this._pickFrame(index));
+        },
+
+        async _pickFrame(index) {
             this.busy = true;
             this.statusText = this.$tc('scalecommerce-vo.detail.applying');
             try {
@@ -602,6 +618,10 @@ Component.register('scalecommerce-vo-video-detail', {
         },
 
         async _uploadPoster(blob) {
+            await this._trackPoster(this._sendPoster(blob));
+        },
+
+        async _sendPoster(blob) {
             if (!POSTER_CONTENT_TYPES.includes(blob.type)) {
                 this.createNotificationError({
                     message: this.$tc(
@@ -693,6 +713,10 @@ Component.register('scalecommerce-vo-video-detail', {
         },
 
         async onRemoveCustomPoster() {
+            await this._trackPoster(this._removeCustomPoster());
+        },
+
+        async _removeCustomPoster() {
             this.busy = true;
             this.statusText = this.$tc('scalecommerce-vo.detail.applying');
             try {
@@ -754,8 +778,35 @@ Component.register('scalecommerce-vo-video-detail', {
             this.$emit('updated');
         },
 
+        // "Done" keeps what was typed: pending tags and metadata are saved first; on an error the dialog stays.
+        async onDone() {
+            if (this.isClosing) {
+                return;
+            }
+            this.confirmDiscard = false;
+            this.isClosing = true;
+            try {
+                if ((await this.$refs?.tags?.saveChanges()) !== false) {
+                    this.onClose();
+                }
+            } finally {
+                this.isClosing = false;
+            }
+        },
+
+        // The X, Escape or a click outside: ask before typed tags and metadata are lost.
+        onDismiss() {
+            if (this.$refs?.tags?.hasUnsavedChanges) {
+                this.confirmDiscard = true;
+                return;
+            }
+            this.onClose();
+        },
+
+        // Hands a running change of the preview image over to the gallery.
         onClose() {
-            this.$emit('close');
+            this.confirmDiscard = false;
+            this.$emit('close', this._posterJob ?? null);
         },
 
         _errorText(error) {

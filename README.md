@@ -304,7 +304,8 @@ view, it is pinned bottom right (screens from 600 px) with a close button; Escap
 video (variants inherit the main product's and can replace it). It appears as a slide of the product image gallery
 (poster in the thumbnail strip): last by default, or first or after a certain image with "Position in the image
 gallery". A click plays it in place with sound, also in the zoom modal, and it stops when the visitor switches
-slides or closes the modal. The player (native or hosted embed) is the plugin setting "Product video player". The
+slides or closes the modal. A native player also pauses when it is scrolled out of view and continues at its position
+when the gallery is rebuilt for another screen size (rotated phone); a hosted player is back at its poster then. The player (native or hosted embed) is the plugin setting "Product video player". The
 choice is stored in the product's custom fields `scalecommerce_vo_product_video`,
 `scalecommerce_vo_product_video_library` and `scalecommerce_vo_product_video_position` (slide counted from 1; 0:
 last; empty: inherited from the main product or default language, else last, also for a variant or language with its

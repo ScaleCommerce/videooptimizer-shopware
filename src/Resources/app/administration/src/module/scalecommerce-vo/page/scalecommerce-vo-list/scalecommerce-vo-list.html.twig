@@ -52,6 +52,7 @@
                     :options="libraryOptions"
                     :model-value="selectedLibraryId"
                     :disabled="mode === 'create'"
+                    hide-clearable-button
                     @update:model-value="onSelectLibrary" />
 
                 <mt-banner v-if="!mediaManaged" class="scalecommerce-vo-list__banner" variant="info">
@@ -70,6 +71,38 @@
                         </mt-button>
                         <mt-button size="small" variant="critical" @click="onConfirmDeleteLibrary">
                             {{ $tc('scalecommerce-vo.library.delete') }}
+                        </mt-button>
+                    </template>
+                </sw-modal>
+
+                <sw-modal
+                    v-if="confirmLadderRemoval"
+                    variant="small"
+                    :title="$tc('scalecommerce-vo.library.ladderRemovalTitle')"
+                    @modal-close="confirmLadderRemoval = false">
+                    <p>{{ $t('scalecommerce-vo.library.ladderRemovalText', { options: removedOptions.join(', ') }) }}</p>
+                    <template #modal-footer>
+                        <mt-button size="small" variant="secondary" @click="confirmLadderRemoval = false">
+                            {{ $tc('scalecommerce-vo.library.cancel') }}
+                        </mt-button>
+                        <mt-button size="small" variant="critical" @click="onConfirmLadderRemoval">
+                            {{ $tc('scalecommerce-vo.library.ladderRemovalConfirm') }}
+                        </mt-button>
+                    </template>
+                </sw-modal>
+
+                <sw-modal
+                    v-if="pendingLeave"
+                    variant="small"
+                    :title="$tc('scalecommerce-vo.library.discardTitle')"
+                    @modal-close="pendingLeave = null">
+                    <p>{{ $t('scalecommerce-vo.library.discardText') }}</p>
+                    <template #modal-footer>
+                        <mt-button size="small" variant="secondary" @click="pendingLeave = null">
+                            {{ $tc('scalecommerce-vo.library.cancel') }}
+                        </mt-button>
+                        <mt-button size="small" variant="critical" @click="onDiscardChanges">
+                            {{ $tc('scalecommerce-vo.library.discard') }}
                         </mt-button>
                     </template>
                 </sw-modal>
@@ -187,7 +220,10 @@
                         </p>
                     </div>
 
-                    <mt-banner v-if="ladderChanged" class="scalecommerce-vo-list__banner" variant="attention">
+                    <mt-banner v-if="ladderEmpty" class="scalecommerce-vo-list__banner" variant="critical">
+                        {{ $tc('scalecommerce-vo.library.ladderEmptyHint') }}
+                    </mt-banner>
+                    <mt-banner v-else-if="ladderChanged" class="scalecommerce-vo-list__banner" variant="attention">
                         {{ $tc('scalecommerce-vo.library.ladderChangedHint') }}
                     </mt-banner>
                     <mt-banner v-if="qualityChanged" class="scalecommerce-vo-list__banner" variant="attention">
@@ -199,7 +235,7 @@
 
             <template v-if="!apiBlocked && mode !== 'create' && selectedLibraryId">
                 {% block scalecommerce_vo_list_videos %}
-                <scalecommerce-vo-video-gallery v-show="activeTab === 'videos'" :library-id="galleryLibraryId" mode="manage" />
+                <scalecommerce-vo-video-gallery v-show="activeTab === 'videos'" :library-id="galleryLibraryId" mode="manage" @deleted="refreshLibraryNumbers" @upload-complete="refreshLibraryNumbers" />
                 {% endblock %}
 
                 {% block scalecommerce_vo_list_subtitle_languages %}

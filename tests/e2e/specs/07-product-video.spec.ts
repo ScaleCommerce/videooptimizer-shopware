@@ -80,6 +80,40 @@ test('a slide left while the video is still loading does not start out of view',
     await expect.poll(async () => slide.locator('video').evaluate((el: HTMLVideoElement) => el.currentTime)).toBeGreaterThan(0);
 });
 
+// The slider is rebuilt when the window crosses a breakpoint, e.g. on a rotated phone (#125).
+test('a playing video continues after the window crossed a breakpoint', async ({ page }) => {
+    await createProduct(1);
+    await page.goto(PRODUCT_URL);
+    await slides(page);
+    const active = page.locator('.gallery-slider-item-container.tns-slide-active').first();
+    await active.locator('[data-vo-action]').click();
+    const time = () => active.locator('video').evaluate((el: HTMLVideoElement) => el.currentTime);
+    await expect.poll(time).toBeGreaterThan(1);
+    const before = await time();
+    await active.locator('video').evaluate((el) => el.setAttribute('data-before', ''));
+
+    await page.setViewportSize({ width: 700, height: 900 });
+    await expect(page.locator('video[data-before]')).toHaveCount(0);
+    await expect.poll(time).toBeGreaterThan(before);
+    expect(await active.locator('video').evaluate((el: HTMLVideoElement) => el.paused)).toBe(false);
+});
+
+test('a portrait video does not make the gallery higher than its images', async ({ page }) => {
+    await createProduct(1);
+    await page.goto(PRODUCT_URL);
+    await slides(page);
+    const slide = page.locator('.gallery-slider-item-container.tns-slide-active').first();
+    const item = slide.locator('.gallery-slider-item');
+    const landscape = (await item.boundingBox())!;
+    await slide.locator('.scalecommerce-vo-surface').evaluate((el: HTMLElement) => el.style.setProperty('--scvo-aspect', '9 / 16'));
+    const box = (await item.boundingBox())!;
+    const surface = (await slide.locator('.scalecommerce-vo-surface').boundingBox())!;
+    expect(box.height).toBeCloseTo(landscape.height, 0);
+    expect(surface.height).toBeLessThanOrEqual(box.height + 1);
+    expect(surface.height / surface.width).toBeCloseTo(16 / 9, 1);
+    expect(surface.width).toBeGreaterThan(100);
+});
+
 test.describe('administration', () => {
     test.use({ storageState: '.auth/admin.json' });
 

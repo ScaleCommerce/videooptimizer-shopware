@@ -92,7 +92,9 @@
 
     &__stage {
         position: relative;
-        width: min(90vw, 1280px);
+        // Never higher than the window (phone in landscape), so the controls stay in reach.
+        width: #{'min(90vw, 1280px, calc(90vh * 16 / 9))'};
+        width: #{'min(90vw, 1280px, calc(90dvh * 16 / 9))'};
         aspect-ratio: 16 / 9;
         background: #000;
     }
@@ -101,6 +103,7 @@
         position: absolute;
         top: 16px;
         right: 24px;
+        z-index: 1;
         width: 44px;
         height: 44px;
         border: 0;

@@ -35,7 +35,7 @@ describe('product video in the gallery (#48)', () => {
         document.body.innerHTML = '<div class="slide"><iframe src="https://player.example/embed/abc?autoplay=1&muted=0"></iframe></div>';
         new ScalecommerceVoProductVideo(document.querySelector('.slide'));
 
-        observers[0].show(false);
+        observers[1].show(false);
 
         const url = new URL(document.querySelector('iframe').getAttribute('src'));
         expect(url.searchParams.get('autoplay')).toBe('0');
@@ -47,7 +47,7 @@ describe('product video in the gallery (#48)', () => {
         new ScalecommerceVoProductVideo(document.querySelector('.slide'));
         const before = document.querySelector('iframe').getAttribute('src');
 
-        observers[0].show(false);
+        observers[1].show(false);
 
         expect(document.querySelector('iframe').getAttribute('src')).toBe(before);
     });
@@ -125,10 +125,112 @@ describe('leaving the slide stops every kind of start (#122)', () => {
         new ScalecommerceVoProductVideo(document.querySelector('.slide'));
         const reload = vi.spyOn(document.querySelector('iframe'), 'setAttribute');
         for (const expected of [1, 2]) {
-            observers[0].show(true);
-            observers[0].show(true, 0.3);
-            observers[0].show(false);
+            observers[1].show(true);
+            observers[1].show(true, 0.3);
+            observers[1].show(false);
             expect(reload).toHaveBeenCalledTimes(expected);
         }
+    });
+});
+
+describe('playback survives a rebuilt slider and scrolling (#125)', () => {
+    const slide = '<div class="tns-slide-active"><div data-scalecommerce-vo-gallery-video="true"><div data-scalecommerce-vo-block="true"><button data-vo-action="facade"></button></div></div></div>';
+    const flush = () => new Promise((resolve) => { setTimeout(resolve, 0); });
+
+    /** A slider with a running product video; the facade click builds a <video>, as ScalecommerceVoBlocks does. */
+    function slider() {
+        document.body.innerHTML = `<div data-gallery-slider="true">${slide}</div>`;
+        const el = document.body.firstElementChild;
+        const instances = new Map();
+        window.PluginManager = {
+            getPluginInstanceFromElement: (element) => instances.get(element) ?? null,
+            initializePlugin: async (name, element) => {
+                await Promise.resolve();
+                if (name === 'ScalecommerceVoProductVideo') {
+                    instances.set(element, new ScalecommerceVoProductVideo(element));
+                    return;
+                }
+                instances.set(element, {});
+                element.querySelector('button').addEventListener('click', (event) => {
+                    const video = document.createElement('video');
+                    event.target.replaceWith(video);
+                    video.play();
+                });
+            },
+        };
+        window.PluginManager.initializePlugin('ScalecommerceVoProductVideo', el.querySelector('[data-scalecommerce-vo-gallery-video]'));
+        window.PluginManager.initializePlugin('ScalecommerceVoBlocks', el.querySelector('[data-scalecommerce-vo-block]'));
+        return el;
+    }
+    afterEach(() => { delete window.PluginManager; });
+
+    const run = async (paused) => {
+        const el = slider();
+        await flush();
+        el.querySelector('button').click();
+        const old = el.querySelector('video');
+        await flush();
+        if (paused) {
+            old.pause();
+            old.dispatchEvent(new Event('pause'));
+        }
+        old.currentTime = 12;
+        old.muted = true;
+        old.volume = 0.4;
+        el.innerHTML = slide;
+        await flush();
+        return { el, old };
+    };
+
+    it('continues at the same position with the same sound', async () => {
+        const { el, old } = await run(false);
+        const video = el.querySelector('video');
+        expect(video).not.toBeNull();
+        expect(video).not.toBe(old);
+        video.dispatchEvent(new Event('loadedmetadata'));
+        expect([video.currentTime, video.muted, video.volume]).toEqual([12, true, 0.4]);
+        expect(old.__scvoDestroyed).toBe(true);
+    });
+
+    it('a paused video waits for the click and then continues there', async () => {
+        const { el } = await run(true);
+        expect(el.querySelector('video')).toBeNull();
+        el.querySelector('button').click();
+        const video = el.querySelector('video');
+        video.dispatchEvent(new Event('loadedmetadata'));
+        expect(video.currentTime).toBe(12);
+    });
+
+    it('holds the change of the viewport back while the video is in fullscreen', async () => {
+        const el = slider();
+        await flush();
+        const rebuild = vi.fn();
+        document.addEventListener('Viewport/hasChanged', rebuild);
+        Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: el.querySelector('button') });
+        document.dispatchEvent(new CustomEvent('Viewport/hasChanged'));
+        expect(rebuild).not.toHaveBeenCalled();
+
+        Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null });
+        document.dispatchEvent(new Event('fullscreenchange'));
+        expect(rebuild).toHaveBeenCalledTimes(1);
+        document.removeEventListener('Viewport/hasChanged', rebuild);
+        delete document.fullscreenElement;
+    });
+
+    it('scrolling the page pauses a native video but does not reload a hosted player', async () => {
+        document.body.innerHTML = '<div data-gallery-slider="true"><div class="slide"><video></video><iframe src="https://player.example/embed/abc?autoplay=1"></iframe></div></div>';
+        new ScalecommerceVoProductVideo(document.querySelector('.slide'));
+        const video = document.querySelector('video');
+        const frame = document.querySelector('iframe');
+        await video.play();
+        const [page, gallery] = observers;
+        [page, gallery].forEach((observer) => observer.show(true));
+
+        page.show(false);
+        expect(video.paused).toBe(true);
+        expect(frame.getAttribute('src')).toContain('autoplay=1');
+
+        gallery.show(false);
+        expect(frame.getAttribute('src')).toContain('autoplay=0');
     });
 });
