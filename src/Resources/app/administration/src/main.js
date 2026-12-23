@@ -6,6 +6,8 @@ import './component/scalecommerce-vo-video-gallery';
 import './component/scalecommerce-vo-video-detail';
 import './component/scalecommerce-vo-preview-surface';
 import './component/scalecommerce-vo-api-notice';
+import './component/scalecommerce-vo-switch';
+import './component/scalecommerce-vo-checkbox';
 import './component/scalecommerce-vo-tag-picker';
 import './component/scalecommerce-vo-video-tags';
 import './component/scalecommerce-vo-video-filter';

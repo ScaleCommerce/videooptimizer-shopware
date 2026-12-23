@@ -78,7 +78,10 @@ test('removing a resolution asks first, a rename sends no codecs or resolutions'
     // The form is loaded again after saving.
     await expect(page.getByText('Library saved.').first()).toBeVisible();
 
-    await page.locator('.scalecommerce-vo-list__option', { hasText: '1080p' }).locator('input').click({ force: true });
+    const option = page.locator('.scalecommerce-vo-list__option', { hasText: '1080p' }).locator('input');
+    await expect(option).toBeChecked();
+    await option.click({ force: true });
+    await expect(option).not.toBeChecked();
     await save.click();
     const modal = page.locator('.sw-modal');
     await expect(modal).toContainText('1080p');

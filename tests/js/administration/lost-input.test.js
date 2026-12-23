@@ -81,34 +81,46 @@ describe('dialog closed while the preview image is still processed (#124)', () =
         const ctx = detail.context({ _sendPoster: () => new Promise((resolve) => { finish = resolve; }) });
         const upload = ctx._uploadPoster(new Blob());
         ctx.onClose();
-        expect(ctx.$emit.mock.calls[0][1]).toBeInstanceOf(Promise);
+        expect(ctx.$emit.mock.calls[0][1]).toEqual({ job: expect.any(Promise), upload: true });
         finish();
         await upload;
         ctx.onClose();
         expect(ctx.$emit).toHaveBeenLastCalledWith('close', null);
     });
 
-    const follow = async (...states) => {
+    const follow = async (upload, ...states) => {
         const getVideo = vi.fn();
         states.forEach((custom_status) => getVideo.mockResolvedValueOnce({ data: { uuid: 'v', status: 'ready', poster: { custom_status } } }));
         getVideo.mockResolvedValue({ data: { uuid: 'v', status: 'ready', poster_url: 'new' } });
         const ctx = gallery.context({ scalecommerceVoApiService: { getVideo }, detailUuid: 'v', videos: [{ uuid: 'v', poster_url: 'old' }] });
-        const closed = ctx.onDetailClose(Promise.resolve());
+        const closed = ctx.onDetailClose({ job: Promise.resolve(), upload });
         await vi.runAllTimersAsync();
         await closed;
         return ctx;
     };
 
     it('the gallery refreshes the tile once the image is ready', async () => {
-        const ctx = await follow('processing', 'ready');
+        const ctx = await follow(true, 'failed', 'processing', 'ready');
         expect(ctx.videos[0].poster_url).toBe('new');
         expect(ctx.posterBust.v).toBe(1);
         expect(ctx.createNotificationError).not.toHaveBeenCalled();
     });
 
     it('and reports a failed one', async () => {
-        const ctx = await follow('failed');
+        const ctx = await follow(true, 'processing', 'failed');
         expect(ctx.createNotificationError).toHaveBeenCalledWith({ message: 'scalecommerce-vo.detail.posterFailed' });
+    });
+});
+
+describe('a picked frame (#124)', () => {
+    it('does not report an own image that failed earlier', async () => {
+        const getVideo = vi.fn().mockResolvedValue({ data: { uuid: 'v', poster: { custom_status: 'failed' } } });
+        const ctx = gallery.context({ scalecommerceVoApiService: { getVideo }, detailUuid: 'v', videos: [{ uuid: 'v' }] });
+        const closed = ctx.onDetailClose({ job: Promise.resolve(), upload: false });
+        await vi.runAllTimersAsync();
+        await closed;
+        expect(ctx.createNotificationError).not.toHaveBeenCalled();
+        expect(ctx.posterBust.v).toBe(1);
     });
 });
 
@@ -140,10 +152,21 @@ describe('a finished upload keeps the loaded pages (#124)', () => {
         expect(ctx.$emit).toHaveBeenCalledWith('upload-complete', 'new');
     });
 
+    it('does not bring a video back that was deleted while it was processed', async () => {
+        const { ctx } = await watch({}, (gone) => {
+            gone._deletedUuids = new Set(['new']);
+            gone.videos = gone.videos.filter((v) => v.uuid !== 'new');
+        });
+        expect(ctx.videos.map((v) => v.uuid)).toEqual(['a', 'b']);
+        expect(ctx.$emit).not.toHaveBeenCalledWith('upload-complete', 'new');
+    });
+
     it('does not add it to a filtered list or to another library', async () => {
         const filtered = await watch({ filter: { tags: ['x'], metadata: {} } });
         expect(filtered.ctx.videos).toHaveLength(2);
         const switched = await watch({}, (ctx) => { ctx.libraryId = 'l2'; ctx.videos = [{ uuid: 'z' }]; });
         expect(switched.ctx.videos).toEqual([{ uuid: 'z' }]);
+        // The numbers of the library are refreshed all the same.
+        expect(switched.ctx.$emit.mock.calls).toEqual([['library-changed'], ['library-changed']]);
     });
 });

@@ -566,10 +566,11 @@ Component.register('scalecommerce-vo-video-detail', {
         },
 
         // Remembers a running change of the preview image, so the gallery can follow it when the dialog closes.
-        _trackPoster(job) {
-            this._posterJob = job;
+        // `upload`: an own image that is still processed after the job itself has ended.
+        _trackPoster(job, upload = false) {
+            this._posterJob = { job, upload };
             return job.finally(() => {
-                if (this._posterJob === job) {
+                if (this._posterJob?.job === job) {
                     this._posterJob = null;
                 }
             });
@@ -618,7 +619,7 @@ Component.register('scalecommerce-vo-video-detail', {
         },
 
         async _uploadPoster(blob) {
-            await this._trackPoster(this._sendPoster(blob));
+            await this._trackPoster(this._sendPoster(blob), true);
         },
 
         async _sendPoster(blob) {

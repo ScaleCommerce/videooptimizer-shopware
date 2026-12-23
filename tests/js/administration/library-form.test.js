@@ -57,6 +57,27 @@ describe('saving a library never removes renditions unasked (#123)', () => {
         expect(service.updateLibrary).toHaveBeenCalledWith('l1', { name: 'Main', description: '', codec: 'h264' });
     });
 
+    it('keeps an option that somebody else added meanwhile', async () => {
+        const { ctx, service } = page([library({ resolutions: '1080p,720p' })]);
+        ctx.toggleResolution('720p');
+        service.getLibraries.mockResolvedValue({ data: [library({ resolutions: '1080p,720p,360p' })] });
+        await ctx.onSave();
+        expect(ctx.removedOptions).toEqual(['720p']);
+        await ctx.onConfirmLadderRemoval();
+
+        expect(service.updateLibrary.mock.calls[0][1].resolutions).toBe('1080p,360p');
+    });
+
+    it('does not save when the current state of the library cannot be read', async () => {
+        const { ctx, service } = page();
+        ctx.toggleResolution('360p');
+        service.getLibraries.mockRejectedValue(new Error('x'));
+        await ctx.onSave();
+        expect(service.updateLibrary).not.toHaveBeenCalled();
+        expect(ctx.createNotificationError).toHaveBeenCalled();
+        expect(ctx.isSaving).toBe(false);
+    });
+
     it('shows a library without stored resolutions as using all of them', async () => {
         const { ctx, service } = page([library({ resolutions: null })]);
         expect(ctx.selectedResolutions).toEqual(['1080p', '720p', '360p']);

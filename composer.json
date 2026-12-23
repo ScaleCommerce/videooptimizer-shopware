@@ -1,6 +1,6 @@
 {
     "name": "scalecommerce/videooptimizer-shopware",
-    "description": "Deliver fast, adaptive, CDN-hosted videos in Shopware with VideoOptimizer - a privacy-friendly alternative to YouTube, Vimeo and self-hosting.",
+    "description": "Cookie-free product videos for Shopware: adaptive streaming up to 4K over a CDN, hosted in the EU. The alternative to MP4 files and YouTube embeds.",
     "version": "2.4.9",
     "type": "shopware-platform-plugin",
     "license": "MIT",
@@ -26,8 +26,8 @@
             "en-GB": "VideoOptimizer"
         },
         "description": {
-            "de-DE": "Schnelle, adaptive Videos per CDN in Shopware ausspielen – mit VideoOptimizer statt YouTube, Vimeo oder Self-Hosting. Weniger Traffic, bessere Ladezeiten, DSGVO-freundlich.",
-            "en-GB": "Deliver fast, adaptive CDN-hosted videos in Shopware with VideoOptimizer instead of YouTube, Vimeo or self-hosting. Less server traffic, faster load times, full control, GDPR-friendly."
+            "de-DE": "Produktvideos ohne Cookies und Werbung: passende Qualität für jedes Gerät bis 4K, schnell per CDN, Hosting in der EU, DSGVO-konform. Die Alternative zu MP4-Datei und YouTube.",
+            "en-GB": "Product videos without cookies or ads: the right quality for every device up to 4K, fast CDN delivery, hosted in the EU, GDPR-compliant. The alternative to MP4 files and YouTube."
         },
         "manufacturerLink": {
             "de-DE": "https://videooptimizer.eu/",

@@ -201,18 +201,75 @@ describe('playback survives a rebuilt slider and scrolling (#125)', () => {
         expect(video.currentTime).toBe(12);
     });
 
-    it('holds the change of the viewport back while the video is in fullscreen', async () => {
+    // The endless slider puts a copy of the last slide in front of the first one.
+    const clone = slide.replace('tns-slide-active', 'tns-slide-cloned');
+
+    it.each([['before', clone + slide], ['after', slide + clone]])('a second rebuild continues at the newest position with a copy %s the slide', async (where, html) => {
         const el = slider();
         await flush();
+        el.innerHTML = html;
+        await flush();
+        const active = () => el.querySelector('.tns-slide-active');
+        active().querySelector('button').click();
+        await flush();
+        for (const time of [10, 60]) {
+            active().querySelector('video').currentTime = time;
+            el.innerHTML = html;
+            await flush();
+            const video = active().querySelector('video');
+            video.dispatchEvent(new Event('loadedmetadata'));
+            expect(video.currentTime).toBe(time);
+        }
+        const video = active().querySelector('video');
+        video.pause();
+        el.innerHTML = html;
+        await flush();
+        expect(el.querySelector('video')).toBeNull();
+    });
+
+    it('keeps the position when the slider is rebuilt again before the source has loaded', async () => {
+        const { el } = await run(false);
+        el.innerHTML = slide;
+        await flush();
+        const video = el.querySelector('video');
+        video.dispatchEvent(new Event('loadedmetadata'));
+        expect(video.currentTime).toBe(12);
+    });
+
+    it('a video in fullscreen is not paused when its slide leaves the window, but afterwards', async () => {
+        document.body.innerHTML = '<div class="slide"><video></video></div>';
+        const plugin = new ScalecommerceVoProductVideo(document.querySelector('.slide'));
+        const video = document.querySelector('video');
+        await video.play();
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: video });
+        observers[0].show(false);
+        expect(video.paused).toBe(false);
+
+        delete document.fullscreenElement;
+        document.dispatchEvent(new Event('fullscreenchange'));
+        await vi.advanceTimersByTimeAsync(600);
+        expect(video.paused).toBe(true);
+        vi.useRealTimers();
+        plugin.destroy();
+    });
+
+    it('holds the change of the viewport back while the video is in fullscreen', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        const el = slider();
+        await vi.advanceTimersByTimeAsync(0);
         const rebuild = vi.fn();
         document.addEventListener('Viewport/hasChanged', rebuild);
         Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: el.querySelector('button') });
-        document.dispatchEvent(new CustomEvent('Viewport/hasChanged'));
+        document.dispatchEvent(new CustomEvent('Viewport/hasChanged', { detail: { previousViewport: 'XS' } }));
         expect(rebuild).not.toHaveBeenCalled();
 
         Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null });
         document.dispatchEvent(new Event('fullscreenchange'));
+        await vi.advanceTimersByTimeAsync(600);
         expect(rebuild).toHaveBeenCalledTimes(1);
+        expect(rebuild.mock.calls[0][0].detail).toEqual({ previousViewport: 'XS' });
+        vi.useRealTimers();
         document.removeEventListener('Viewport/hasChanged', rebuild);
         delete document.fullscreenElement;
     });

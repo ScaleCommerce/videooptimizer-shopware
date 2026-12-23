@@ -9,10 +9,17 @@ const SURFACE = '[data-scalecommerce-vo-block]';
 // The slider of the product page and the one of the zoom modal.
 const SLIDER = '[data-gallery-slider], [data-modal-gallery-slider]';
 const VIEWPORT_CHANGED = 'Viewport/hasChanged';
-// The running plugin instances of each watched slider.
+// Longer than the debounce of the core's resize handler (200 ms).
+const VIEWPORT_SETTLE_MS = 500;
+// Per slider: its running plugin instances and the playback to continue ({ time, muted, volume, playing })
+// after the slide with the player was replaced.
 const watchedSliders = new WeakMap();
-// Playback to continue in a slide that replaced another one: { time, muted, volume, playing }.
-const resumeStates = new WeakMap();
+
+// The video is in fullscreen or picture-in-picture: it is watched although its slide may be out of view.
+const isDetached = (video) =>
+    video.webkitDisplayingFullscreen === true ||
+    document.pictureInPictureElement === video ||
+    document.fullscreenElement?.contains(video) === true;
 
 const startMissing = (name, elements) =>
     elements.map((element) => {
@@ -31,26 +38,25 @@ function watchSlider(slider, instance) {
         return;
     }
     if (watchedSliders.has(slider)) {
-        watchedSliders.get(slider).add(instance);
+        watchedSliders.get(slider).instances.add(instance);
         return;
     }
-    const instances = new Set([instance]);
-    watchedSliders.set(slider, instances);
+    const watched = { instances: new Set([instance]), resume: null };
+    watchedSliders.set(slider, watched);
     keepFullscreen(slider);
     new window.MutationObserver(async () => {
-        const gone = [...instances].filter(({ el }) => !slider.contains(el));
+        const gone = [...watched.instances].filter(
+            ({ el }) => !slider.contains(el)
+        );
         const states = gone.map((old) => old.playbackState()).filter(Boolean);
         gone.forEach((old) => {
-            instances.delete(old);
+            watched.instances.delete(old);
             old.destroy();
         });
-        const slides = [...slider.querySelectorAll(SLIDE)];
-        const state = states.find(({ playing }) => playing) ?? states[0];
-        if (state) {
-            slides
-                .filter((slide) => !slide.querySelector('video, iframe'))
-                .forEach((slide) => resumeStates.set(slide, state));
+        if (states.length) {
+            watched.resume = states.find(({ playing }) => playing) ?? states[0];
         }
+        const slides = [...slider.querySelectorAll(SLIDE)];
         await Promise.all([
             ...startMissing('ScalecommerceVoProductVideo', slides),
             ...startMissing(
@@ -58,7 +64,7 @@ function watchSlider(slider, instance) {
                 slides.flatMap((slide) => [...slide.querySelectorAll(SURFACE)])
             ),
         ]);
-        if (state?.playing) {
+        if (watched.resume?.playing) {
             slider
                 .querySelector(`.tns-slide-active ${SLIDE} [data-vo-action]`)
                 ?.click();
@@ -67,9 +73,11 @@ function watchSlider(slider, instance) {
 }
 
 // Rebuilding the slider would end the fullscreen of the video, e.g. when the phone is rotated: the
-// change of the viewport is passed on once the visitor leaves the fullscreen.
+// change of the viewport is passed on once the visitor leaves the fullscreen, unless the size changed
+// back by then and the core reports that itself.
 function keepFullscreen(slider) {
-    let held = false;
+    let held = null;
+    let timer = 0;
     const isFullscreen = () =>
         (document.fullscreenElement &&
             slider.contains(document.fullscreenElement)) ||
@@ -79,18 +87,23 @@ function keepFullscreen(slider) {
     document.addEventListener(
         VIEWPORT_CHANGED,
         (event) => {
-            if (isFullscreen()) {
-                held = true;
+            window.clearTimeout(timer);
+            held = isFullscreen() ? event : null;
+            if (held) {
                 event.stopImmediatePropagation();
             }
         },
         true
     );
     const release = () => {
-        if (held && !isFullscreen()) {
-            held = false;
-            document.dispatchEvent(new CustomEvent(VIEWPORT_CHANGED));
-        }
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+            if (held && !isFullscreen()) {
+                document.dispatchEvent(
+                    new CustomEvent(VIEWPORT_CHANGED, { detail: held.detail })
+                );
+            }
+        }, VIEWPORT_SETTLE_MS);
     };
     document.addEventListener('fullscreenchange', release);
     // iPhone: the video has its own fullscreen, and the event does not bubble.
@@ -130,30 +143,56 @@ export default class ScalecommerceVoProductVideo
         };
         this.el.addEventListener('play', this._onPlay, true);
         this.el.addEventListener('pause', this._onPause, true);
-        const slider = this.el.closest(SLIDER);
-        watchSlider(slider, this);
+        this._slider = this.el.closest(SLIDER);
+        watchSlider(this._slider, this);
+        // The slide may have left the view meanwhile: checked once the page is laid out again.
+        this._onDetachedEnd = () => {
+            window.clearTimeout(this._detachedTimer);
+            this._detachedTimer = window.setTimeout(() => {
+                if (this._inWindow === false) {
+                    this._stopVideo();
+                }
+            }, VIEWPORT_SETTLE_MS);
+        };
+        document.addEventListener('fullscreenchange', this._onDetachedEnd);
+        ['webkitendfullscreen', 'leavepictureinpicture'].forEach((name) =>
+            this.el.addEventListener(name, this._onDetachedEnd, true)
+        );
 
         if (typeof window.IntersectionObserver !== 'function') {
             return;
         }
         this.observers = [
-            this._observe(null, () => this._stopVideo()),
-            this._observe(slider, (left) => this._stopFrame(left)),
+            this._observe(null, (visible) => {
+                this._inWindow = visible;
+                if (!visible) {
+                    this._stopVideo();
+                }
+            }),
+            // The gallery around the slide; with a single image there is no slider.
+            this._observe(
+                this.el.closest(
+                    `${SLIDER}, .gallery-slider-single-image, .modal`
+                ),
+                (visible, left) => {
+                    if (!visible) {
+                        this._stopFrame(left);
+                    }
+                }
+            ),
         ];
     }
 
-    // Calls onHidden(left) while less than half of the slide is visible in `root` (null: the window);
+    // Calls onChange(visible, left): at least half of the slide is visible in `root` (null: the window),
     // `left`: it was in view until now.
-    _observe(root, onHidden) {
+    _observe(root, onChange) {
         let wasVisible = false;
         const observer = new window.IntersectionObserver(
             (entries) =>
                 entries.forEach((entry) => {
                     const visible =
                         entry.isIntersecting && entry.intersectionRatio >= 0.5;
-                    if (!visible) {
-                        onHidden(wasVisible);
-                    }
+                    onChange(visible, wasVisible && !visible);
                     wasVisible = visible;
                 }),
             { root, threshold: [0, 0.5] }
@@ -167,35 +206,40 @@ export default class ScalecommerceVoProductVideo
     playbackState() {
         const video = this.el.querySelector('video');
         if (!video) {
-            return resumeStates.get(this.el) ?? null;
+            return null;
         }
-        const time = video.currentTime || 0;
         return {
-            time,
+            // Not applied yet: the source of the player is still loading.
+            time: this._seekTo ?? (video.currentTime || 0),
             muted: video.muted,
             volume: video.volume,
             playing:
                 this._playing === true ||
                 // Still loading after the visitor's click.
-                (time === 0 && video.autoplay && !isUserPaused(video)),
+                (this._playing === undefined &&
+                    video.autoplay &&
+                    !isUserPaused(video)),
         };
     }
 
     // After the click that built the player: continues where the replaced slide was.
     _resume() {
-        const state = resumeStates.get(this.el);
+        const watched = watchedSliders.get(this._slider);
+        const state = watched?.resume;
         const video = this.el.querySelector('video');
         if (!state || !video) {
             return;
         }
-        resumeStates.delete(this.el);
+        watched.resume = null;
         video.muted = state.muted;
         video.volume = state.volume;
         if (state.time > 0) {
+            this._seekTo = state.time;
             video.addEventListener(
                 'loadedmetadata',
                 () => {
                     video.currentTime = state.time;
+                    this._seekTo = null;
                 },
                 { once: true }
             );
@@ -204,7 +248,7 @@ export default class ScalecommerceVoProductVideo
 
     _stopVideo() {
         const video = this.el.querySelector('video');
-        if (video) {
+        if (video && !isDetached(video)) {
             // Also while the source is still loading: it would start in the hidden slide otherwise.
             video.setAttribute(USER_PAUSED_ATTRIBUTE, '');
             video.autoplay = false;
@@ -216,7 +260,7 @@ export default class ScalecommerceVoProductVideo
 
     _stopFrame(left) {
         const frame = this.el.querySelector('iframe');
-        if (frame) {
+        if (frame && document.fullscreenElement !== frame) {
             try {
                 const url = new URL(
                     frame.getAttribute('src'),
@@ -235,6 +279,11 @@ export default class ScalecommerceVoProductVideo
     }
 
     destroy() {
+        window.clearTimeout(this._detachedTimer);
+        document.removeEventListener('fullscreenchange', this._onDetachedEnd);
+        ['webkitendfullscreen', 'leavepictureinpicture'].forEach((name) =>
+            this.el.removeEventListener(name, this._onDetachedEnd, true)
+        );
         this.el.removeEventListener('click', this._onCapture, true);
         this.el.removeEventListener('click', this._onClick);
         this.el.removeEventListener('play', this._onPlay, true);

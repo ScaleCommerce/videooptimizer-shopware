@@ -113,7 +113,7 @@
                     :title="$t('scalecommerce-vo.library.reprocessConfirmTitle')"
                     @modal-close="confirmReprocessLibrary = false">
                     <p>{{ $t('scalecommerce-vo.library.reprocessConfirmText', { name: activeLibrary ? activeLibrary.name : '' }) }}</p>
-                    <mt-checkbox
+                    <scalecommerce-vo-checkbox
                         :label="$tc('scalecommerce-vo.library.reprocessForce')"
                         :model-value="forceReprocess"
                         @update:model-value="forceReprocess = $event" />
@@ -177,7 +177,7 @@
                             <span class="scalecommerce-vo-list__ladder-label">{{ $tc('scalecommerce-vo.library.codecs') }}</span>
                             <div class="scalecommerce-vo-list__ladder-options">
                                 <div v-for="option in encodings.codecs" :key="option.key" class="scalecommerce-vo-list__option">
-                                    <mt-checkbox
+                                    <scalecommerce-vo-checkbox
                                         :label="optionLabel(option)"
                                         :model-value="selectedCodecs.includes(option.key)"
                                         :disabled="!canEditForm || optionDisabled(option, 'codecs')"
@@ -193,7 +193,7 @@
                             <span class="scalecommerce-vo-list__ladder-label">{{ $tc('scalecommerce-vo.library.resolutions') }}</span>
                             <div class="scalecommerce-vo-list__ladder-options">
                                 <div v-for="option in encodings.resolutions" :key="option.key" class="scalecommerce-vo-list__option">
-                                    <mt-checkbox
+                                    <scalecommerce-vo-checkbox
                                         :label="optionLabel(option)"
                                         :model-value="selectedResolutions.includes(option.key)"
                                         :disabled="!canEditForm || optionDisabled(option, 'resolutions')"
@@ -235,7 +235,7 @@
 
             <template v-if="!apiBlocked && mode !== 'create' && selectedLibraryId">
                 {% block scalecommerce_vo_list_videos %}
-                <scalecommerce-vo-video-gallery v-show="activeTab === 'videos'" :library-id="galleryLibraryId" mode="manage" @deleted="refreshLibraryNumbers" @upload-complete="refreshLibraryNumbers" />
+                <scalecommerce-vo-video-gallery v-show="activeTab === 'videos'" :library-id="galleryLibraryId" mode="manage" @deleted="refreshLibraryNumbers" @library-changed="refreshLibraryNumbers" />
                 {% endblock %}
 
                 {% block scalecommerce_vo_list_subtitle_languages %}

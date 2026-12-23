@@ -28,7 +28,13 @@ Component.register('scalecommerce-vo-video-gallery', {
         readonly: { type: Boolean, required: false, default: false },
     },
 
-    emits: ['select', 'upload-complete', 'renamed', 'deleted'],
+    emits: [
+        'select',
+        'upload-complete',
+        'library-changed',
+        'renamed',
+        'deleted',
+    ],
 
     data() {
         return {
@@ -337,13 +343,15 @@ Component.register('scalecommerce-vo-video-gallery', {
             const uuid = this.detailUuid;
             this.detailUuid = null;
             if (uuid && posterJob) {
-                await posterJob;
-                await this._followPoster(uuid);
+                await posterJob.job;
+                await this._followPoster(uuid, posterJob.upload);
             }
         },
 
         // Waits until the new preview image is processed (up to about a minute), then refreshes the tile.
-        async _followPoster(uuid) {
+        async _followPoster(uuid, upload) {
+            // The status of an earlier own image is still reported at first.
+            let sawProcessing = false;
             for (let attempt = 0; attempt < 20; attempt += 1) {
                 await new Promise((resolve) => {
                     window.setTimeout(resolve, 3000);
@@ -356,10 +364,14 @@ Component.register('scalecommerce-vo-video-gallery', {
                         await this.scalecommerceVoApiService.getVideo(uuid);
                     const status = (response.data ?? response).poster
                         ?.custom_status;
-                    if (status === 'processing') {
+                    if (upload && status === 'processing') {
+                        sawProcessing = true;
                         continue;
                     }
-                    if (status === 'failed') {
+                    if (upload && !sawProcessing && attempt < 2) {
+                        continue;
+                    }
+                    if (upload && status === 'failed') {
                         this.createNotificationError({
                             message: this.$tc(
                                 'scalecommerce-vo.detail.posterFailed'
@@ -399,7 +411,11 @@ Component.register('scalecommerce-vo-video-gallery', {
         // one goes to the front, unless a filter is set (the server decides what matches) or the library
         // was switched.
         _upsertVideo(video, libraryId) {
-            if (!video?.uuid || libraryId !== this.libraryId) {
+            if (
+                !video?.uuid ||
+                libraryId !== this.libraryId ||
+                this._deletedUuids?.has(video.uuid)
+            ) {
                 return;
             }
             if (this.videos.some((entry) => entry.uuid === video.uuid)) {
@@ -527,9 +543,11 @@ Component.register('scalecommerce-vo-video-gallery', {
                     // The polling below adds the tile.
                 }
             }
+            this.$emit('library-changed');
             if (!(await this._pollUntilReady(uuid, libraryId))) {
                 return;
             }
+            this.$emit('library-changed');
             if (
                 context &&
                 (this.selectedUuid !== context.selectedUuid ||
@@ -641,14 +659,14 @@ Component.register('scalecommerce-vo-video-gallery', {
                 await new Promise((resolve) => {
                     window.setTimeout(resolve, attempt < 12 ? 5000 : 15000);
                 });
-                if (this._unmounted) {
+                if (this._unmounted || this._deletedUuids?.has(uuid)) {
                     return false;
                 }
                 try {
                     const response =
                         await this.scalecommerceVoApiService.getVideo(uuid);
                     const video = response.data ?? response;
-                    if (this._unmounted) {
+                    if (this._unmounted || this._deletedUuids?.has(uuid)) {
                         return false;
                     }
                     this._upsertVideo(video, libraryId);
@@ -747,6 +765,8 @@ Component.register('scalecommerce-vo-video-gallery', {
             this.deletingUuid = video.uuid;
             try {
                 await this.scalecommerceVoApiService.deleteVideo(video.uuid);
+                // A running status poll must not bring the tile back.
+                (this._deletedUuids ??= new Set()).add(video.uuid);
                 this.videos = this.videos.filter(
                     (entry) => entry.uuid !== video.uuid
                 );
