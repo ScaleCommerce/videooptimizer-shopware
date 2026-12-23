@@ -19,6 +19,7 @@ class ProductVideoStruct extends Struct
          */
         protected array $embed,
         protected string $title,
+        protected bool $first = false,
     ) {
     }
 
@@ -48,6 +49,19 @@ class ProductVideoStruct extends Struct
     public function getTitle(): string
     {
         return $this->title;
+    }
+
+    /**
+     * The video is the first slide: its poster is in view at once and not loaded lazily.
+     */
+    public function isFirst(): bool
+    {
+        return $this->first;
+    }
+
+    public function setFirst(bool $first): void
+    {
+        $this->first = $first;
     }
 
     public function getApiAlias(): string

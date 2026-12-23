@@ -409,7 +409,12 @@
             "fromDefaultLanguage": "Aus der Standardsprache übernommen. Wähle ein Video, um es für diese Sprache zu ersetzen.",
             "off": "Das Video ist für diese Sprache ausgeschaltet.",
             "turnOff": "Für diese Sprache ausschalten",
-            "inheritAgain": "Geerbtes Video wieder verwenden"
+            "inheritAgain": "Geerbtes Video wieder verwenden",
+            "position": "Position in der Bildergalerie",
+            "positionHelp": "Gilt für die Galerie auf der Produktdetailseite. Hat das Produkt weniger Bilder, wird das Video als letztes gezeigt.",
+            "positionFirst": "Als Erstes",
+            "positionAfter": "Nach Bild {image}",
+            "positionLast": "Als Letztes"
         }
     },
     "sw-privileges": {

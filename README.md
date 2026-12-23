@@ -301,10 +301,13 @@ video covers the area; portrait formats are limited to 420 px); a focal point (X
 view, it is pinned bottom right (screens from 600 px) with a close button; Escape unpins, scrolling back too.
 
 **Product video.** On the product detail page in the administration, the card "VideoOptimizer video" chooses a
-video (variants inherit the main product's and can replace it). It appears as the last slide of the product image
-gallery (poster in the thumbnail strip); a click plays it in place with sound and it stops when the visitor
-switches slides. The player (native or hosted embed) is the plugin setting "Product video player". The choice is
-stored in the product's custom fields `scalecommerce_vo_product_video` / `scalecommerce_vo_product_video_library`.
+video (variants inherit the main product's and can replace it). It appears as a slide of the product image gallery
+(poster in the thumbnail strip): last by default, or first or after a certain image with "Position in the image
+gallery". A click plays it in place with sound, also in the zoom modal, and it stops when the visitor switches
+slides or closes the modal. The player (native or hosted embed) is the plugin setting "Product video player". The
+choice is stored in the product's custom fields `scalecommerce_vo_product_video`,
+`scalecommerce_vo_product_video_library` and `scalecommerce_vo_product_video_position` (slide counted from 1; 0 or
+empty: last). Listings, search and cart keep showing the product's cover image.
 In another content language the card shows the default language's video (marked as inherited) and offers
 "Off for this language", stored as an empty value that wins over the default language.
 

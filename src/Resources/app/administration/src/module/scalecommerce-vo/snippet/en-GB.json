@@ -409,7 +409,12 @@
             "fromDefaultLanguage": "Inherited from the default language. Choose a video to replace it for this language.",
             "off": "The video is switched off for this language.",
             "turnOff": "Off for this language",
-            "inheritAgain": "Use the inherited video again"
+            "inheritAgain": "Use the inherited video again",
+            "position": "Position in the image gallery",
+            "positionHelp": "Applies to the gallery on the product page. With fewer images the video is shown last.",
+            "positionFirst": "First",
+            "positionAfter": "After image {image}",
+            "positionLast": "Last"
         }
     },
     "sw-privileges": {

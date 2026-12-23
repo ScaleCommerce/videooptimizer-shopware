@@ -2,14 +2,15 @@
 
 namespace ScaleCommerce\VideoOptimizer\Subscriber;
 
+use ScaleCommerce\VideoOptimizer\DataResolver\Struct\ProductVideoStruct;
 use ScaleCommerce\VideoOptimizer\Service\ProductVideoSlide;
 use Shopware\Core\Content\Cms\SalesChannel\Struct\ImageSliderStruct;
 use Shopware\Storefront\Page\Product\ProductPageLoadedEvent;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
- * Appends the video of the product (and of the selected variant, which inherits the parent's) as the
- * last slide to the image gallery of the product detail page.
+ * Adds the video of the product (and of the selected variant, which inherits the parent's) as a slide to
+ * the image gallery of the product detail page: at the position chosen for the product, else as the last one.
  */
 class ProductVideoSubscriber implements EventSubscriberInterface
 {
@@ -48,17 +49,23 @@ class ProductVideoSubscriber implements EventSubscriberInterface
         }
 
         $customFields = $page->getProduct()->getTranslation('customFields');
-        $item = $this->slide->create(is_array($customFields) ? $customFields : null);
+        $customFields = is_array($customFields) ? $customFields : null;
+        $item = $this->slide->create($customFields);
         if ($item === null) {
             return;
         }
         // The JSON-LD is rendered once by the page template, not by the (cloned) gallery slides.
+        $position = $this->slide->position($customFields);
         $extension = $item->getMedia()?->getExtension(ProductVideoSlide::EXTENSION);
-        if ($extension !== null) {
+        if ($extension instanceof ProductVideoStruct) {
+            $extension->setFirst($position === 1);
             $page->addExtension(self::PAGE_EXTENSION, $extension);
         }
         foreach ($galleries as $gallery) {
-            $gallery->addSliderItem(clone $item);
+            $items = array_values($gallery->getSliderItems() ?? []);
+            // Past the last image the video is simply the last slide.
+            array_splice($items, $position === null ? \count($items) : $position - 1, 0, [clone $item]);
+            $gallery->setSliderItems($items);
         }
     }
 }

@@ -8,6 +8,22 @@
     }
 }
 
+// In the zoom modal the player is as large as the slide allows in both directions, keeping its ratio.
+.image-zoom-container > .scalecommerce-vo-gallery-video--zoom {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    outline: 0;
+    container-type: size;
+
+    .scalecommerce-vo-surface {
+        flex: none;
+        width: #{'min(100cqw, 1280px, calc(100cqh * (var(--scvo-aspect, 16 / 9))))'};
+    }
+}
+
 .gallery-slider-thumbnails-item-inner .scalecommerce-vo-gallery-thumb {
     width: 100%;
     height: 100%;

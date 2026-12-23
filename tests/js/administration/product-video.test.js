@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
     FIELD,
     FIELD_LIBRARY,
+    FIELD_POSITION,
+    POSITION_LAST,
+    positionChoices,
     productVideo,
+    resolvePosition,
     resolveProductVideo,
     withProductVideo,
 } from '../../../src/Resources/app/administration/src/helper/product-video.js';
@@ -17,16 +21,16 @@ describe('product video (#48)', () => {
     });
 
     it('sets the video and keeps other custom fields', () => {
-        expect(withProductVideo({ other: 1 }, { uuid: 'v1', libraryId: 'l1' })).toEqual({ other: 1, [FIELD]: 'v1', [FIELD_LIBRARY]: 'l1' });
-        expect(withProductVideo(null, { uuid: 'v1' })).toEqual({ [FIELD]: 'v1', [FIELD_LIBRARY]: null });
+        expect(withProductVideo({ other: 1 }, { uuid: 'v1', libraryId: 'l1' })).toEqual({ other: 1, [FIELD]: 'v1', [FIELD_LIBRARY]: 'l1', [FIELD_POSITION]: 0 });
+        expect(withProductVideo(null, { uuid: 'v1' })).toEqual({ [FIELD]: 'v1', [FIELD_LIBRARY]: null, [FIELD_POSITION]: 0 });
     });
 
     it('clears with null so the save overwrites the stored value', () => {
-        expect(withProductVideo({ other: 1, [FIELD]: 'v1' }, {})).toEqual({ other: 1, [FIELD]: null, [FIELD_LIBRARY]: null });
+        expect(withProductVideo({ other: 1, [FIELD]: 'v1' }, {})).toEqual({ other: 1, [FIELD]: null, [FIELD_LIBRARY]: null, [FIELD_POSITION]: null });
     });
 
     it('keeps the library when only the video is cleared (library change)', () => {
-        expect(withProductVideo({}, { uuid: null, libraryId: 'l2' })).toEqual({ [FIELD]: null, [FIELD_LIBRARY]: 'l2' });
+        expect(withProductVideo({}, { uuid: null, libraryId: 'l2' })).toEqual({ [FIELD]: null, [FIELD_LIBRARY]: 'l2', [FIELD_POSITION]: null });
     });
 });
 
@@ -89,7 +93,40 @@ describe('product video per language (#61)', () => {
     });
 
     it('stores "off" as an empty string and keeps the library', () => {
-        expect(withProductVideo({ other: 1 }, { off: true, libraryId: 'l1' })).toEqual({ other: 1, [FIELD]: '', [FIELD_LIBRARY]: 'l1' });
+        expect(withProductVideo({ other: 1 }, { off: true, libraryId: 'l1' })).toEqual({ other: 1, [FIELD]: '', [FIELD_LIBRARY]: 'l1', [FIELD_POSITION]: null });
         expect(withProductVideo({}, {})[FIELD]).toBeNull();
+    });
+});
+
+describe('position of the product video in the gallery (#122)', () => {
+    const at = (position, extra = {}) => ({ customFields: { [FIELD_POSITION]: position }, ...extra });
+
+    it('is last without a stored or with an unusable value', () => {
+        for (const value of [undefined, null, '', 0, -1, 1.5, 'x']) {
+            expect(resolvePosition(at(value))).toBe(POSITION_LAST);
+        }
+        expect(resolvePosition(at(2))).toBe(2);
+        expect(resolvePosition(at('2'))).toBe(2);
+    });
+
+    it('is inherited like every custom field, and an own "last" wins over an inherited position', () => {
+        const variant = (position) => at(position, { parentId: 'p' });
+        expect(resolvePosition(variant(null), at(1))).toBe(1);
+        expect(resolvePosition(variant(0), at(1))).toBe(POSITION_LAST);
+        expect(resolvePosition(at(null), null, { product: { [FIELD_POSITION]: 3 } })).toBe(3);
+        expect(resolvePosition(variant(null), at(2), { product: { [FIELD_POSITION]: 3 } })).toBe(2);
+    });
+
+    it('is stored only together with a video', () => {
+        expect(withProductVideo({}, { uuid: 'v1', position: 1 })[FIELD_POSITION]).toBe(1);
+        expect(withProductVideo({ [FIELD_POSITION]: 1 }, { position: 2 })[FIELD_POSITION]).toBeNull();
+        expect(withProductVideo({ [FIELD_POSITION]: 1 }, { off: true })[FIELD_POSITION]).toBeNull();
+    });
+
+    it('offers last, first and the places between the images, and keeps a stored one beyond them', () => {
+        expect(positionChoices(0)).toEqual([0]);
+        expect(positionChoices(1)).toEqual([0, 1]);
+        expect(positionChoices(3, 2)).toEqual([0, 1, 2, 3]);
+        expect(positionChoices(2, 5)).toEqual([0, 1, 2, 5]);
     });
 });

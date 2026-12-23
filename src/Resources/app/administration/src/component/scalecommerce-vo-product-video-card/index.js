@@ -5,7 +5,11 @@ import libraryLoader from '../../mixin/scalecommerce-vo-library-loader';
 import {
     FIELD,
     FIELD_LIBRARY,
+    FIELD_POSITION,
+    POSITION_LAST,
+    positionChoices,
     productVideo,
+    resolvePosition,
     resolveProductVideo,
     withProductVideo,
 } from '../../helper/product-video';
@@ -49,6 +53,35 @@ Shopware.Component.register('scalecommerce-vo-product-video-card', {
                 this.parentProduct,
                 this.isDefaultLanguage ? null : this.defaultFields
             );
+        },
+        position() {
+            return resolvePosition(
+                this.product,
+                this.parentProduct,
+                this.isDefaultLanguage ? null : this.defaultFields
+            );
+        },
+        positionOptions() {
+            // A variant without own images shows the main product's.
+            const images =
+                this.product?.media?.length ||
+                this.parentProduct?.media?.length ||
+                0;
+            return positionChoices(images, this.position).map((position) => ({
+                value: position,
+                label:
+                    position === POSITION_LAST
+                        ? this.$tc('scalecommerce-vo.productVideo.positionLast')
+                        : position === 1
+                          ? this.$tc(
+                                'scalecommerce-vo.productVideo.positionFirst'
+                            )
+                          : this.$tc(
+                                'scalecommerce-vo.productVideo.positionAfter',
+                                0,
+                                { image: position - 1 }
+                            ),
+            }));
         },
         isInherited() {
             return this.shown.source === 'parent';
@@ -228,8 +261,18 @@ Shopware.Component.register('scalecommerce-vo-product-video-card', {
             this.browseLibraryId = libraryId || null;
         },
         onVideoSelect(uuid) {
-            this.update({ uuid, libraryId: this.selectedLibraryId });
+            this.update({
+                uuid,
+                libraryId: this.selectedLibraryId,
+                position: this.position,
+            });
             this.pickerOpen = false;
+        },
+        // The position belongs to the video: an inherited video keeps its own place.
+        onPositionChange(position) {
+            if (this.own.uuid) {
+                this.update({ ...this.own, position });
+            }
         },
         // Clears the own value: the default language's or the main product's video shows again.
         onRemove() {
@@ -242,4 +285,4 @@ Shopware.Component.register('scalecommerce-vo-product-video-card', {
     },
 });
 
-export { FIELD, FIELD_LIBRARY };
+export { FIELD, FIELD_LIBRARY, FIELD_POSITION };

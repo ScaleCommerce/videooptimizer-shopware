@@ -2,6 +2,22 @@
 
 All notable changes to this package. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Upgrade
+- The storefront and administration bundles changed: run `bin/console assets:install` and `bin/console theme:compile`, then hard-reload the administration ([#122](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/122))
+- Themes that override `storefront/utilities/video.html.twig` need to take over the new zoom modal branch to play the video there ([#122](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/122))
+
+### Added
+- Product video card: "Position in the image gallery" (first, after image n, last), stored in the custom field `scalecommerce_vo_product_video_position`; without a value the video stays the last slide ([#122](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/122))
+- Product video plays in the zoom modal of the image gallery instead of showing its poster only ([#122](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/122))
+
+### Changed
+- A product video that is the first slide loads its poster eagerly ([#122](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/122))
+
+### Fixed
+- Product image gallery: the play button of the slide copies the slider makes after a resize did nothing ([#122](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/122))
+
 ## [2.4.9] - 2026-12-16
 
 ### Upgrade

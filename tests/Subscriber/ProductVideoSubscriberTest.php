@@ -46,6 +46,45 @@ class ProductVideoSubscriberTest extends TestCase
         static::assertNotNull($items[1]->getMedia()->getExtension(ProductVideoSlide::EXTENSION));
     }
 
+    /**
+     * @return iterable<string, array{mixed, int, bool}>
+     */
+    public static function positions(): iterable
+    {
+        yield 'first' => [1, 0, true];
+        yield 'after the first image' => [2, 1, false];
+        yield 'as a string' => ['2', 1, false];
+        yield 'past the last image' => [9, 3, false];
+        yield 'last on purpose' => [0, 3, false];
+        yield 'none stored' => [null, 3, false];
+        yield 'negative' => [-1, 3, false];
+        yield 'not a number' => [['x'], 3, false];
+    }
+
+    /**
+     * #122: like an MP4 among the product's media the video can be any slide, also the first.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('positions')]
+    public function testTheVideoTakesTheChosenPosition(mixed $position, int $expected, bool $first): void
+    {
+        $gallery = $this->gallery(3);
+        $this->handle($this->event([$gallery], [ProductVideoSlide::FIELD => 'vid-1', ProductVideoSlide::FIELD_POSITION => $position]));
+
+        $items = $gallery->getSliderItems();
+        static::assertCount(4, $items);
+        $video = $items[$expected]->getMedia()->getExtension(ProductVideoSlide::EXTENSION);
+        static::assertInstanceOf(ProductVideoStruct::class, $video);
+        static::assertSame($first, $video->isFirst());
+    }
+
+    public function testTheVideoIsTheOnlySlideOfAProductWithoutImages(): void
+    {
+        $gallery = $this->gallery(0);
+        $this->handle($this->event([$gallery], [ProductVideoSlide::FIELD => 'vid-1', ProductVideoSlide::FIELD_POSITION => 3]));
+
+        static::assertCount(1, $gallery->getSliderItems());
+    }
+
     public function testHandsTheVideoToThePageOnceForTheJsonLd(): void
     {
         $event = $this->event([$this->gallery(), $this->gallery()], [ProductVideoSlide::FIELD => 'vid-1']);
@@ -110,16 +149,18 @@ class ProductVideoSubscriberTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
-    private function gallery(): ImageSliderStruct
+    private function gallery(int $images = 1): ImageSliderStruct
     {
-        $media = new MediaEntity();
-        $media->setId('m1');
-        $media->setUniqueIdentifier('m1');
-        $media->setMediaType(new ImageType());
-        $item = new ImageSliderItemStruct();
-        $item->setMedia($media);
         $gallery = new ImageSliderStruct();
-        $gallery->setSliderItems([$item]);
+        for ($i = 1; $i <= $images; ++$i) {
+            $media = new MediaEntity();
+            $media->setId('m' . $i);
+            $media->setUniqueIdentifier('m' . $i);
+            $media->setMediaType(new ImageType());
+            $item = new ImageSliderItemStruct();
+            $item->setMedia($media);
+            $gallery->addSliderItem($item);
+        }
 
         return $gallery;
     }

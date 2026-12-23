@@ -2,14 +2,13 @@
 {% import "@ScaleVideoOptimizer/storefront/element/_scalecommerce-vo-surface.html.twig" as vo %}
 
 {# The video of a product (ProductVideoSlide) sits in the product image gallery as a media item of type video;
-   the gallery renders it through this utility: poster + play button in the slide, the poster in the
-   thumbnail strip and the zoom modal. The slide renders no JSON-LD (the slider clones slides): the product
+   the gallery renders it through this utility: poster + play button in the slide and in the zoom modal, the
+   poster in the thumbnail strip. The slide renders no JSON-LD (the slider clones slides): the product
    page template outputs it once. Every other video is rendered by the core template. #}
 {% block video_utility %}
     {% set scvoVideo = media.extensions.scalecommerceVoVideo ?? null %}
     {% if scvoVideo %}
-        {# The thumbnail switches the slide and the zoom modal shows the poster as the slide image: both are
-           named after the video title, else the product name (as the core does for images without alt; 6.6 passes an empty fallbackImageTitle). #}
+        {# The thumbnail switches the slide: it is named after the video title, else the product name (as the core does for images without alt; 6.6 passes an empty fallbackImageTitle). #}
         {% set scvoAltName = scvoVideo.title ?: ((fallbackImageTitle ?? '') ?: (page.product.translated.name ?? '')) %}
         {% set scvoAlt = scvoAltName ? 'scalecommerce-vo.storefront.galleryVideoAlt'|trans({ '%name%': scvoAltName }) : 'scalecommerce-vo.storefront.video'|trans %}
         {% set scvoClass = attributes.class ?? '' %}
@@ -18,11 +17,16 @@
         {% set scvoPoster = scvoVideo.embed.poster ?? null %}
         {% if 'gallery-slider-thumbnails-image' in scvoClass %}
             {% if scvoPoster %}<span class="scalecommerce-vo-gallery-thumbwrap"><img class="{{ scvoClass }} scalecommerce-vo-gallery-thumb" src="{{ scvoPoster }}" alt="{{ scvoAlt }}" loading="eager" decoding="async"><span class="scalecommerce-vo-gallery-thumbwrap__play" aria-hidden="true">▶</span></span>{% endif %}
+        {% elseif 'img-fluid' not in scvoClass and 'gallery-slider-image' in scvoClass %}
+            {# The zoom modal. It looks up the slide to focus by the position of its .gallery-slider-image elements, so the player keeps that class. #}
+            <div class="gallery-slider-image scalecommerce-vo-gallery-video scalecommerce-vo-gallery-video--zoom" tabindex="-1" data-scalecommerce-vo-gallery-video="true">
+                {{ vo.surface(scvoVideo.embed, 'facade', scvoVideo.playerMode, scvoVideo.embedUrl, scvoTitle, { posterSizes: '(min-width: 1280px) 1280px, 100vw', sound: true, jsonLd: false }) }}
+            </div>
         {% elseif 'img-fluid' not in scvoClass %}
             {% if scvoPoster %}<img class="{{ scvoClass }}" src="{{ scvoPoster }}" alt="{{ scvoAlt }}" loading="lazy" decoding="async">{% endif %}
         {% else %}
             <div class="scalecommerce-vo-gallery-video" data-scalecommerce-vo-gallery-video="true">
-                {{ vo.surface(scvoVideo.embed, 'facade', scvoVideo.playerMode, scvoVideo.embedUrl, scvoTitle, { posterSizes: '(min-width: 992px) 50vw, 100vw', sound: true, jsonLd: false }) }}
+                {{ vo.surface(scvoVideo.embed, 'facade', scvoVideo.playerMode, scvoVideo.embedUrl, scvoTitle, { posterSizes: '(min-width: 992px) 50vw, 100vw', sound: true, jsonLd: false, posterEager: scvoVideo.first }) }}
             </div>
         {% endif %}
     {% else %}
