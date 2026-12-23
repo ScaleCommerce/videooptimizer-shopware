@@ -26,6 +26,7 @@ export async function loadComponent(importComponent) {
                 ...(definition.data?.call({}) ?? {}),
                 $emit: vi.fn(),
                 $tc: (key) => key,
+                $t: (key) => key,
                 $refs: {},
                 createNotificationError: vi.fn(),
                 createNotificationInfo: vi.fn(),

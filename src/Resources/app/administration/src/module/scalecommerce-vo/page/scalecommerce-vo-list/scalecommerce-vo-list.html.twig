@@ -81,6 +81,7 @@
                     :title="$tc('scalecommerce-vo.library.ladderRemovalTitle')"
                     @modal-close="confirmLadderRemoval = false">
                     <p>{{ $t('scalecommerce-vo.library.ladderRemovalText', { options: removedOptions.join(', ') }) }}</p>
+                    <p v-if="usesAllResolutions && resolutionsChanged">{{ $tc('scalecommerce-vo.library.ladderRemovalAll') }}</p>
                     <template #modal-footer>
                         <mt-button size="small" variant="secondary" @click="confirmLadderRemoval = false">
                             {{ $tc('scalecommerce-vo.library.cancel') }}
