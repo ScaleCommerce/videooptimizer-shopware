@@ -64,10 +64,16 @@ function watchSlider(slider, instance) {
                 slides.flatMap((slide) => [...slide.querySelectorAll(SURFACE)])
             ),
         ]);
-        if (watched.resume?.playing) {
-            slider
-                .querySelector(`.tns-slide-active ${SLIDE} [data-vo-action]`)
-                ?.click();
+        // Only right after the rebuild: a slide reached later waits for the visitor's click.
+        if (states.length && watched.resume?.playing) {
+            const button = slider.querySelector(
+                `.tns-slide-active ${SLIDE} [data-vo-action]`
+            );
+            if (button) {
+                button.click();
+            } else {
+                watched.resume.playing = false;
+            }
         }
     }).observe(slider, { childList: true, subtree: true });
 }
@@ -210,7 +216,7 @@ export default class ScalecommerceVoProductVideo
         }
         return {
             // Not applied yet: the source of the player is still loading.
-            time: this._seekTo ?? (video.currentTime || 0),
+            time: video.ended ? 0 : (this._seekTo ?? (video.currentTime || 0)),
             muted: video.muted,
             volume: video.volume,
             playing:

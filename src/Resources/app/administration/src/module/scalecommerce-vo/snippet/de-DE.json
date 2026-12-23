@@ -15,6 +15,7 @@
             "genericError": "VideoOptimizer-Anfrage fehlgeschlagen"
         },
         "library": {
+            "notFound": "Die Bibliothek wurde nicht gefunden. Bitte die Seite neu laden.",
             "title": "Bibliothek",
             "basicDataTitle": "Stammdaten",
             "encodingTitle": "Encoding-Leiter",

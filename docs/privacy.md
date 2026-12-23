@@ -22,7 +22,8 @@ Like every image or video from a CDN, a video request transmits the visitor's IP
 delivery network. Name VideoOptimizer in your privacy policy. The cookies that Shopware itself sets are not affected by
 the plugin.
 
-If you want nothing at all to be stored, keep the default **native player**.
+If you want nothing at all to be stored, keep the default **native player** and give every video list a detail page: a
+video list without one opens the hosted player.
 
 ## What the shop server sends
 

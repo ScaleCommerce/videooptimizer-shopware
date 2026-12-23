@@ -227,6 +227,31 @@ describe('playback survives a rebuilt slider and scrolling (#125)', () => {
         expect(el.querySelector('video')).toBeNull();
     });
 
+    it('does not start by itself when the video slide is reached long after the rebuild', async () => {
+        const { el } = await run(false);
+        el.innerHTML = slide.replace('tns-slide-active', '');
+        await flush();
+        el.firstElementChild.classList.add('tns-slide-active');
+        el.append(document.createElement('span'));
+        await flush();
+        expect(el.querySelector('video')).toBeNull();
+    });
+
+    it('starts a video that has ended from the beginning', async () => {
+        const { el } = await run(false);
+        const ended = el.querySelector('video');
+        ended.dispatchEvent(new Event('loadedmetadata'));
+        Object.defineProperty(ended, 'ended', { value: true });
+        ended.pause();
+        el.innerHTML = slide;
+        await flush();
+        el.querySelector('button').click();
+        await flush();
+        const video = el.querySelector('video');
+        video.dispatchEvent(new Event('loadedmetadata'));
+        expect(video.currentTime).toBe(0);
+    });
+
     it('keeps the position when the slider is rebuilt again before the source has loaded', async () => {
         const { el } = await run(false);
         el.innerHTML = slide;

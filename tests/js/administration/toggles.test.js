@@ -18,6 +18,12 @@ describe('switches and checkboxes on Shopware 6.6 and 6.7 (#126)', () => {
         });
     });
 
+    it('binds both without v-model, which the Vue compat mode of 6.6 turns into "value"', () => {
+        const files = readdirSync(SRC, { recursive: true }).filter((file) => file.endsWith('.twig'));
+        const bound = files.filter((file) => /<scalecommerce-vo-[a-z-]+[^>]*\sv-model/.test(readFileSync(SRC + file, 'utf8')));
+        expect(bound).toEqual([]);
+    });
+
     it.each([
         ['switch', () => import('../../../src/Resources/app/administration/src/component/scalecommerce-vo-switch/index.js')],
         ['checkbox', () => import('../../../src/Resources/app/administration/src/component/scalecommerce-vo-checkbox/index.js')],

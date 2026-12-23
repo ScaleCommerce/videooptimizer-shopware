@@ -15,6 +15,7 @@
             "genericError": "VideoOptimizer request failed"
         },
         "library": {
+            "notFound": "The library was not found. Reload the page.",
             "title": "Library",
             "basicDataTitle": "Basic information",
             "encodingTitle": "Encoding ladder",

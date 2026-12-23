@@ -68,6 +68,31 @@ describe('saving a library never removes renditions unasked (#123)', () => {
         expect(service.updateLibrary.mock.calls[0][1].resolutions).toBe('1080p,360p');
     });
 
+    it.each(['1080p,720p', '1080p,720p,360p'])('merges into the current entry when the list is loaded again meanwhile (%s)', async (reloaded) => {
+        const { ctx, service } = page([library({ resolutions: '1080p,720p' })]);
+        ctx.toggleResolution('720p');
+        const fresh = library({ resolutions: '1080p,720p,360p' });
+        service.getLibraries.mockImplementation(async () => {
+            ctx.libraries = [library({ resolutions: reloaded })];
+            return { data: [fresh] };
+        });
+        await ctx.onSave();
+        await ctx.onConfirmLadderRemoval();
+        expect(service.updateLibrary.mock.calls[0][1].resolutions).toBe('1080p,360p');
+    });
+
+    it.each([
+        ['is missing in the answer', []],
+        ['has nothing left to encode', [library({ resolutions: '720p' })]],
+    ])('does not save when the library %s', async (name, data) => {
+        const { ctx, service } = page([library({ resolutions: '1080p,720p' })]);
+        ctx.toggleResolution('720p');
+        service.getLibraries.mockResolvedValue({ data });
+        await ctx.onSave();
+        expect(ctx.confirmLadderRemoval).toBe(false);
+        expect(service.updateLibrary).not.toHaveBeenCalled();
+    });
+
     it('does not save when the current state of the library cannot be read', async () => {
         const { ctx, service } = page();
         ctx.toggleResolution('360p');

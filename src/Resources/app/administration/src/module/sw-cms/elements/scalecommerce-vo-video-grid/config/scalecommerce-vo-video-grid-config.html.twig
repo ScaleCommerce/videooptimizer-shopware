@@ -86,11 +86,11 @@
                     :model-value="element.config.playerMode.value"
                     @update:model-value="onPlayerModeChange" />
 
-                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.showControls')" v-model="element.config.showControls.value" />
-                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.autoplay')" v-model="element.config.autoplay.value" />
+                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.showControls')" :model-value="element.config.showControls.value" @update:model-value="element.config.showControls.value = $event" />
+                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.autoplay')" :model-value="element.config.autoplay.value" @update:model-value="element.config.autoplay.value = $event" />
                 <p v-if="element.config.autoplay.value" class="scalecommerce-vo-video-grid-config__hint">{{ $tc('scalecommerce-vo.cms.autoplayHint') }}</p>
-                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.muted')" v-model="element.config.muted.value" />
-                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.loop')" v-model="element.config.loop.value" />
+                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.muted')" :model-value="element.config.muted.value" @update:model-value="element.config.muted.value = $event" />
+                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.loop')" :model-value="element.config.loop.value" @update:model-value="element.config.loop.value = $event" />
 
             </div>
         </template>

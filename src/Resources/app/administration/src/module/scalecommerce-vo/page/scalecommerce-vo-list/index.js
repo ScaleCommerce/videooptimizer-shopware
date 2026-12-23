@@ -486,6 +486,14 @@ Component.register('scalecommerce-vo-list', {
             ) {
                 return;
             }
+            // Merging can leave nothing selected, which the API would read as "all"; the form explains it.
+            if (
+                this.mode !== 'create' &&
+                this.ladderChanged &&
+                this.ladderEmpty
+            ) {
+                return;
+            }
             if (this.mode !== 'create' && this.removedOptions.length > 0) {
                 this.confirmLadderRemoval = true;
                 return;
@@ -496,42 +504,50 @@ Component.register('scalecommerce-vo-list', {
         // The API takes whole lists and deletes what is missing: an option somebody else added since this
         // page was loaded must not be removed by our list. Keeps the user's own changes.
         async _mergeStoredLadder() {
-            const library = this.activeLibrary;
+            const libraryId = this.selectedLibraryId;
+            const before = ['codecs', 'resolutions'].map((group) =>
+                this._storedKeys(group)
+            );
             this.isSaving = true;
             try {
                 const response =
                     await this.scalecommerceVoApiService.getLibraries();
                 const fresh = (response.data ?? response).find(
-                    (entry) => entry.id === library.id
+                    (entry) => entry.id === libraryId
                 );
-                if (fresh) {
-                    const before = ['codecs', 'resolutions'].map((group) =>
-                        this._storedKeys(group)
-                    );
-                    library.codec = fresh.codec;
-                    library.resolutions = fresh.resolutions;
-                    const merge = (group, old, selected) => [
-                        ...this._storedKeys(group).filter(
-                            (key) =>
-                                !old.includes(key) || selected.includes(key)
-                        ),
-                        ...selected.filter(
-                            (key) =>
-                                !old.includes(key) &&
-                                !this._storedKeys(group).includes(key)
-                        ),
-                    ];
-                    this.selectedCodecs = merge(
-                        'codecs',
-                        before[0],
-                        this.selectedCodecs
-                    );
-                    this.selectedResolutions = merge(
-                        'resolutions',
-                        before[1],
-                        this.selectedResolutions
-                    );
+                // The list may have been loaded again meanwhile: always write to the current entry.
+                const library = this.activeLibrary;
+                if (this.selectedLibraryId !== libraryId) {
+                    return false;
                 }
+                if (!fresh || !library) {
+                    this.createNotificationError({
+                        message: this.$tc('scalecommerce-vo.library.notFound'),
+                    });
+                    return false;
+                }
+                library.codec = fresh.codec;
+                library.resolutions = fresh.resolutions;
+                const merge = (group, old, selected) => [
+                    ...this._storedKeys(group).filter(
+                        (key) => !old.includes(key) || selected.includes(key)
+                    ),
+                    ...selected.filter(
+                        (key) =>
+                            !old.includes(key) &&
+                            !this._storedKeys(group).includes(key)
+                    ),
+                ];
+                this.selectedCodecs = merge(
+                    'codecs',
+                    before[0],
+                    this.selectedCodecs
+                );
+                this.selectedResolutions = merge(
+                    'resolutions',
+                    before[1],
+                    this.selectedResolutions
+                );
                 return true;
             } catch (error) {
                 this.createNotificationError({

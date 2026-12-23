@@ -35,7 +35,7 @@ a CDN. This plugin brings it into Shopware: upload a video, pick it for a produc
 | Hosting | Your server | Google | **In the EU, by a German company** |
 
 **Compared with an MP4:** a phone on mobile data gets a small version, a large screen a sharp one, and the player switches
-while playing. Unless you choose autoplay, the native player loads no video data before a visitor presses play, and a campaign with many viewers does not
+while playing. Unless you choose autoplay, current browsers load the video itself only when a visitor presses play, and a campaign with many viewers does not
 slow down your checkout.
 
 **Compared with YouTube:** customers stay in your shop. No ad before your product, no competitor suggested after it, and no
@@ -44,7 +44,8 @@ consent overlay where the video should be. [More on the comparison](https://vide
 ## Privacy: no cookies, made for the GDPR
 
 - **No cookies.** Neither the plugin nor either of the two players sets one, so there is no video cookie to ask for.
-- **Nothing stored in the browser** with the native player, which is the default.
+- **Nothing stored in the browser** with the native player, which is the default. The hosted player keeps a few technical
+  entries, no cookies; a video list without a detail page uses it.
 - **No third parties in the player:** no advertising network, no external trackers. Videos come from
   `videooptimizer.eu` hosts only.
 - **Hosted in the EU**, contract with ScaleCommerce GmbH in Berlin, data processing agreement (DPA/AVV) available.
@@ -63,7 +64,7 @@ video detail and video with clickable chapters. Shown directly, behind a preview
 **Everything in the administration.** Upload by drag and drop or import from a URL, choose the preview image from
 suggested frames, your media library or the exact frame in the player, add subtitles, tags and metadata.
 
-**Light on your pages.** Player code loads only on pages with a video, video data only on play, autoplaying videos run only
+**Light on your pages.** Player code loads only on pages with a video, the video itself only on play, autoplaying videos run only
 while they are visible.
 
 **Good for search engines.** Videos are described as schema.org `VideoObject`, so search engines know title, preview image
@@ -101,7 +102,8 @@ You need Shopware 6.6.1 or later (6.6 or 6.7), PHP 8.2 or later and a VideoOptim
    bin/console cache:clear
    ```
 2. **Connect your account.** Create an API token (`vp_...`) in VideoOptimizer and save it under
-   **Extensions → My extensions → VideoOptimizer → Configure**. It needs the `library:view` permission to list videos.
+   **Extensions → My extensions → VideoOptimizer → Configure**. It needs `library:view` to list videos and `video:create` to upload them; add the create, edit and delete
+   permissions for what your team should do in Shopware.
 3. **Upload a video** under **Content → VideoOptimizer**.
 4. **Show it:** in the card "VideoOptimizer video" of a product, or with a block from the **Video** category in
    Shopping Experiences.

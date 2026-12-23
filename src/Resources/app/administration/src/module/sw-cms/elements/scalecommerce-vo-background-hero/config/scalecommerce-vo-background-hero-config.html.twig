@@ -84,7 +84,7 @@
                     :label="$tc('scalecommerce-vo.backgroundHero.textColor')"
                     v-model="element.config.textColor.value" />
 
-                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.backgroundHero.priority')" v-model="element.config.priority.value" />
+                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.backgroundHero.priority')" :model-value="element.config.priority.value" @update:model-value="element.config.priority.value = $event" />
                 <p class="scalecommerce-vo-background-hero-config__hint">{{ $tc('scalecommerce-vo.backgroundHero.priorityHint') }}</p>
             </div>
         </template>

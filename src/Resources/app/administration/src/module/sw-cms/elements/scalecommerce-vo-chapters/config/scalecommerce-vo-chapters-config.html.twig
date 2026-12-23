@@ -75,12 +75,12 @@
                 </template>
                 <p class="scalecommerce-vo-chapters-config__hint">{{ $tc('scalecommerce-vo.cms.formatHint') }}<template v-if="element.config.format.value !== 'original' && element.config.playerMode.value !== 'embed'"> {{ $tc('scalecommerce-vo.cms.focalHint') }}</template></p>
 
-                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.showControls')" v-model="element.config.showControls.value" />
-                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.autoplay')" v-model="element.config.autoplay.value" />
+                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.showControls')" :model-value="element.config.showControls.value" @update:model-value="element.config.showControls.value = $event" />
+                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.autoplay')" :model-value="element.config.autoplay.value" @update:model-value="element.config.autoplay.value = $event" />
                 <p v-if="element.config.autoplay.value" class="scalecommerce-vo-chapters-config__hint">{{ $tc('scalecommerce-vo.cms.autoplayHint') }}</p>
-                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.muted')" v-model="element.config.muted.value" />
-                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.loop')" v-model="element.config.loop.value" />
-                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.miniPlayer')" v-model="element.config.miniPlayer.value" />
+                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.muted')" :model-value="element.config.muted.value" @update:model-value="element.config.muted.value = $event" />
+                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.loop')" :model-value="element.config.loop.value" @update:model-value="element.config.loop.value = $event" />
+                <scalecommerce-vo-switch :label="$tc('scalecommerce-vo.cms.miniPlayer')" :model-value="element.config.miniPlayer.value" @update:model-value="element.config.miniPlayer.value = $event" />
                 <p class="scalecommerce-vo-chapters-config__hint">{{ $tc('scalecommerce-vo.cms.miniPlayerHint') }}</p>
             </div>
         </template>
