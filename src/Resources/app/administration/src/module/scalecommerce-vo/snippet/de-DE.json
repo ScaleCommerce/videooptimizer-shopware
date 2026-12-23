@@ -39,6 +39,8 @@
             "ladderEmptyHint": "Wähle mindestens einen Codec und eine Auflösung.",
             "ladderRemovalTitle": "Qualitäten löschen?",
             "ladderRemovalText": "Beim Speichern werden diese Qualitäten für alle Videos der Bibliothek gelöscht, auch für bereits eingebundene: {options}. Zurück kommen sie nur, wenn du sie wieder auswählst und die Videos neu verarbeitest.",
+            "ladderRemovalAll": "Diese Bibliothek nutzt bisher alle Auflösungen: Jede nicht ausgewählte wird gelöscht, auch solche, die nicht mehr angeboten werden.",
+            "ladderLocked": "Nichts gespeichert. Diese Auflösungen sind in deinem Tarif nicht enthalten, bitte wähle sie ebenfalls ab: {options}",
             "ladderRemovalConfirm": "Speichern und löschen",
             "discardTitle": "Änderungen verwerfen?",
             "discardText": "Die Änderungen an dieser Bibliothek sind noch nicht gespeichert.",

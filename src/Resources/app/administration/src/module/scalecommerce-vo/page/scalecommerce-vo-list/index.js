@@ -188,6 +188,26 @@ Component.register('scalecommerce-vo-list', {
         },
         // An existing library cannot go without a codec or resolution: the API would read an empty list as
         // "default codec" or "all resolutions", the opposite of what the form shows.
+        // The library uses all resolutions, none is stored.
+        usesAllResolutions() {
+            return (
+                !!this.activeLibrary &&
+                this._splitKeys(this.activeLibrary.resolutions).length === 0
+            );
+        },
+        // The API takes over what is stored, but "all" counts as nothing stored: resolutions outside the
+        // plan have to be unticked together with the first one.
+        lockedResolutions() {
+            return this.usesAllResolutions && this.resolutionsChanged
+                ? this.encodings.resolutions
+                      .filter(
+                          (option) =>
+                              this.selectedResolutions.includes(option.key) &&
+                              !this._optionSelectable(option, 'resolutions')
+                      )
+                      .map((option) => option.label ?? option.key)
+                : [];
+        },
         ladderEmpty() {
             return (
                 (this.codecsChanged && this.selectedCodecs.length === 0) ||
@@ -479,19 +499,7 @@ Component.register('scalecommerce-vo-list', {
         },
 
         async onSave() {
-            if (
-                this.mode !== 'create' &&
-                this.ladderChanged &&
-                !(await this._mergeStoredLadder())
-            ) {
-                return;
-            }
-            // Merging can leave nothing selected, which the API would read as "all"; the form explains it.
-            if (
-                this.mode !== 'create' &&
-                this.ladderChanged &&
-                this.ladderEmpty
-            ) {
+            if (!(await this._prepareLadder())) {
                 return;
             }
             if (this.mode !== 'create' && this.removedOptions.length > 0) {
@@ -515,15 +523,30 @@ Component.register('scalecommerce-vo-list', {
                 const fresh = (response.data ?? response).find(
                     (entry) => entry.id === libraryId
                 );
-                // The list may have been loaded again meanwhile: always write to the current entry.
-                const library = this.activeLibrary;
-                if (this.selectedLibraryId !== libraryId) {
-                    return false;
-                }
-                if (!fresh || !library) {
+                if (!fresh) {
                     this.createNotificationError({
                         message: this.$tc('scalecommerce-vo.library.notFound'),
                     });
+                    return false;
+                }
+                // For "all resolutions" the options offered right now are the current state.
+                if (this._splitKeys(fresh.resolutions).length === 0) {
+                    const encodings =
+                        await this.scalecommerceVoApiService.getEncodings();
+                    const { codecs, resolutions } = encodings.data ?? encodings;
+                    if (!resolutions?.length) {
+                        this.createNotificationError({
+                            message: this.$tc(
+                                'scalecommerce-vo.list.genericError'
+                            ),
+                        });
+                        return false;
+                    }
+                    this.encodings = { codecs: codecs ?? [], resolutions };
+                }
+                // The list may have been loaded again meanwhile: always write to the current entry.
+                const library = this.activeLibrary;
+                if (this.selectedLibraryId !== libraryId || !library) {
                     return false;
                 }
                 library.codec = fresh.codec;
@@ -559,9 +582,45 @@ Component.register('scalecommerce-vo-list', {
             }
         },
 
+        // Someone else may have changed the library while the question was open: asks again when the
+        // answer was given for other options.
         async onConfirmLadderRemoval() {
+            const confirmed = this.removedOptions.join();
             this.confirmLadderRemoval = false;
+            if (!(await this._prepareLadder())) {
+                return;
+            }
+            if (
+                this.removedOptions.length > 0 &&
+                this.removedOptions.join() !== confirmed
+            ) {
+                this.confirmLadderRemoval = true;
+                return;
+            }
             await this._save();
+        },
+
+        // Brings changed codecs and resolutions up to date; false: they cannot be saved like this.
+        async _prepareLadder() {
+            if (this.mode === 'create' || !this.ladderChanged) {
+                return true;
+            }
+            if (!(await this._mergeStoredLadder())) {
+                return false;
+            }
+            // Merging can leave nothing selected, which the API would read as "all"; the form explains it.
+            if (this.ladderChanged && this.ladderEmpty) {
+                return false;
+            }
+            if (this.lockedResolutions.length > 0) {
+                this.createNotificationError({
+                    message: this.$t('scalecommerce-vo.library.ladderLocked', {
+                        options: this.lockedResolutions.join(', '),
+                    }),
+                });
+                return false;
+            }
+            return true;
         },
 
         // Uploads and deletions in the gallery change the numbers in the card; the form stays as it is.

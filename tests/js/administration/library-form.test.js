@@ -93,6 +93,59 @@ describe('saving a library never removes renditions unasked (#123)', () => {
         expect(service.updateLibrary).not.toHaveBeenCalled();
     });
 
+    it('keeps an option that somebody adds while the question is open', async () => {
+        const { ctx, service } = page([library({ resolutions: null })]);
+        ctx.toggleResolution('360p');
+        await ctx.onSave();
+        expect(ctx.removedOptions).toEqual(['360p']);
+
+        service.getLibraries.mockResolvedValue({ data: [library({ resolutions: '1080p,360p,480p', codec: 'h264' })] });
+        await ctx.onConfirmLadderRemoval();
+        expect(service.updateLibrary).toHaveBeenCalledTimes(1);
+        expect(service.updateLibrary.mock.calls[0][1]).toEqual({ name: 'Main', description: '', resolutions: '1080p,480p' });
+    });
+
+    it('asks again when the options to delete are others than confirmed', async () => {
+        const { ctx, service } = page([library({ resolutions: '1080p,720p' })]);
+        ctx.toggleResolution('720p');
+        ctx.toggleCodec('av1');
+        await ctx.onSave();
+        expect(ctx.removedOptions).toEqual(['AV1', '720p']);
+
+        service.getLibraries.mockResolvedValue({ data: [library({ resolutions: '1080p,720p', codec: 'h264' })] });
+        await ctx.onConfirmLadderRemoval();
+        expect(service.updateLibrary).not.toHaveBeenCalled();
+        expect(ctx.confirmLadderRemoval).toBe(true);
+        expect(ctx.removedOptions).toEqual(['720p']);
+
+        await ctx.onConfirmLadderRemoval();
+        expect(service.updateLibrary).toHaveBeenCalledTimes(1);
+    });
+
+    it('all resolutions: names the ones outside the plan, which the API would reject', async () => {
+        const { ctx, service } = page([library({ resolutions: null, available_resolutions: ['720p', '360p'] })]);
+        ctx.toggleResolution('360p');
+        await ctx.onSave();
+        expect(ctx.lockedResolutions).toEqual(['1080p']);
+        expect(ctx.confirmLadderRemoval).toBe(false);
+        expect(ctx.createNotificationError).toHaveBeenCalledTimes(1);
+
+        ctx.toggleResolution('1080p');
+        await ctx.onSave();
+        expect(ctx.removedOptions).toEqual(['1080p', '360p']);
+        await ctx.onConfirmLadderRemoval();
+        expect(service.updateLibrary.mock.calls[0][1].resolutions).toBe('720p');
+    });
+
+    it('all resolutions: keeps one that is offered only since the page was opened', async () => {
+        const { ctx, service } = page([library({ resolutions: null })]);
+        ctx.toggleResolution('360p');
+        service.getEncodings.mockResolvedValue({ data: { ...encodings, resolutions: [{ key: '1440p', label: '1440p' }, ...encodings.resolutions] } });
+        await ctx.onSave();
+        await ctx.onConfirmLadderRemoval();
+        expect(service.updateLibrary.mock.calls[0][1].resolutions).toBe('1440p,1080p,720p');
+    });
+
     it('does not save when the current state of the library cannot be read', async () => {
         const { ctx, service } = page();
         ctx.toggleResolution('360p');

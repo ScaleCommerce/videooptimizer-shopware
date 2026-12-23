@@ -4,6 +4,12 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [2.4.11] - 2026-12-23
+
+### Fixed
+- Library form: the library is read again when the deletion of codecs or resolutions is confirmed, so options added elsewhere meanwhile are not deleted ([#128](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/128))
+- Library form: a library that uses all resolutions names the ones outside the plan that have to be deselected too, instead of failing with an API error ([#128](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/128))
+
 ## [2.4.10] - 2026-12-23
 
 ### Upgrade
