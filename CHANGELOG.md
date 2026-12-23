@@ -4,6 +4,8 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [2.4.12] - 2026-12-23
+
 ### Upgrade
 - The administration bundle changed: run `bin/console assets:install` and hard-reload the administration ([#130](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/130))
 
