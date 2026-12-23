@@ -40,7 +40,6 @@
             "ladderRemovalTitle": "Delete qualities?",
             "ladderRemovalText": "Saving deletes these qualities for all videos of the library, including those already in use: {options}. They only come back when you select them again and reprocess the videos.",
             "ladderRemovalAll": "This library used all resolutions until now: every resolution that is not selected is deleted, also ones that are no longer offered.",
-            "ladderLocked": "Nothing was saved. Your plan does not include these resolutions, please deselect them too: {options}",
             "ladderRemovalConfirm": "Save and delete",
             "discardTitle": "Discard changes?",
             "discardText": "The changes to this library are not saved yet.",
