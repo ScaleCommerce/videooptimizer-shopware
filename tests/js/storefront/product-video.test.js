@@ -104,3 +104,31 @@ describe('copies of the slide made by the gallery slider (#122)', () => {
         delete window.PluginManager;
     });
 });
+
+describe('leaving the slide stops every kind of start (#122)', () => {
+    it('keeps a video that is still loading from starting out of view, until the visitor plays it', async () => {
+        document.body.innerHTML = '<div class="slide"><video autoplay></video></div>';
+        new ScalecommerceVoProductVideo(document.querySelector('.slide'));
+        const video = document.querySelector('video');
+        observers[0].show(true);
+        observers[0].show(false);
+
+        expect(video.autoplay).toBe(false);
+        expect(video.hasAttribute('data-vo-user-paused')).toBe(true);
+
+        await video.play();
+        expect(video.hasAttribute('data-vo-user-paused')).toBe(false);
+    });
+
+    it('reloads a hosted player each time its slide is left, but not again while it is hidden', () => {
+        document.body.innerHTML = '<div class="slide"><iframe src="https://player.example/embed/abc?autoplay=1"></iframe></div>';
+        new ScalecommerceVoProductVideo(document.querySelector('.slide'));
+        const reload = vi.spyOn(document.querySelector('iframe'), 'setAttribute');
+        for (const expected of [1, 2]) {
+            observers[0].show(true);
+            observers[0].show(true, 0.3);
+            observers[0].show(false);
+            expect(reload).toHaveBeenCalledTimes(expected);
+        }
+    });
+});

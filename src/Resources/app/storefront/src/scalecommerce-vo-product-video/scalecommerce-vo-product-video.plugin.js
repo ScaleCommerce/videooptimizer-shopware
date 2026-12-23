@@ -1,4 +1,7 @@
-import { destroyVideoSource } from '../helper/attach-video-source';
+import {
+    destroyVideoSource,
+    USER_PAUSED_ATTRIBUTE,
+} from '../helper/attach-video-source';
 
 const SLIDE = '[data-scalecommerce-vo-gallery-video]';
 const SURFACE = '[data-scalecommerce-vo-block]';
@@ -55,6 +58,10 @@ export default class ScalecommerceVoProductVideo
         this._onClick = (event) => event.stopPropagation();
         this.el.addEventListener('click', this._onCapture, true);
         this.el.addEventListener('click', this._onClick);
+        // Playing again (the visitor's click) lifts the mark set by _stop(); "play" does not bubble.
+        this._onPlay = (event) =>
+            event.target.removeAttribute?.(USER_PAUSED_ATTRIBUTE);
+        this.el.addEventListener('play', this._onPlay, true);
         watchSlider(this.el.closest(SLIDER));
 
         if (typeof window.IntersectionObserver !== 'function') {
@@ -63,22 +70,28 @@ export default class ScalecommerceVoProductVideo
         this.observer = new window.IntersectionObserver(
             (entries) =>
                 entries.forEach((entry) => {
-                    if (
-                        !entry.isIntersecting ||
-                        entry.intersectionRatio < 0.5
-                    ) {
-                        this._stop();
+                    const visible =
+                        entry.isIntersecting && entry.intersectionRatio >= 0.5;
+                    if (!visible) {
+                        this._stop(this._visible === true);
                     }
+                    this._visible = visible;
                 }),
             { threshold: [0, 0.5] }
         );
         this.observer.observe(this.el);
     }
 
-    _stop() {
+    // `left`: the slide was in view until now.
+    _stop(left) {
         const video = this.el.querySelector('video');
-        if (video && !video.paused) {
-            video.pause();
+        if (video) {
+            // Also while the source is still loading: it would start in the hidden slide otherwise.
+            video.setAttribute(USER_PAUSED_ATTRIBUTE, '');
+            video.autoplay = false;
+            if (!video.paused) {
+                video.pause();
+            }
         }
         const frame = this.el.querySelector('iframe');
         if (frame) {
@@ -87,7 +100,9 @@ export default class ScalecommerceVoProductVideo
                     frame.getAttribute('src'),
                     window.location.href
                 );
-                if (url.searchParams.get('autoplay') === '1') {
+                // The hosted player does not tell whether it plays: the visitor may have started it
+                // again after an earlier stop, so it is reloaded every time the slide leaves the view.
+                if (left || url.searchParams.get('autoplay') === '1') {
                     url.searchParams.set('autoplay', '0');
                     frame.setAttribute('src', url.href);
                 }
@@ -100,6 +115,7 @@ export default class ScalecommerceVoProductVideo
     destroy() {
         this.el.removeEventListener('click', this._onCapture, true);
         this.el.removeEventListener('click', this._onClick);
+        this.el.removeEventListener('play', this._onPlay, true);
         this.observer?.disconnect();
         this.el
             .querySelectorAll('video')

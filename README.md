@@ -306,8 +306,9 @@ video (variants inherit the main product's and can replace it). It appears as a 
 gallery". A click plays it in place with sound, also in the zoom modal, and it stops when the visitor switches
 slides or closes the modal. The player (native or hosted embed) is the plugin setting "Product video player". The
 choice is stored in the product's custom fields `scalecommerce_vo_product_video`,
-`scalecommerce_vo_product_video_library` and `scalecommerce_vo_product_video_position` (slide counted from 1; 0 or
-empty: last). Listings, search and cart keep showing the product's cover image.
+`scalecommerce_vo_product_video_library` and `scalecommerce_vo_product_video_position` (slide counted from 1; 0:
+last; empty: inherited from the main product or default language, else last, also for a variant or language with its
+own video). Listings, search and cart keep showing the product's cover image.
 In another content language the card shows the default language's video (marked as inherited) and offers
 "Off for this language", stored as an empty value that wins over the default language.
 

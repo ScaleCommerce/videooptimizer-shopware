@@ -16,7 +16,8 @@ All notable changes to this package. Format: [Keep a Changelog](https://keepacha
 - A product video that is the first slide loads its poster eagerly ([#122](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/122))
 
 ### Fixed
-- Product image gallery: the play button of the slide copies the slider makes after a resize did nothing ([#122](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/122))
+- Product video: after a resize across a breakpoint the play button in the image gallery did nothing ([#122](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/122))
+- Product video: a slide left before the video had loaded started playing out of view, and a hosted player was stopped only the first time its slide was left ([#122](https://github.com/ScaleCommerce/videooptimizer-shopware/issues/122))
 
 ## [2.4.9] - 2026-12-16
 

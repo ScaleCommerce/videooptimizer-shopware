@@ -56,6 +56,30 @@ test('the zoom modal plays the video and stops it when it is closed', async ({ p
     await expect.poll(async () => video.evaluate((el: HTMLVideoElement) => el.paused)).toBe(true);
 });
 
+test('a slide left while the video is still loading does not start out of view', async ({ page }) => {
+    await createProduct(1);
+    let manifests = 0;
+    await page.route(/\.m3u8/, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        manifests++;
+        await route.continue();
+    });
+    await page.goto(PRODUCT_URL);
+    await slides(page);
+    const slide = page.locator(`.gallery-slider-item-container:not(.tns-slide-cloned):has(${VIDEO})`).first();
+    await slide.locator('[data-vo-action]').click();
+    await page.locator('.gallery-slider-thumbnails-item').nth(1).click();
+    await expect.poll(() => manifests).toBeGreaterThan(0);
+    await page.waitForTimeout(1500);
+    const state = await slide.locator('video').evaluate((el: HTMLVideoElement) => ({ paused: el.paused, time: el.currentTime }));
+    expect(state).toEqual({ paused: true, time: 0 });
+
+    // Back on the slide the visitor's own click plays it.
+    await page.locator('.gallery-slider-thumbnails-item').nth(0).click();
+    await slide.locator('video').evaluate((el: HTMLVideoElement) => el.play());
+    await expect.poll(async () => slide.locator('video').evaluate((el: HTMLVideoElement) => el.currentTime)).toBeGreaterThan(0);
+});
+
 test.describe('administration', () => {
     test.use({ storageState: '.auth/admin.json' });
 
